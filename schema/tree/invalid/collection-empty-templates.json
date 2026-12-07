@@ -1,0 +1,10 @@
+{
+  "id": "0000000000000005",
+  "kind": "list",
+  "order": 10,
+  "collection": {
+    "source": "s",
+    "key": "id",
+    "templates": {}
+  }
+}

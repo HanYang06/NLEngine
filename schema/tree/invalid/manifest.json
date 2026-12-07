@@ -1,0 +1,56 @@
+[
+  {
+    "file": "duplicate-id.json",
+    "type": "document",
+    "scope": "semantic",
+    "code": "E-TREE-DUP-ID"
+  },
+  {
+    "file": "order-duplicate.json",
+    "type": "document",
+    "scope": "semantic",
+    "code": "E-TREE-ORDER"
+  },
+  {
+    "file": "page-not-in-tree.json",
+    "type": "document",
+    "scope": "semantic",
+    "code": "E-TREE-PAGE"
+  },
+  {
+    "file": "active-missing.json",
+    "type": "document",
+    "scope": "semantic",
+    "code": "E-TREE-PAGE"
+  },
+  {
+    "file": "node-in-settings.json",
+    "type": "document",
+    "scope": "semantic",
+    "code": "E-TREE-NEST"
+  },
+  {
+    "file": "unknown-field.json",
+    "type": "node",
+    "scope": "shape",
+    "code": "E-TREE-PAYLOAD"
+  },
+  {
+    "file": "collection-empty-templates.json",
+    "type": "node",
+    "scope": "shape",
+    "code": "E-TREE-PAYLOAD"
+  },
+  {
+    "file": "collection-duplicate-id.json",
+    "type": "node",
+    "scope": "semantic",
+    "code": "E-TREE-DUP-ID"
+  },
+  {
+    "file": "partial-mode.json",
+    "type": "partial",
+    "scope": "shape",
+    "code": "E-TREE-MOUNT"
+  }
+]

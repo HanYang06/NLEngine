@@ -1,0 +1,16 @@
+{
+  "id": "000000000000001e",
+  "kind": "button",
+  "order": 10,
+  "title": "save",
+  "settings": {
+    "text": "保存",
+    "variant": "primary"
+  },
+  "on": {
+    "click": "action.save"
+  },
+  "a11y": {
+    "label": "保存当前内容"
+  }
+}

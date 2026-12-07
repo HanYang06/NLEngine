@@ -1,0 +1,16 @@
+{
+  "id": "0000000000000006",
+  "kind": "list",
+  "order": 10,
+  "collection": {
+    "source": "s",
+    "key": "id",
+    "templates": {
+      "item": {
+        "id": "0000000000000006",
+        "kind": "card",
+        "order": 0
+      }
+    }
+  }
+}

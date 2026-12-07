@@ -1,0 +1,36 @@
+{
+  "schema": "nlengine.tree/1",
+  "version": 1,
+  "root": {
+    "id": "0000000000000001",
+    "kind": "app",
+    "order": 0,
+    "layout": [
+      {
+        "id": "0000000000000002",
+        "kind": "column",
+        "order": 10,
+        "layout": []
+      },
+      {
+        "id": "0000000000000003",
+        "kind": "panel",
+        "order": 20,
+        "layout": []
+      }
+    ],
+    "settings": {},
+    "bind": {},
+    "on": {},
+    "emit": {}
+  },
+  "pages": [
+    {
+      "id": "0000000000000003",
+      "title": "p",
+      "route": "/p"
+    }
+  ],
+  "active": "0000000000000003",
+  "data": {}
+}

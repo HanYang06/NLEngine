@@ -1,0 +1,14 @@
+{
+  "schema": "nlengine.tree/1",
+  "source": "s",
+  "mount": {
+    "parent": "0000000000000009",
+    "mode": "sideways"
+  },
+  "root": {
+    "id": "000000000000000a",
+    "kind": "column",
+    "order": 10,
+    "layout": []
+  }
+}

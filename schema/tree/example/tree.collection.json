@@ -1,0 +1,24 @@
+{
+  "id": "0000000000000014",
+  "kind": "list",
+  "order": 10,
+  "collection": {
+    "source": "ideas.feed",
+    "key": "id",
+    "templates": {
+      "item": {
+        "id": "0000000000000015",
+        "kind": "card",
+        "order": 0,
+        "settings": {
+          "title": "",
+          "meta": ""
+        },
+        "bind": {
+          "title": "item.title",
+          "meta": "item.meta"
+        }
+      }
+    }
+  }
+}

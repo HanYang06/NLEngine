@@ -1,0 +1,34 @@
+{
+  "schema": "nlengine.tree/1",
+  "source": "ideas",
+  "mount": {
+    "parent": "0000000000000005",
+    "mode": "append"
+  },
+  "root": {
+    "id": "000000000000000a",
+    "kind": "column",
+    "order": 30,
+    "title": "feed",
+    "layout": [
+      {
+        "id": "000000000000000b",
+        "kind": "text",
+        "order": 10,
+        "settings": {
+          "text": "更早的",
+          "kind": "label"
+        }
+      },
+      {
+        "id": "000000000000000c",
+        "kind": "item",
+        "order": 20,
+        "settings": {
+          "title": "一条",
+          "meta": "昨天"
+        }
+      }
+    ]
+  }
+}

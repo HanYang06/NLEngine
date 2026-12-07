@@ -1,0 +1,38 @@
+{
+  "format": "nlengine.kinds/1",
+  "note": "这是引擎自带的核心组件。业务组件不放这里，由应用自己通过 EngineOptions.kinds 提供。",
+  "kinds": {
+    "app": {
+      "name": "string",
+      "version": "string"
+    },
+    "column": {},
+    "row": {
+      "spread": "boolean"
+    },
+    "panel": {},
+    "list": {},
+    "split": {},
+    "text": {
+      "text": "string",
+      "kind": "string"
+    },
+    "button": {
+      "text": "string",
+      "variant": "string"
+    },
+    "input": {
+      "placeholder": "string",
+      "value": "string"
+    },
+    "card": {
+      "title": "string",
+      "meta": "string",
+      "text": "string"
+    },
+    "item": {
+      "title": "string",
+      "meta": "string"
+    }
+  }
+}

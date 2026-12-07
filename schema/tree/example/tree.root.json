@@ -1,0 +1,135 @@
+{
+  "schema": "nlengine.tree/1",
+  "version": 1,
+  "root": {
+    "id": "0000000000000001",
+    "kind": "app",
+    "order": 0,
+    "layout": [
+      {
+        "id": "0000000000000002",
+        "kind": "column",
+        "order": 10,
+        "title": "nav",
+        "slot": {
+          "size": {
+            "width": 220
+          },
+          "gap": 4
+        },
+        "layout": [
+          {
+            "id": "0000000000000003",
+            "kind": "button",
+            "order": 10,
+            "settings": {
+              "text": "首页"
+            },
+            "on": {
+              "click": "action.a"
+            }
+          },
+          {
+            "id": "0000000000000004",
+            "kind": "button",
+            "order": 20,
+            "settings": {
+              "text": "笔记"
+            },
+            "on": {
+              "click": "action.a"
+            }
+          }
+        ]
+      },
+      {
+        "id": "0000000000000005",
+        "kind": "column",
+        "order": 20,
+        "title": "main",
+        "slot": {
+          "gap": 12
+        },
+        "layout": [
+          {
+            "id": "0000000000000006",
+            "kind": "text",
+            "order": 5,
+            "settings": {
+              "text": "最近的想法",
+              "kind": "title"
+            }
+          },
+          {
+            "id": "0000000000000007",
+            "kind": "input",
+            "order": 10,
+            "settings": {
+              "placeholder": "搜索…",
+              "value": ""
+            },
+            "bind": {
+              "value": "ideas.query"
+            },
+            "on": {
+              "input": "action.search"
+            }
+          },
+          {
+            "id": "0000000000000008",
+            "kind": "list",
+            "order": 20,
+            "collection": {
+              "source": "ideas.feed",
+              "key": "id",
+              "select": "template",
+              "templates": {
+                "item": {
+                  "id": "0000000000000009",
+                  "kind": "card",
+                  "order": 0,
+                  "settings": {
+                    "title": "",
+                    "meta": ""
+                  },
+                  "bind": {
+                    "title": "item.title",
+                    "meta": "item.meta"
+                  },
+                  "on": {
+                    "click": "action.open"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "pages": [
+    {
+      "id": "0000000000000005",
+      "title": "首页",
+      "route": "/"
+    }
+  ],
+  "active": "0000000000000005",
+  "data": {
+    "ideas": {
+      "query": "",
+      "feed": [
+        {
+          "id": "a",
+          "title": "一",
+          "meta": "08:12"
+        },
+        {
+          "id": "b",
+          "title": "二",
+          "meta": "08:20"
+        }
+      ]
+    }
+  }
+}
