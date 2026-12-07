@@ -10,6 +10,8 @@ npm run build      # 生成组件契约 + 编译引擎和 SDK
 npm test           # 引擎单测（假宿主，不需要浏览器）
 npm run demo       # http://127.0.0.1:5180/apps/demo/ 和 /apps/gallery/
 npm run verify     # 用本机 Edge 跑一遍端到端
+npm run remote     # 远程驱动样例（SDK 在 Node，引擎在浏览器）
+npm run verify:remote
 ```
 
 ## 现在有什么
@@ -34,6 +36,12 @@ npm run verify     # 用本机 Edge 跑一遍端到端
 - 消息协议：install / replace / patch / remove / data / activate，每条可带 base 版本
 - 收引擎推回来的 event / fault / resync
 - 不求值：数据怎么变成节点，是引擎的事
+
+**远程驱动**
+
+- SDK 在 Node 里，引擎在浏览器里，只交换 JSON：`npm run remote` → http://127.0.0.1:5182/
+- `npm run verify:remote` 用真浏览器验一遍"服务端发树 → 点击回服务端 → 数据回来"
+- 见 [docs/remote.md](docs/remote.md)
 
 **验收**
 

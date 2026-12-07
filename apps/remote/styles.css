@@ -1,0 +1,32 @@
+@import "../../packages/engine/styles/base.css";
+
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--nl-bg);
+  color: var(--nl-text);
+}
+#app {
+  height: 100vh;
+}
+#status {
+  position: fixed;
+  right: 12px;
+  bottom: 10px;
+  font-size: 11px;
+  color: var(--nl-muted);
+  font-variant-numeric: tabular-nums;
+}
+.pad {
+  padding: 20px;
+}
+.grow {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+}

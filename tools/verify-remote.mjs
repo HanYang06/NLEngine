@@ -1,0 +1,73 @@
+import { spawn } from "node:child_process";
+import { setTimeout as sleep } from "node:timers/promises";
+import { existsSync } from "node:fs";
+import { chromium } from "playwright-core";
+
+const CANDIDATES = [
+  process.env.NL_BROWSER,
+  "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+  "C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe",
+  "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+].filter(Boolean);
+const BROWSER = CANDIDATES.find((p) => existsSync(p));
+if (!BROWSER) {
+  console.error("找不到浏览器");
+  process.exit(2);
+}
+
+const PORT = 5183;
+const server = spawn(process.execPath, ["apps/remote/server.mjs"], {
+  env: { ...process.env, PORT: String(PORT) },
+  stdio: "ignore",
+});
+
+const results = [];
+const check = (name, ok, detail = "") => {
+  results.push({ name, ok });
+  console.log((ok ? "PASS " : "FAIL ") + name + (detail ? "  " + detail : ""));
+};
+
+const browser = await chromium.launch({ executablePath: BROWSER, headless: true });
+try {
+  const page = await browser.newPage({ viewport: { width: 1000, height: 700 } });
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  page.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text());
+  });
+
+  for (let i = 0; i < 60; i++) {
+    try {
+      await page.goto("http://127.0.0.1:" + PORT + "/", { waitUntil: "load" });
+      break;
+    } catch {
+      await sleep(200);
+    }
+  }
+  await page.waitForSelector(".nl-item", { timeout: 8000 });
+  await sleep(300);
+
+  const start = await page.locator(".nl-item").count();
+  check("服务端发的树在浏览器里渲染出来", start === 5, "items=" + start);
+
+  await page.getByRole("button", { name: "+ 加一条（服务端处理）" }).click();
+  await sleep(400);
+  const added = await page.locator(".nl-item").count();
+  check("点击回到服务端，再发数据回来", added === 6, start + " -> " + added);
+
+  await page.screenshot({ path: "apps/remote/shot.png" });
+
+  await page.getByRole("button", { name: "清空" }).click();
+  await sleep(400);
+  const cleared = await page.locator(".nl-item").count();
+  check("服务端清空数据，浏览器跟着空", cleared === 0, "items=" + cleared);
+
+  check("全程无 JS 报错", errors.length === 0, errors.join(" | "));
+} finally {
+  await browser.close();
+  server.kill();
+}
+
+const failed = results.filter((r) => !r.ok);
+console.log("\n" + (failed.length === 0 ? "ALL PASS" : failed.length + " FAILED"));
+process.exit(failed.length === 0 ? 0 : 1);
