@@ -28,14 +28,16 @@ npm run verify     # 用本机 Edge 跑一遍端到端
 - settings 里出现契约外字段，引擎当场报错
 - 组件库自带基础样式 `packages/engine/styles/base.css`
 
-**SDK**（`packages/sdk-ts`，骨架）
+**SDK**（`packages/sdk-ts`）
 
-- 造节点（id 出生时发）、排 order、组装文档
+- 造节点（id 出生时发）、排 order、组装文档；settings 字段平铺，不用套一层
+- 消息协议：install / replace / patch / remove / data / activate，每条可带 base 版本
+- 收引擎推回来的 event / fault / resync
 - 不求值：数据怎么变成节点，是引擎的事
 
 **验收**
 
-- 21 个单测：树格式 / 装载 / 排序 / 单节点 / 替换子树 / 数据展开 / 换页 / 事件 / 组件契约
+- 24 个单测：树格式 / 装载 / 排序 / 单节点 / 替换子树 / 数据展开 / 换页 / 事件 / 组件契约
 - 9 项端到端：真浏览器里验「换页不新建元素」「换回来是同一元素」「数据加一条只建 5 个元素」
 
 ## 目录
@@ -66,4 +68,4 @@ tools/                  gen-kinds / serve / verify / shot
 - `bind` 只覆盖集合模板内部，静态节点上的绑定还没接
 - 子节点重排是逐个对齐，还不是最少移动
 - 业务组件还没定义：等真实界面出来再按需要加（引擎只带 11 个核心）
-- SDK 只到「能造节点」，传输通道和事件回环还没接
+- SDK 还没有独立的传输通道实现（现在同进程直连；接 WebSocket 只要换一行）

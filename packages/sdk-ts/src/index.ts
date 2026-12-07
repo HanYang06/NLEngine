@@ -128,7 +128,11 @@ export class Sdk {
 
   document(
     root: SdkNode,
-    init: { pages?: Array<{ id: string; title: string; route: string }>; active?: string; data?: Record<string, unknown> } = {},
+    init: {
+      pages?: Array<{ id: string; title: string; route: string }>;
+      active?: string;
+      data?: Record<string, unknown>;
+    } = {},
   ) {
     return {
       schema: "nlengine.tree/1",

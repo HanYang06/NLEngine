@@ -62,7 +62,12 @@ function buildDoc() {
 
   const stage = sdk.node("column", { order: 20, class: "grow", layout: [home, notes] });
 
-  const btnHome = sdk.node("button", { order: 10, class: "is-active", text: "首页", on: { click: "action.home" } });
+  const btnHome = sdk.node("button", {
+    order: 10,
+    class: "is-active",
+    text: "首页",
+    on: { click: "action.home" },
+  });
   const btnNotes = sdk.node("button", { order: 20, text: "笔记", on: { click: "action.notes" } });
   const btnAdd = sdk.node("button", { order: 30, text: "+ 新增一条", on: { click: "action.add" } });
 
@@ -145,10 +150,5 @@ render();
 
 function render() {
   status.textContent =
-    "v" +
-    sdk.version +
-    " · 已创建元素 " +
-    host.created +
-    " · 树里节点 " +
-    engine.store.nodes.size;
+    "v" + sdk.version + " · 已创建元素 " + host.created + " · 树里节点 " + engine.store.nodes.size;
 }
