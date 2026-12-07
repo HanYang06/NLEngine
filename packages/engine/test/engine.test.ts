@@ -655,3 +655,156 @@ describe("map 形态的集合（以 id 为键的对象）", () => {
     expect(texts(container)).toContain("three");
   });
 });
+
+describe("select：一条数据挑一个模板", () => {
+  it("按 select 字段挑模板，类型不同的条目各用各的", () => {
+    const d = doc();
+    const list = d.root.layout![1]!.layout![1] as unknown as { collection: Record<string, unknown> };
+    list.collection = {
+      source: "feed",
+      key: "id",
+      select: "type",
+      templates: {
+        card: { id: id(50), kind: "card", order: 0, settings: { title: "" }, bind: { title: "item.title" } },
+        row: { id: id(51), kind: "item", order: 0, settings: { title: "" }, bind: { title: "item.title" } },
+      },
+    };
+    d.data = {
+      feed: [
+        { id: "a", type: "card", title: "我是卡" },
+        { id: "b", type: "row", title: "我是条目" },
+      ],
+    };
+    const { container } = setup(d);
+    const kids = byId(container, id(7))!.children;
+    expect(kids.length).toBe(2);
+    expect(kids[0]!.className).toBe("nl-card");
+    expect(kids[1]!.className).toBe("nl-item");
+  });
+});
+
+describe("嵌套集合", () => {
+  it("模板里再放一个集合，也要展开", () => {
+    const d = doc();
+    const list = d.root.layout![1]!.layout![1] as unknown as { collection: Record<string, unknown> };
+    list.collection = {
+      source: "feed",
+      key: "id",
+      templates: {
+        item: {
+          id: id(60),
+          kind: "column",
+          order: 0,
+          layout: [
+            {
+              id: id(61),
+              kind: "list",
+              order: 0,
+              collection: {
+                source: "tags",
+                key: "id",
+                templates: { t: { id: id(62), kind: "text", order: 0, bind: { text: "item.title" } } },
+              },
+            },
+          ],
+        },
+      },
+    };
+    d.data = {
+      feed: [{ id: "a" }],
+      tags: [
+        { id: "t1", title: "内部一" },
+        { id: "t2", title: "内部二" },
+      ],
+    };
+    const { container } = setup(d);
+    const outer = byId(container, id(7))!;
+    const item = outer.children[0]!;
+    const innerList = item.children[0]!;
+    expect(innerList.children.length).toBe(2);
+    expect(texts(container)).toContain("内部一");
+  });
+
+  it("后来新增的条目，里面的集合也要展开", () => {
+    const d = doc();
+    const list = d.root.layout![1]!.layout![1] as unknown as { collection: Record<string, unknown> };
+    list.collection = {
+      source: "feed",
+      key: "id",
+      templates: {
+        item: {
+          id: id(70),
+          kind: "column",
+          order: 0,
+          layout: [
+            {
+              id: id(71),
+              kind: "list",
+              order: 0,
+              collection: {
+                source: "tags",
+                key: "id",
+                templates: { t: { id: id(72), kind: "text", order: 0, bind: { text: "item.title" } } },
+              },
+            },
+          ],
+        },
+      },
+    };
+    d.data = { feed: [{ id: "a" }], tags: [{ id: "t1", title: "内部一" }] };
+    const { container, engine } = setup(d);
+
+    engine.applyData({ feed: [{ id: "a" }, { id: "b" }] });
+    const outer = byId(container, id(7))!;
+    expect(outer.children.length).toBe(2);
+    const second = outer.children[1]!;
+    expect(second.children[0]!.children.length).toBe(1);
+  });
+});
+
+describe("边角", () => {
+  it("激活不存在的页面要报错", () => {
+    const faults: string[] = [];
+    const host = new FakeHost();
+    const container = host.create("div") as FakeEl;
+    const engine = new Engine({ host, container, onFault: (e) => faults.push(e.name) });
+    engine.install(doc());
+    engine.activate(id(999));
+    expect(faults).toContain("page");
+  });
+
+  it("删掉正在显示的页面之后，不能在旧状态上继续切", () => {
+    const d = doc();
+    d.pages = [
+      { id: id(5), title: "a", route: "/a" },
+      { id: id(9), title: "b", route: "/b" },
+    ];
+    d.active = id(5);
+    d.root.layout!.push({ id: id(9), kind: "column", order: 30, layout: [] } as never);
+
+    const host = new FakeHost();
+    const container = host.create("div") as FakeEl;
+    const engine = new Engine({ host, container });
+    engine.install(d);
+    engine.remove(id(5));
+    expect(engine.currentPage).toBe(null);
+    engine.activate(id(9));
+    expect(engine.currentPage).toBe(id(9));
+  });
+
+  it("replace 一个窗口化集合，窗口参数照样生效", () => {
+    const d = doc();
+    const list = d.root.layout![1]!.layout![1] as unknown as { collection: Record<string, unknown> };
+    list.collection.window = { itemHeight: 10 };
+    d.data = { feed: { total: 100, offset: 0, items: [{ id: "a" }] } };
+    const { container, engine } = setup(d);
+    engine.replace(id(7), {
+      id: id(7),
+      kind: "list",
+      order: 20,
+      collection: { ...list.collection } as never,
+    });
+    const el = byId(container, id(7))!;
+    expect(el.vars.get("--nl-pad-bottom")).toBe("990px"); // (100 - 0 - 1) * 10
+  });
+});

@@ -582,6 +582,13 @@ export class Engine {
 
   // ---------- 集合展开 ----------
 
+  /** 展开这棵子树里所有集合（不要求已经有元素，新建实例用） */
+  private expandNested(id: Id): void {
+    this.store.walk(id, (rec) => {
+      if (rec.node.collection) this.expand(rec);
+    });
+  }
+
   private expandAllUnder(id: Id): void {
     this.store.walk(id, (rec) => {
       if (rec.node.collection && rec.handle) this.expand(rec);
@@ -665,6 +672,8 @@ export class Engine {
     for (const inst of created) {
       const rec = this.store.get(inst.rootId);
       if (!rec) continue;
+      // 模板里可能还套着集合，先把它们展开，再一起挂上去
+      this.expandNested(rec.node.id);
       this.renderer.ensureTree(rec);
       this.attachTree(rec);
     }
@@ -755,10 +764,15 @@ export class Engine {
   private removeSubtree(id: Id): void {
     const rec = this.store.get(id);
     if (!rec) return;
+
+    // 删掉的可能是正在显示的页面（或它的祖先）：状态要跟着清，不能留个悬空的页面 id
+    if (this.activePage && this.isUnder(this.activePage, id)) this.activePage = null;
+
     this.renderer.unmount(rec);
     for (const gone of this.store.removeSubtree(id)) {
       this.collections.delete(gone);
       this.collState.delete(gone);
+      this.pageStates.delete(gone);
       this.unregisterBinds(gone);
     }
   }
