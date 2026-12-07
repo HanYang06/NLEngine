@@ -553,7 +553,7 @@ export class Engine {
       this.emit({ t: "resync", expect: this.version });
       this.emit({
         t: "fault",
-        code: "STALE",
+        code: "stale",
         message: "版本对不上：消息基于 " + msg.base + "，引擎在 " + this.version,
       });
       return;

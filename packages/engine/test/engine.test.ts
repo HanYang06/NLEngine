@@ -295,13 +295,16 @@ describe("协议", () => {
     const container = host.create("div") as FakeEl;
     const engine = new Engine({ host, container });
     const resyncs: number[] = [];
+    const codes: string[] = [];
     engine.onOutbound((m) => {
       if (m.t === "resync") resyncs.push(m.expect);
+      if (m.t === "fault") codes.push(m.code);
     });
     engine.receive({ t: "install", doc: doc() });
     engine.receive({ t: "patch", at: id(6), set: { "settings.text": "坏消息" }, base: 99 });
     expect(resyncs).toEqual([1]);
     expect(engine.version).toBe(1);
+    expect(codes).toEqual(["stale"]);
     expect(byId(container, id(6))!.text).toBe("hello");
   });
 

@@ -55,6 +55,10 @@ npm run verify:py       # Python 造树 → JS 引擎渲染
 
 每一条都是从别的框架身上抄来的教训，逐条对照过：见 [docs/pitfalls.md](docs/pitfalls.md)。
 
+## API
+
+引擎、Host、Kind、SDK、协议、错误码都在 [docs/api.md](docs/api.md)。
+
 ## 目录
 
 ```
