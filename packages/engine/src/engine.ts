@@ -4,6 +4,7 @@ import { defaultKinds, type Kind } from "./kinds.js";
 import { Renderer } from "./render.js";
 import { Store, collectPaths, getPath, mergePatch, setPath, type Rec } from "./store.js";
 import type { EventMessage, Id, Node, TreeDocument } from "./types.js";
+import type { InboundMessage, OutboundMessage } from "./protocol.js";
 
 export interface EngineOptions {
   host: Host;
@@ -228,6 +229,7 @@ export class Engine {
     const action = rec?.node.on?.[type];
     if (!action) return;
     this.opts.onEvent?.({ nodeId, type, action, value });
+    this.emit({ t: "event", nodeId, action, value });
   }
 
   node(id: Id): Node | undefined {
@@ -236,6 +238,68 @@ export class Engine {
 
   get currentPage(): Id | null {
     return this.activePage;
+  }
+
+  // ---------- 协议 ----------
+
+  /** 当前版本号：每收到并应用一条消息 +1 */
+  version = 0;
+
+  private outbound: Array<(m: OutboundMessage) => void> = [];
+
+  /** 订阅引擎发出去的消息（版本/事件/出错/要求重来） */
+  onOutbound(cb: (m: OutboundMessage) => void): () => void {
+    this.outbound.push(cb);
+    return () => {
+      this.outbound = this.outbound.filter((x) => x !== cb);
+    };
+  }
+
+  private emit(m: OutboundMessage): void {
+    for (const cb of this.outbound) cb(m);
+  }
+
+  /**
+   * 收一条消息并应用。
+   * 版本对不上就不应用——让外面按「我现在是第几版」重发（回退阶梯的第一级）。
+   */
+  receive(msg: InboundMessage): void {
+    if ("base" in msg && typeof msg.base === "number" && msg.base !== this.version) {
+      this.emit({ t: "resync", expect: this.version });
+      this.emit({
+        t: "fault",
+        code: "STALE",
+        message: "版本对不上：消息基于 " + msg.base + "，引擎在 " + this.version,
+      });
+      return;
+    }
+    switch (msg.t) {
+      case "install":
+        this.install(msg.doc);
+        this.version = 1;
+        break;
+      case "replace":
+        this.replace(msg.at, msg.node);
+        this.version++;
+        break;
+      case "patch":
+        this.patch(msg.at, msg.set, msg.unset ?? []);
+        this.version++;
+        break;
+      case "remove":
+        this.remove(msg.at);
+        this.version++;
+        break;
+      case "data":
+        this.applyData(msg.patch);
+        this.version++;
+        break;
+      case "activate":
+        this.activate(msg.page);
+        this.version++;
+        break;
+    }
+    this.emit({ t: "version", v: this.version });
   }
 
   // ---------- 集合展开 ----------
@@ -346,6 +410,8 @@ export class Engine {
   private fault(msg: string): void;
   private fault(err: Error): void;
   private fault(x: string | Error): void {
-    this.opts.onFault?.(typeof x === "string" ? new Error(x) : x);
+    const err = typeof x === "string" ? new Error(x) : x;
+    this.opts.onFault?.(err);
+    this.emit({ t: "fault", code: "TREE", message: err.message });
   }
 }

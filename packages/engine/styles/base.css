@@ -176,6 +176,12 @@
   filter: brightness(1.08);
 }
 
+/* 选中态用 class 表达：SDK 里 patch 一下 class 就行，不用额外字段 */
+.nl-button.is-active {
+  background: #23262b;
+  color: #fff;
+}
+
 /* 输入 */
 .nl-input {
   appearance: none;

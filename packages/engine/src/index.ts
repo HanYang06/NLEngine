@@ -8,3 +8,4 @@ export { Engine, type EngineOptions } from "./engine.js";
 export { DomHost, bindEvents } from "./host-dom.js";
 export { KIND_NAMES, KIND_FIELDS } from "./generated/kinds.js";
 export type { KindName, KindSettingsMap, SettingsOf } from "./generated/kinds.js";
+export type { InboundMessage, OutboundMessage } from "./protocol.js";

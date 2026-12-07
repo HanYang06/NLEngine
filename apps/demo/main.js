@@ -1,69 +1,154 @@
 import { Engine, DomHost, bindEvents } from "../../packages/engine/dist/index.js";
-import { makeDoc, N } from "./doc.js";
+import { Sdk } from "../../packages/sdk-ts/dist/index.js";
+
+/**
+ * 这个 demo 里没有一行手写 JSON。
+ * 树是 SDK 摆出来的，更新是 SDK 发的消息，事件是引擎推回来的。
+ * 要把引擎搬到远端，只需要把下面 connect 的那条线换成 WebSocket。
+ */
 
 const host = new DomHost();
 const container = document.getElementById("app");
 const status = document.getElementById("status");
+
+const sdk = new Sdk();
+const engine = new Engine({ host, container });
+
+// 通道：同进程直连。换成 WebSocket 就是远程驱动
+sdk.connect((m) => engine.receive(m));
+engine.onOutbound((m) => sdk.receive(m));
 
 let feed = [
   { id: "a", title: "把树编译成一个具体的东西", meta: "08:12" },
   { id: "b", title: "列表不该进结构，该进数据", meta: "08:20" },
   { id: "c", title: "换页不重建", meta: "08:31" },
 ];
-
 let seq = 0;
-const nextItem = () => ({
-  id: "n" + ++seq,
-  title: "新的一条 #" + seq,
-  meta: "刚刚",
-});
+let pages = { home: null, notes: null };
 
-const engine = new Engine({
-  host,
-  container,
-  onEvent(e) {
-    switch (e.action) {
-      case "action.home":
-        engine.activate(N.pageHome);
-        mark(N.btnHome);
-        mark(N.btnNotes, false);
-        break;
-      case "action.notes":
-        engine.activate(N.pageNotes);
-        mark(N.btnNotes);
-        mark(N.btnHome, false);
-        break;
-      case "action.add":
-        feed = [nextItem(), ...feed];
-        engine.applyData({ ideas: { feed } });
-        break;
-      case "action.search": {
-        const q = (e.value ?? "").trim().toLowerCase();
-        const shown = q ? feed.filter((i) => i.title.toLowerCase().includes(q)) : feed;
-        engine.applyData({ ideas: { feed: shown } });
-        break;
-      }
-    }
-    render();
-  },
-});
+function buildDoc() {
+  const cardTemplate = sdk.node("card", {
+    order: 0,
+    bind: { title: "item.title", meta: "item.meta" },
+    on: { click: "action.open" },
+  });
 
-function mark(id, on = true) {
-  engine.patch(id, { class: on ? "is-active" : "" });
+  const homeTitle = sdk.node("text", { order: 10, text: "最近的想法", kind: "title" });
+  const homeList = sdk.node("list", {
+    order: 20,
+    collection: sdk.collection({ source: "ideas.feed", key: "id", templates: { item: cardTemplate } }),
+  });
+  const home = sdk.node("column", {
+    order: 10,
+    class: "grow",
+    slot: { gap: 10 },
+    layout: [homeTitle, homeList],
+  });
+
+  const notesTitle = sdk.node("text", { order: 10, text: "笔记", kind: "title" });
+  const notesBody = sdk.node("text", {
+    order: 20,
+    text: "这里换了一棵树，上面那页的列表元素没有被销毁。",
+    kind: "muted",
+  });
+  const notes = sdk.node("column", {
+    order: 20,
+    class: "grow",
+    slot: { gap: 10 },
+    layout: [notesTitle, notesBody],
+  });
+
+  pages = { home: home.id, notes: notes.id };
+
+  const stage = sdk.node("column", { order: 20, class: "grow", layout: [home, notes] });
+
+  const btnHome = sdk.node("button", { order: 10, class: "is-active", text: "首页", on: { click: "action.home" } });
+  const btnNotes = sdk.node("button", { order: 20, text: "笔记", on: { click: "action.notes" } });
+  const btnAdd = sdk.node("button", { order: 30, text: "+ 新增一条", on: { click: "action.add" } });
+
+  const nav = sdk.node("column", {
+    order: 10,
+    class: "pad",
+    slot: { size: { width: 220 }, gap: 4 },
+    layout: [btnHome, btnNotes, btnAdd],
+  });
+
+  const search = sdk.node("input", {
+    order: 10,
+    placeholder: "搜索…",
+    value: "",
+    on: { input: "action.search" },
+  });
+
+  const main = sdk.node("column", {
+    order: 20,
+    class: "pad grow",
+    slot: { gap: 12 },
+    layout: [search, stage],
+  });
+
+  const root = sdk.node("app", { order: 0, layout: [nav, main] });
+
+  return {
+    doc: sdk.document(root, {
+      pages: [
+        { id: home.id, title: "首页", route: "/" },
+        { id: notes.id, title: "笔记", route: "/notes" },
+      ],
+      active: home.id,
+      data: { ideas: { feed, query: "" } },
+    }),
+    btnHome,
+    btnNotes,
+  };
 }
 
-const PAGE_NAME = { [N.pageHome]: "首页", [N.pageNotes]: "笔记" };
+const built = buildDoc();
+
+function mark(node, on) {
+  sdk.patch(node.id, { class: on ? "is-active" : "" });
+}
+
+sdk.onEvent((e) => {
+  switch (e.action) {
+    case "action.home":
+      sdk.activate(pages.home);
+      mark(built.btnHome, true);
+      mark(built.btnNotes, false);
+      break;
+    case "action.notes":
+      sdk.activate(pages.notes);
+      mark(built.btnNotes, true);
+      mark(built.btnHome, false);
+      break;
+    case "action.add":
+      feed = [{ id: "n" + ++seq, title: "新的一条 #" + seq, meta: "刚刚" }, ...feed];
+      sdk.data({ ideas: { feed } });
+      break;
+    case "action.search": {
+      const q = (e.value ?? "").trim().toLowerCase();
+      const shown = q ? feed.filter((i) => i.title.toLowerCase().includes(q)) : feed;
+      sdk.data({ ideas: { feed: shown } });
+      break;
+    }
+  }
+  render();
+});
+
+sdk.onFault((code, message) => {
+  status.textContent = "出错 " + code + "：" + message;
+});
+
+sdk.install(built.doc);
+bindEvents(container, engine);
+render();
 
 function render() {
   status.textContent =
-    "当前页 " +
-    (PAGE_NAME[engine.currentPage] ?? "-") +
+    "v" +
+    sdk.version +
     " · 已创建元素 " +
     host.created +
     " · 树里节点 " +
     engine.store.nodes.size;
 }
-
-engine.install(makeDoc(feed));
-bindEvents(container, engine);
-render();

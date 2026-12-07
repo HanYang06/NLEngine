@@ -274,3 +274,47 @@ describe("组件契约", () => {
     expect(faults.join("|")).toContain("gap");
   });
 });
+
+describe("协议", () => {
+  it("装载后是第 1 版，每条消息 +1", () => {
+    const host = new FakeHost();
+    const container = host.create("div") as FakeEl;
+    const engine = new Engine({ host, container });
+    const versions: number[] = [];
+    engine.onOutbound((m) => {
+      if (m.t === "version") versions.push(m.v);
+    });
+    engine.receive({ t: "install", doc: doc() });
+    engine.receive({ t: "patch", at: id(6), set: { "settings.text": "x" } });
+    engine.receive({ t: "data", patch: { feed: [] } });
+    expect(versions).toEqual([1, 2, 3]);
+  });
+
+  it("版本对不上就要求重发，而且不应用", () => {
+    const host = new FakeHost();
+    const container = host.create("div") as FakeEl;
+    const engine = new Engine({ host, container });
+    const resyncs: number[] = [];
+    engine.onOutbound((m) => {
+      if (m.t === "resync") resyncs.push(m.expect);
+    });
+    engine.receive({ t: "install", doc: doc() });
+    engine.receive({ t: "patch", at: id(6), set: { "settings.text": "坏消息" }, base: 99 });
+    expect(resyncs).toEqual([1]);
+    expect(engine.version).toBe(1);
+    expect(byId(container, id(6))!.text).toBe("hello");
+  });
+
+  it("事件从引擎推回去", () => {
+    const host = new FakeHost();
+    const container = host.create("div") as FakeEl;
+    const engine = new Engine({ host, container });
+    const seen: string[] = [];
+    engine.onOutbound((m) => {
+      if (m.t === "event") seen.push(m.action);
+    });
+    engine.receive({ t: "install", doc: doc() });
+    engine.dispatch(id(3), "click");
+    expect(seen).toEqual(["action.a"]);
+  });
+});
