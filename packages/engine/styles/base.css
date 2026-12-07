@@ -1,0 +1,252 @@
+/*
+ * 组件库的基础样式。只认 data-kind / data-variant / data-* 这些属性，
+ * 不认结构，所以引擎换实现不影响样式。
+ *
+ * 业务组件的样式由应用自己带，不要往这里堆。
+ */
+
+:root {
+  --nl-bg: #111214;
+  --nl-surface: #17191c;
+  --nl-surface-hover: #1a1d21;
+  --nl-border: #24262a;
+  --nl-border-strong: #31353b;
+  --nl-text: #e7e7e9;
+  --nl-text-dim: #d7d9dd;
+  --nl-muted: #8a8f98;
+  --nl-accent: #3b82f6;
+  --nl-radius: 10px;
+  --nl-radius-sm: 8px;
+  --nl-font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.nl-app {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  background: var(--nl-bg);
+  color: var(--nl-text);
+  font: var(--nl-font);
+}
+
+.nl-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nl-gap, 0px);
+  min-height: 0;
+  width: var(--nl-w, auto);
+  height: var(--nl-h, auto);
+}
+.nl-row {
+  display: flex;
+  flex-direction: row;
+  gap: var(--nl-gap, 0px);
+  min-width: 0;
+  width: var(--nl-w, auto);
+  height: var(--nl-h, auto);
+}
+.nl-row[data-spread="true"] {
+  justify-content: space-between;
+}
+.nl-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nl-gap, 8px);
+  padding: 12px;
+  background: var(--nl-surface);
+  border: 1px solid var(--nl-border);
+  border-radius: var(--nl-radius);
+}
+.nl-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.nl-split {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  gap: var(--nl-gap, 0px);
+}
+
+[data-flow="row"] {
+  flex-direction: row;
+}
+[data-flow="column"] {
+  flex-direction: column;
+}
+[data-flow="row-wrap"] {
+  flex-flow: row wrap;
+}
+[data-flow="column-wrap"] {
+  flex-flow: column wrap;
+}
+[data-justify="start"] {
+  justify-content: flex-start;
+}
+[data-justify="center"] {
+  justify-content: center;
+}
+[data-justify="end"] {
+  justify-content: flex-end;
+}
+[data-justify="between"] {
+  justify-content: space-between;
+}
+[data-justify="around"] {
+  justify-content: space-around;
+}
+[data-items="start"] {
+  align-items: flex-start;
+}
+[data-items="center"] {
+  align-items: center;
+}
+[data-items="end"] {
+  align-items: flex-end;
+}
+[data-items="stretch"] {
+  align-items: stretch;
+}
+[data-align="start"] {
+  align-self: flex-start;
+}
+[data-align="center"] {
+  align-self: center;
+}
+[data-align="stretch"] {
+  align-self: stretch;
+}
+[data-scroll="y"] {
+  overflow-y: auto;
+}
+[data-scroll="x"] {
+  overflow-x: auto;
+}
+[data-scroll="both"] {
+  overflow: auto;
+}
+
+/* 文字 */
+.nl-text {
+  color: var(--nl-text-dim);
+}
+.nl-text[data-variant="title"] {
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--nl-text);
+}
+.nl-text[data-variant="label"] {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--nl-muted);
+}
+.nl-text[data-variant="muted"] {
+  color: var(--nl-muted);
+}
+
+/* 按钮 */
+.nl-button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: var(--nl-radius-sm);
+  cursor: pointer;
+  flex: none;
+}
+.nl-button:hover {
+  background: var(--nl-surface-hover);
+}
+.nl-button:focus-visible {
+  outline: 2px solid var(--nl-accent);
+  outline-offset: -1px;
+}
+.nl-button[data-variant="primary"] {
+  background: var(--nl-accent);
+  color: #fff;
+}
+.nl-button[data-variant="primary"]:hover {
+  filter: brightness(1.08);
+}
+
+/* 输入 */
+.nl-input {
+  appearance: none;
+  border: 1px solid var(--nl-border-strong);
+  background: #16181b;
+  color: inherit;
+  padding: 8px 10px;
+  border-radius: var(--nl-radius-sm);
+  font: inherit;
+}
+.nl-input:focus {
+  outline: 2px solid var(--nl-accent);
+  outline-offset: -1px;
+}
+
+/* 卡片 / 条目 */
+.nl-card {
+  border: 1px solid var(--nl-border);
+  background: var(--nl-surface);
+  border-radius: var(--nl-radius);
+  padding: 10px 12px;
+  cursor: pointer;
+}
+.nl-card:hover {
+  border-color: var(--nl-border-strong);
+  background: var(--nl-surface-hover);
+}
+.nl-card__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+}
+.nl-card__title {
+  font-weight: 600;
+}
+.nl-card__meta {
+  color: var(--nl-muted);
+  font-size: 12px;
+  flex: none;
+}
+.nl-card__body {
+  color: var(--nl-muted);
+  font-size: 13px;
+  margin-top: 4px;
+}
+.nl-card__body:empty {
+  display: none;
+}
+
+.nl-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--nl-radius-sm);
+}
+.nl-item:hover {
+  background: var(--nl-surface-hover);
+}
+.nl-item__title {
+  font-weight: 500;
+}
+.nl-item__meta {
+  color: var(--nl-muted);
+  font-size: 12px;
+  flex: none;
+}
+
+/* 未知 kind：一眼看得出来 */
+.nl-unknown {
+  outline: 1px dashed #ef4444;
+  padding: 4px;
+}

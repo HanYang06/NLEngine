@@ -1,0 +1,135 @@
+import type { Handle } from "./kinds.js";
+import type { Id, Node } from "./types.js";
+
+/** 平表里的一条：节点本身 + 它在树里的位置 + 它的 DOM 句柄。 */
+export interface Rec {
+  node: Node;
+  parent: Id | null;
+  children: Id[];
+  handle: Handle | null;
+  attached: boolean;
+}
+
+/**
+ * 树的内存形态：一张 id → 记录的表。
+ * 嵌套只在传输时存在，进来就摊平；同一时刻只有这一份。
+ */
+export class Store {
+  readonly nodes = new Map<Id, Rec>();
+
+  clear(): void {
+    this.nodes.clear();
+  }
+
+  get(id: Id): Rec | undefined {
+    return this.nodes.get(id);
+  }
+
+  must(id: Id): Rec {
+    const rec = this.nodes.get(id);
+    if (!rec) throw new Error("node not found: " + id);
+    return rec;
+  }
+
+  add(node: Node, parent: Id | null): Rec {
+    const rec: Rec = { node, parent, children: [], handle: null, attached: false };
+    this.nodes.set(node.id, rec);
+    if (parent !== null) {
+      const p = this.must(parent);
+      if (!p.children.includes(node.id)) p.children.push(node.id);
+      this.sort(p);
+    }
+    return rec;
+  }
+
+  /** 按 order 升序；order 相同用 id 兜底，保证稳定 */
+  sort(rec: Rec): void {
+    rec.children.sort((a, b) => {
+      const oa = this.must(a).node.order;
+      const ob = this.must(b).node.order;
+      return oa !== ob ? oa - ob : a < b ? -1 : a > b ? 1 : 0;
+    });
+  }
+
+  /** 连根拔掉，返回删掉的所有 id */
+  removeSubtree(id: Id): Id[] {
+    const rec = this.nodes.get(id);
+    if (!rec) return [];
+    const out: Id[] = [];
+    const walk = (cur: Id) => {
+      const r = this.nodes.get(cur);
+      if (!r) return;
+      for (const c of [...r.children]) walk(c);
+      this.nodes.delete(cur);
+      out.push(cur);
+    };
+    walk(id);
+    if (rec.parent !== null) {
+      const p = this.nodes.get(rec.parent);
+      if (p) p.children = p.children.filter((c) => c !== id);
+    }
+    return out;
+  }
+
+  /** 深度优先走一遍（父在子前） */
+  walk(id: Id, fn: (rec: Rec, depth: number) => void, depth = 0): void {
+    const rec = this.nodes.get(id);
+    if (!rec) return;
+    fn(rec, depth);
+    for (const c of [...rec.children]) this.walk(c, fn, depth + 1);
+  }
+}
+
+/** 读 "a.b.c" 这种路径 */
+export function getPath(obj: unknown, path: string): unknown {
+  let cur: unknown = obj;
+  for (const seg of path.split(".")) {
+    if (cur === null || cur === undefined) return undefined;
+    cur = (cur as Record<string, unknown>)[seg];
+  }
+  return cur;
+}
+
+/** 写 "a.b.c"，中间缺的层自动补成对象 */
+export function setPath(obj: Record<string, unknown>, path: string, value: unknown): void {
+  const segs = path.split(".");
+  let cur: Record<string, unknown> = obj;
+  for (let i = 0; i < segs.length - 1; i++) {
+    const k = segs[i]!;
+    const next = cur[k];
+    if (next === null || typeof next !== "object") cur[k] = {};
+    cur = cur[k] as Record<string, unknown>;
+  }
+  cur[segs[segs.length - 1]!] = value;
+}
+
+/** RFC 7386 merge patch：null 表示删除 */
+export function mergePatch(target: unknown, patch: unknown): unknown {
+  if (patch === null || patch === undefined) return patch;
+  if (typeof patch !== "object" || Array.isArray(patch)) return patch;
+  const out: Record<string, unknown> =
+    target && typeof target === "object" && !Array.isArray(target)
+      ? { ...(target as Record<string, unknown>) }
+      : {};
+  for (const [k, v] of Object.entries(patch as Record<string, unknown>)) {
+    if (v === null) delete out[k];
+    else out[k] = mergePatch(out[k], v);
+  }
+  return out;
+}
+
+/** 收集 patch 里所有叶子路径（数组下标也展开成点号） */
+export function collectPaths(patch: unknown, prefix = "", out: string[] = []): string[] {
+  if (patch === null || typeof patch !== "object") {
+    if (prefix) out.push(prefix);
+    return out;
+  }
+  if (Array.isArray(patch)) {
+    if (prefix) out.push(prefix);
+    return out;
+  }
+  for (const [k, v] of Object.entries(patch as Record<string, unknown>)) {
+    collectPaths(v, prefix ? prefix + "." + k : k, out);
+  }
+  return out;
+}

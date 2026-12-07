@@ -1,0 +1,276 @@
+import { describe, expect, it } from "vitest";
+import { Engine } from "../src/engine.ts";
+import type { TreeDocument } from "../src/types.ts";
+import { FakeHost, byId, count, texts, type FakeEl } from "./fake-host.ts";
+
+const id = (n: number) => n.toString(16).padStart(16, "0");
+
+function doc(): TreeDocument {
+  return {
+    schema: "dendro.tree/1",
+    version: 1,
+    root: {
+      id: id(1),
+      kind: "app",
+      order: 0,
+      layout: [
+        {
+          id: id(2),
+          kind: "column",
+          order: 10,
+          title: "nav",
+          layout: [
+            { id: id(3), kind: "button", order: 10, settings: { text: "A" }, on: { click: "action.a" } },
+            { id: id(4), kind: "button", order: 20, settings: { text: "B" } },
+          ],
+        },
+        {
+          id: id(5),
+          kind: "column",
+          order: 20,
+          title: "main",
+          layout: [
+            { id: id(6), kind: "text", order: 10, settings: { text: "hello" } },
+            {
+              id: id(7),
+              kind: "list",
+              order: 20,
+              collection: {
+                source: "feed",
+                key: "id",
+                templates: {
+                  item: {
+                    id: id(8),
+                    kind: "card",
+                    order: 0,
+                    settings: { title: "" },
+                    bind: { title: "item.title" },
+                  },
+                },
+              },
+            },
+          ],
+        },
+      ],
+    },
+    data: {
+      feed: [
+        { id: "a", title: "one" },
+        { id: "b", title: "two" },
+      ],
+    },
+  };
+}
+
+function setup(d: TreeDocument = doc()) {
+  const host = new FakeHost();
+  const container = host.create("div") as FakeEl;
+  let n = 100;
+  const engine = new Engine({
+    host,
+    container,
+    newId: () => (n++).toString(16).padStart(16, "0"),
+  });
+  engine.install(d);
+  return { host, container, engine };
+}
+
+describe("装载", () => {
+  it("整棵树挂上来，id 镜像到元素上", () => {
+    const { container } = setup();
+    expect(container.children.length).toBe(1);
+    expect(byId(container, id(1))?.tag).toBe("div");
+    expect(byId(container, id(2))?.attrs.get("data-kind")).toBe("column");
+    expect(byId(container, id(3))?.text).toBe("A");
+  });
+
+  it("按 order 排序，不按数组顺序", () => {
+    const d = doc();
+    d.root.layout = [d.root.layout![1]!, d.root.layout![0]!];
+    const { container } = setup(d);
+    const root = container.children[0]!;
+    expect(root.children.map((c) => c.attrs.get("data-nl-id"))).toEqual([id(2), id(5)]);
+  });
+});
+
+describe("单节点更新", () => {
+  it("改文字，不重建元素", () => {
+    const { container, engine } = setup();
+    const before = byId(container, id(6))!;
+    engine.patch(id(6), { "settings.text": "changed" });
+    const after = byId(container, id(6))!;
+    expect(after).toBe(before);
+    expect(after.text).toBe("changed");
+  });
+
+  it("连续 patch 十次也只动这一个元素", () => {
+    const { container, host, engine } = setup();
+    const before = byId(container, id(6))!;
+    const created = host.created;
+    for (let i = 0; i < 10; i++) engine.patch(id(6), { "settings.text": "v" + i });
+    expect(host.created - created).toBe(0);
+    expect(byId(container, id(6))).toBe(before);
+  });
+});
+
+describe("局部树更新", () => {
+  it("replace 保留被寻址节点自己的元素，未变的孩子也复用", () => {
+    const { container, host, engine } = setup();
+    const nav = byId(container, id(2))!;
+    const btnA = byId(container, id(3))!;
+    const created = host.created;
+
+    engine.replace(id(2), {
+      id: id(2),
+      kind: "column",
+      order: 10,
+      settings: {},
+      layout: [
+        { id: id(3), kind: "button", order: 10, settings: { text: "A2" } },
+        { id: id(4), kind: "button", order: 20, settings: { text: "B" } },
+      ],
+    });
+
+    expect(byId(container, id(2))).toBe(nav);
+    expect(byId(container, id(3))).toBe(btnA);
+    expect(byId(container, id(3))!.text).toBe("A2");
+    expect(host.created - created).toBe(0);
+  });
+
+  it("replace 时多出来的孩子被删掉", () => {
+    const { container, engine } = setup();
+    engine.replace(id(2), {
+      id: id(2),
+      kind: "column",
+      order: 10,
+      layout: [{ id: id(3), kind: "button", order: 10, settings: { text: "A" } }],
+    });
+    expect(byId(container, id(3))).toBeTruthy();
+    expect(byId(container, id(4))).toBeUndefined();
+  });
+});
+
+describe("数据更新", () => {
+  it("装载时就按数据展开集合", () => {
+    const { container } = setup();
+    expect(texts(container)).toContain("one");
+    expect(texts(container)).toContain("two");
+  });
+
+  it("数据里多一条，只新增一个节点，已有的不重建", () => {
+    const { container, host, engine } = setup();
+    const list = byId(container, id(7))!;
+    const first = list.children[0]!;
+    const created = host.created;
+
+    engine.applyData({
+      feed: [
+        { id: "a", title: "one" },
+        { id: "b", title: "two" },
+        { id: "c", title: "three" },
+      ],
+    });
+
+    expect(byId(container, id(7))!.children.length).toBe(3);
+    expect(byId(container, id(7))!.children[0]).toBe(first);
+    expect(host.created - created).toBe(5); // 一张卡：article + header + title + meta + body
+    expect(texts(container)).toContain("three");
+  });
+
+  it("改一条数据的值，元素复用、只改文字", () => {
+    const { container, engine } = setup();
+    const card = byId(container, id(7))!.children[0]!;
+    engine.applyData({
+      feed: [
+        { id: "a", title: "ONE" },
+        { id: "b", title: "two" },
+      ],
+    });
+    const card2 = byId(container, id(7))!.children[0]!;
+    expect(card2).toBe(card);
+    expect(texts(container)).toContain("ONE");
+  });
+
+  it("数据里少一条，节点消失", () => {
+    const { container, engine } = setup();
+    engine.applyData({ feed: [{ id: "a", title: "one" }] });
+    expect(byId(container, id(7))!.children.length).toBe(1);
+    expect(texts(container)).not.toContain("two");
+  });
+});
+
+describe("路由", () => {
+  it("没激活的页面不挂；切过去挂上；切回来复用元素", () => {
+    const d = doc();
+    d.pages = [
+      { id: id(5), title: "main", route: "/a" },
+      { id: id(9), title: "other", route: "/b" },
+    ];
+    d.active = id(5);
+    d.root.layout!.push({
+      id: id(9),
+      kind: "column",
+      order: 30,
+      layout: [{ id: id(10), kind: "text", order: 10, settings: { text: "page-b" } }],
+    });
+
+    const { container, engine } = setup(d);
+    const slot = container.children[0]!;
+    expect(byId(container, id(9))).toBeUndefined();
+    expect(count(slot)).toBeGreaterThan(0);
+
+    engine.activate(id(9));
+    expect(byId(container, id(9))).toBeTruthy();
+    expect(texts(container)).toContain("page-b");
+
+    const pageB = byId(container, id(9))!;
+    engine.activate(id(5));
+    expect(byId(container, id(9))).toBeUndefined();
+    engine.activate(id(9));
+    // 切回来必须是同一个元素，不是新建的
+    expect(byId(container, id(9))).toBe(pageB);
+  });
+});
+
+describe("事件", () => {
+  it("点节点时把动作交回去", () => {
+    const seen: string[] = [];
+    const host = new FakeHost();
+    const container = host.create("div") as FakeEl;
+    const engine = new Engine({ host, container, onEvent: (e) => seen.push(e.action) });
+    engine.install(doc());
+    engine.dispatch(id(3), "click");
+    expect(seen).toEqual(["action.a"]);
+  });
+});
+
+describe("组件契约", () => {
+  it("注册表与 kinds.json 一一对应", async () => {
+    const { defaultKinds } = await import("../src/kinds.ts");
+    const { KIND_NAMES } = await import("../src/generated/kinds.ts");
+    expect(Object.keys(defaultKinds).sort()).toEqual([...KIND_NAMES].sort());
+  });
+
+  it("每个 kind 都能造出元素并更新", async () => {
+    const { defaultKinds } = await import("../src/kinds.ts");
+    const { FakeHost } = await import("./fake-host.ts");
+    const host = new FakeHost();
+    for (const [name, kind] of Object.entries(defaultKinds)) {
+      const node = { id: "0".repeat(16), kind: name, order: 0, settings: {}, layout: [] };
+      const h = kind.create({ host, node });
+      kind.update({ host, node }, h);
+      expect(h.el, name).toBeTruthy();
+    }
+  });
+
+  it("settings 里有契约外的字段就报错", () => {
+    const faults: string[] = [];
+    const host = new FakeHost();
+    const container = host.create("div") as FakeEl;
+    const engine = new Engine({ host, container, onFault: (e) => faults.push(e.message) });
+    const d = doc();
+    d.root.layout![0]!.settings = { gap: 8 };
+    engine.install(d);
+    expect(faults.join("|")).toContain("gap");
+  });
+});

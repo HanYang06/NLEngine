@@ -1,0 +1,351 @@
+import type { El, Host } from "./host.js";
+import { KIND_FIELDS } from "./generated/kinds.js";
+import { defaultKinds, type Kind } from "./kinds.js";
+import { Renderer } from "./render.js";
+import { Store, collectPaths, getPath, mergePatch, setPath, type Rec } from "./store.js";
+import type { EventMessage, Id, Node, TreeDocument } from "./types.js";
+
+export interface EngineOptions {
+  host: Host;
+  /** 挂载点（宿主自己的根元素） */
+  container: El;
+  kinds?: Record<string, Kind>;
+  /** id 出生器：默认 16 位十六进制随机；测试可注入计数器 */
+  newId?: () => Id;
+  onEvent?: (e: EventMessage) => void;
+  /** 失败要响：校验/应用出问题时回调 */
+  onFault?: (err: Error) => void;
+}
+
+interface Instance {
+  templateName: string;
+  rootId: Id;
+  bound: Array<{ nodeId: Id; field: string; path: string }>;
+}
+
+function randomId(): Id {
+  const bytes = new Uint8Array(8);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+export class Engine {
+  readonly store = new Store();
+  private renderer: Renderer;
+  private host: Host;
+  private container: El;
+  private newId: () => Id;
+  private opts: EngineOptions;
+
+  private kinds: Record<string, Kind>;
+  private data: Record<string, unknown> = {};
+  private pageIds = new Set<Id>();
+  private activePage: Id | null = null;
+  private collections = new Set<Id>();
+  private collState = new Map<Id, Map<string, Instance>>();
+
+  constructor(opts: EngineOptions) {
+    this.opts = opts;
+    this.host = opts.host;
+    this.container = opts.container;
+    this.newId = opts.newId ?? randomId;
+    this.kinds = { ...defaultKinds, ...(opts.kinds ?? {}) };
+    this.renderer = new Renderer(this.store, opts.host, this.kinds, (rec) => !this.isParked(rec.node.id));
+  }
+
+  // ---------- 装载 ----------
+
+  install(doc: TreeDocument): void {
+    this.store.clear();
+    this.collState.clear();
+    this.collections.clear();
+    this.data = (doc.data ?? {}) as Record<string, unknown>;
+    this.pageIds = new Set((doc.pages ?? []).map((p) => p.id));
+    this.activePage = doc.active ? doc.active : null;
+
+    this.build(doc.root, null);
+    const rootRec = this.store.must(doc.root.id);
+
+    this.host.clear(this.container);
+    this.renderer.ensureTree(rootRec, (r) => this.isParked(r.node.id));
+    this.host.insert(this.container, rootRec.handle!.el, null);
+    rootRec.attached = true;
+    this.attachTree(rootRec);
+    this.expandAllUnder(doc.root.id);
+  }
+
+  private isParked(id: Id): boolean {
+    return this.pageIds.has(id) && id !== this.activePage;
+  }
+
+  private build(node: Node, parent: Id | null): Rec {
+    if (!this.kinds[node.kind]) this.fault("未知 kind：" + node.kind + "（节点 " + node.id + "）");
+    const fields = KIND_FIELDS[node.kind as keyof typeof KIND_FIELDS];
+    if (fields) {
+      for (const [key, value] of Object.entries(node.settings ?? {})) {
+        if (value === undefined || value === null) continue;
+        const want = fields[key];
+        if (!want) {
+          this.fault("settings 字段不在契约里：" + node.kind + "." + key + "（节点 " + node.id + "）");
+          continue;
+        }
+        const ok = want === "integer" ? Number.isInteger(value) : typeof value === want;
+        if (!ok)
+          this.fault(
+            "settings 类型不对：" + node.kind + "." + key + " 应为 " + want + "（节点 " + node.id + "）",
+          );
+      }
+    }
+    if (node.collection && (node.layout?.length ?? 0) > 0) {
+      this.fault("collection 与 layout 不能同时存在（节点 " + node.id + "）");
+    }
+    const rec = this.store.add(
+      {
+        ...node,
+        layout: node.layout ? [...node.layout] : [],
+      },
+      parent,
+    );
+    if (node.collection) {
+      this.collections.add(node.id);
+      return rec;
+    }
+    for (const child of node.layout ?? []) this.build(child, node.id);
+    return rec;
+  }
+
+  /** 把某个节点下面还没建的子树补建出来（惰性挂载用） */
+  private buildDeeper(rec: Rec): void {
+    for (const child of rec.node.layout ?? []) {
+      if (!this.store.get(child.id)) this.build(child, rec.node.id);
+    }
+  }
+
+  /** 从某个节点开始，把已建好的句柄按顺序塞进 DOM */
+  private attachTree(rec: Rec): void {
+    if (!rec.handle) return;
+    if (this.isParked(rec.node.id)) return;
+    if (rec.parent !== null) {
+      const p = this.store.must(rec.parent);
+      if (p.handle && !rec.attached) {
+        this.host.insert(p.handle.container, rec.handle.el, null);
+        rec.attached = true;
+      }
+    }
+    for (const cid of rec.children) {
+      const c = this.store.get(cid);
+      if (c) this.attachTree(c);
+    }
+    this.renderer.reconcile(rec);
+  }
+
+  // ---------- 四种更新 ----------
+
+  /** 局部树 / 单节点：让 at 这棵子树等价于 next，但 at 自己的身份和元素保留 */
+  replace(at: Id, next: Node): void {
+    const rec = this.store.get(at);
+    if (!rec) return this.fault("replace 失败：找不到节点 " + at);
+    if (next.id !== at) return this.fault("replace 失败：with.id 必须等于 at");
+
+    rec.node = { ...next, layout: [] };
+    this.renderer.patchNode(rec);
+
+    const desired = next.layout ?? [];
+    const before = rec.children.slice();
+    const keep = new Set<Id>();
+
+    for (const child of desired) {
+      if (this.store.get(child.id)) {
+        keep.add(child.id);
+        this.replace(child.id, child);
+      } else {
+        const r = this.build(child, at);
+        keep.add(child.id);
+        this.renderer.ensureTree(r);
+        this.attachTree(r);
+      }
+    }
+    for (const cid of before) if (!keep.has(cid)) this.removeSubtree(cid);
+
+    this.store.sort(rec);
+    this.renderer.reconcile(rec);
+    if (rec.node.collection) this.expand(rec);
+  }
+
+  /** 改节点自己：settings/class/a11y/slot 这些 */
+  patch(at: Id, set: Record<string, unknown>, unset: string[] = []): void {
+    const rec = this.store.get(at);
+    if (!rec) return this.fault("patch 失败：找不到节点 " + at);
+    for (const [p, v] of Object.entries(set)) setPath(rec.node as unknown as Record<string, unknown>, p, v);
+    for (const p of unset) setPath(rec.node as unknown as Record<string, unknown>, p, null);
+    this.renderer.patchNode(rec);
+  }
+
+  remove(at: Id): void {
+    if (!this.store.get(at)) return;
+    this.removeSubtree(at);
+  }
+
+  /** 数据更新：只发数据，引擎自己找到归属节点、重算那部分 */
+  applyData(patch: Record<string, unknown>): void {
+    this.data = mergePatch(this.data, patch) as Record<string, unknown>;
+    const changed = collectPaths(patch);
+    for (const id of this.collections) {
+      const rec = this.store.get(id);
+      if (!rec || !rec.handle) continue;
+      const source = rec.node.collection!.source;
+      if (changed.some((p) => p === source || p.startsWith(source + "."))) this.expand(rec);
+    }
+  }
+
+  // ---------- 路由 ----------
+
+  activate(pageId: Id): void {
+    if (this.activePage === pageId) return;
+    const page = this.store.get(pageId);
+    if (!page) return this.fault("activate 失败：找不到页面 " + pageId);
+
+    if (this.activePage) {
+      const cur = this.store.get(this.activePage);
+      if (cur) this.renderer.detach(cur);
+    }
+    this.activePage = pageId;
+
+    this.buildDeeper(page);
+    this.renderer.ensureTree(page);
+    this.attachTree(page);
+    if (page.parent !== null) {
+      const p = this.store.must(page.parent);
+      this.attachTree(p);
+    }
+    this.expandAllUnder(pageId);
+  }
+
+  // ---------- 事件 ----------
+
+  dispatch(nodeId: Id, type: string, value?: string): void {
+    const rec = this.store.get(nodeId);
+    const action = rec?.node.on?.[type];
+    if (!action) return;
+    this.opts.onEvent?.({ nodeId, type, action, value });
+  }
+
+  node(id: Id): Node | undefined {
+    return this.store.get(id)?.node;
+  }
+
+  get currentPage(): Id | null {
+    return this.activePage;
+  }
+
+  // ---------- 集合展开 ----------
+
+  private expandAllUnder(id: Id): void {
+    this.store.walk(id, (rec) => {
+      if (rec.node.collection && rec.handle) this.expand(rec);
+    });
+  }
+
+  private expand(collRec: Rec): void {
+    const coll = collRec.node.collection!;
+    const raw = getPath(this.data, coll.source);
+    const items = Array.isArray(raw) ? (raw as Record<string, unknown>[]) : [];
+    const prev = this.collState.get(collRec.node.id) ?? new Map<string, Instance>();
+    const next = new Map<string, Instance>();
+    const created: Instance[] = [];
+    const tplNames = Object.keys(coll.templates);
+    const only = tplNames.length === 1 ? tplNames[0]! : null;
+
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i] ?? {};
+      const key = String(item[coll.key] ?? i);
+      const wanted = coll.select ? String(item[coll.select] ?? "") : (only ?? "template");
+      const tpl = coll.templates[wanted] ?? (only ? coll.templates[only] : undefined);
+      if (!tpl) {
+        this.fault(new Error("集合模板不存在：" + coll.source + " -> " + wanted));
+        continue;
+      }
+      const tplName = coll.templates[wanted] ? wanted : only!;
+      let inst = prev.get(key);
+      if (!inst || inst.templateName !== tplName) {
+        if (inst) this.removeSubtree(inst.rootId);
+        inst = this.instantiate(collRec, tpl, tplName, item);
+        created.push(inst);
+      } else {
+        for (const b of inst.bound) {
+          const rec = this.store.get(b.nodeId);
+          if (!rec) continue;
+          rec.node.settings = { ...(rec.node.settings ?? {}) };
+          setPath(rec.node.settings as Record<string, unknown>, b.field, this.resolve(b.path, item));
+          this.renderer.patchNode(rec);
+        }
+      }
+      next.set(key, inst);
+    }
+
+    for (const [key, inst] of prev) if (!next.has(key)) this.removeSubtree(inst.rootId);
+
+    // 顺序：按数据里的位置
+    let i = 0;
+    for (const inst of next.values()) {
+      const rec = this.store.get(inst.rootId);
+      if (rec) rec.node.order = i++;
+    }
+    this.store.sort(collRec);
+
+    for (const inst of created) {
+      const rec = this.store.get(inst.rootId);
+      if (!rec) continue;
+      this.renderer.ensureTree(rec);
+      this.attachTree(rec);
+    }
+    this.renderer.reconcile(collRec);
+    this.collState.set(collRec.node.id, next);
+  }
+
+  private instantiate(collRec: Rec, tpl: Node, tplName: string, item: Record<string, unknown>): Instance {
+    const bound: Array<{ nodeId: Id; field: string; path: string }> = [];
+    const cloned = this.cloneNode(tpl, item, bound);
+    this.build(cloned, collRec.node.id);
+    return { templateName: tplName, rootId: cloned.id, bound };
+  }
+
+  private cloneNode(tpl: Node, item: Record<string, unknown>, bound: Instance["bound"]): Node {
+    const id = this.newId();
+    const node: Node = {
+      ...tpl,
+      id,
+      layout: (tpl.layout ?? []).map((c) => this.cloneNode(c, item, bound)),
+    };
+    if (tpl.bind && Object.keys(tpl.bind).length > 0) {
+      node.settings = { ...(tpl.settings ?? {}) };
+      for (const [field, dataPath] of Object.entries(tpl.bind)) {
+        setPath(node.settings as Record<string, unknown>, field, this.resolve(dataPath, item));
+        bound.push({ nodeId: id, field, path: dataPath });
+      }
+    }
+    return node;
+  }
+
+  private resolve(path: string, item: Record<string, unknown>): unknown {
+    if (path === "item") return item;
+    if (path.startsWith("item.")) return getPath(item, path.slice(5));
+    return getPath(this.data, path);
+  }
+
+  private removeSubtree(id: Id): void {
+    const rec = this.store.get(id);
+    if (!rec) return;
+    this.renderer.unmount(rec);
+    for (const gone of this.store.removeSubtree(id)) {
+      this.collections.delete(gone);
+      this.collState.delete(gone);
+    }
+  }
+
+  private fault(msg: string): void;
+  private fault(err: Error): void;
+  private fault(x: string | Error): void {
+    this.opts.onFault?.(typeof x === "string" ? new Error(x) : x);
+  }
+}

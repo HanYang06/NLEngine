@@ -1,0 +1,108 @@
+import type { El, Host } from "../src/host.ts";
+
+export interface FakeEl {
+  tag: string;
+  attrs: Map<string, string>;
+  vars: Map<string, string>;
+  className: string | null;
+  text: string;
+  children: FakeEl[];
+  parent: FakeEl | null;
+}
+
+export class FakeHost implements Host {
+  created = 0;
+  create(tag: string): El {
+    this.created++;
+    const el: FakeEl = {
+      tag,
+      attrs: new Map(),
+      vars: new Map(),
+      className: null,
+      text: "",
+      children: [],
+      parent: null,
+    };
+    return el;
+  }
+  setText(el: El, text: string): void {
+    (el as FakeEl).text = text;
+  }
+  setAttr(el: El, name: string, value: string | null): void {
+    const e = el as FakeEl;
+    if (value === null) e.attrs.delete(name);
+    else e.attrs.set(name, value);
+  }
+  setClass(el: El, value: string | null): void {
+    (el as FakeEl).className = value;
+  }
+  setVar(el: El, name: string, value: string | null): void {
+    const e = el as FakeEl;
+    if (value === null) e.vars.delete(name);
+    else e.vars.set(name, value);
+  }
+  insert(parent: El, child: El, before: El | null): void {
+    const p = parent as FakeEl;
+    const c = child as FakeEl;
+    if (c.parent) {
+      const i = c.parent.children.indexOf(c);
+      if (i >= 0) c.parent.children.splice(i, 1);
+    }
+    const at = before ? p.children.indexOf(before as FakeEl) : -1;
+    if (at >= 0) p.children.splice(at, 0, c);
+    else p.children.push(c);
+    c.parent = p;
+  }
+  remove(parent: El, child: El): void {
+    const p = parent as FakeEl;
+    const c = child as FakeEl;
+    const i = p.children.indexOf(c);
+    if (i >= 0) p.children.splice(i, 1);
+    if (c.parent === p) c.parent = null;
+  }
+  next(el: El): El | null {
+    const e = el as FakeEl;
+    const p = e.parent;
+    if (!p) return null;
+    return p.children[p.children.indexOf(e) + 1] ?? null;
+  }
+  clear(el: El): void {
+    (el as FakeEl).children = [];
+  }
+  destroy(el: El): void {
+    const e = el as FakeEl;
+    if (e.parent) {
+      const i = e.parent.children.indexOf(e);
+      if (i >= 0) e.parent.children.splice(i, 1);
+      e.parent = null;
+    }
+  }
+}
+
+export function byId(root: FakeEl, id: string): FakeEl | undefined {
+  const hit = (el: FakeEl): FakeEl | undefined => {
+    if (el.attrs.get("data-nl-id") === id) return el;
+    for (const c of el.children) {
+      const r = hit(c);
+      if (r) return r;
+    }
+    return undefined;
+  };
+  return hit(root);
+}
+
+export function count(root: FakeEl): number {
+  let n = 1;
+  for (const c of root.children) n += count(c);
+  return n;
+}
+
+export function texts(root: FakeEl): string[] {
+  const out: string[] = [];
+  const walk = (el: FakeEl) => {
+    if (el.text) out.push(el.text);
+    for (const c of el.children) walk(c);
+  };
+  walk(root);
+  return out;
+}
