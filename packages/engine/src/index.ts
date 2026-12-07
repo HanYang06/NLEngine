@@ -5,7 +5,7 @@ export { defaultKinds, fallbackKind } from "./kinds.js";
 export type { Rec } from "./store.js";
 export { Store, getPath, setPath, mergePatch, collectPaths } from "./store.js";
 export { Engine, type EngineOptions } from "./engine.js";
-export { DomHost, bindEvents } from "./host-dom.js";
+export { DomHost, bindEvents, observeResize } from "./host-dom.js";
 export { KIND_NAMES, KIND_FIELDS } from "./generated/kinds.js";
 export type { KindName, KindSettingsMap, SettingsOf } from "./generated/kinds.js";
 export type { InboundMessage, OutboundMessage } from "./protocol.js";

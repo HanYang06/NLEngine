@@ -72,7 +72,8 @@ tools/                  gen-kinds / serve / verify / shot
 
 - 窗口化：`collection.window = { itemHeight }`，五万条里只渲染看得见的那几十个（见 [docs/windowing.md](docs/windowing.md)）
 - 输入法：合成期间不写 value
-- 几何回流：滚动时把位置和尺寸报给外面
+- 几何回流：滚动时把位置和尺寸报给外面；窗口尺寸变化用 `observeResize` 重新报
+- 深树有上限（默认 1000 层），超了明确报错，不会递归爆栈
 - 帧合并：一帧里来多条消息会提交多次（因为引擎不读布局，浏览器本来就会合并样式/布局，真实收益比预想的小；只浪费了重复写入）
 - `node.emit` / `node.source` 是保留字段，还没有行为
 

@@ -32,6 +32,8 @@ export interface EngineOptions {
   onFault?: (err: Error) => void;
   /** 换下来的页面最多留几个（超出就真销毁，回收内存），默认 5 */
   maxParked?: number;
+  /** 树的最大深度，默认 1000。超过就报错，而不是递归爆栈 */
+  maxDepth?: number;
 }
 
 interface PageState {
@@ -79,6 +81,7 @@ export class Engine {
   /** 换下来的页面：焦点在哪、几个滚动条停在哪 */
   private pageStates = new Map<Id, PageState>();
   private maxParked: number;
+  private maxDepth: number;
   /** 数据路径 → 绑在它上面的节点（静态节点上的 bind） */
   private bindIndex = new Map<string, Set<Id>>();
   private boundNodes = new Map<Id, Bound[]>();
@@ -90,6 +93,7 @@ export class Engine {
     this.container = opts.container;
     this.newId = opts.newId ?? randomId;
     this.maxParked = opts.maxParked ?? 5;
+    this.maxDepth = opts.maxDepth ?? 1000;
     this.kinds = { ...defaultKinds, ...(opts.kinds ?? {}) };
     this.renderer = new Renderer(this.store, opts.host, this.kinds, (rec) => !this.isParked(rec.node.id));
   }
@@ -122,7 +126,12 @@ export class Engine {
     return this.pageIds.has(id) && id !== this.activePage;
   }
 
-  private build(node: Node, parent: Id | null): Rec {
+  private build(node: Node, parent: Id | null, depth = 0): Rec {
+    if (depth > this.maxDepth) {
+      this.fault("tree", "树太深了（超过 " + this.maxDepth + " 层），节点 " + node.id + " 下面的不再展开");
+      // 自己还是挂上去，只是不再往下走
+      return this.store.add({ ...node, layout: [] }, parent);
+    }
     const dup = this.store.get(node.id);
     if (dup) {
       this.fault("tree", "重复的节点 id：" + node.id);
@@ -165,7 +174,7 @@ export class Engine {
       this.collections.add(node.id);
       return rec;
     }
-    for (const child of node.layout ?? []) this.build(child, node.id);
+    for (const child of node.layout ?? []) this.build(child, node.id, depth + 1);
     return rec;
   }
 
@@ -226,7 +235,7 @@ export class Engine {
   /** 把某个节点下面还没建的子树补建出来（惰性挂载用） */
   private buildDeeper(rec: Rec): void {
     for (const child of rec.node.layout ?? []) {
-      if (!this.store.get(child.id)) this.build(child, rec.node.id);
+      if (!this.store.get(child.id)) this.build(child, rec.node.id, this.depthOf(rec.node.id));
     }
   }
 
@@ -450,6 +459,23 @@ export class Engine {
     if (!action) return;
     this.opts.onEvent?.({ nodeId, type, action, value });
     this.emit({ t: "event", nodeId, action, value });
+  }
+
+  /** 窗口大小变了：把所有滚动节点重新报一遍 */
+  reportAllGeometry(): void {
+    for (const rec of this.store.nodes.values()) {
+      if (rec.handle && rec.node.slot?.scroll) this.reportGeometry(rec.node.id);
+    }
+  }
+
+  private depthOf(id: Id): number {
+    let n = 0;
+    let cur: Id | null = id;
+    while (cur) {
+      n++;
+      cur = this.store.get(cur)?.parent ?? null;
+    }
+    return n;
   }
 
   /** 把某个节点的滚动位置和尺寸报出去（滚动/尺寸变化时由宿主调） */

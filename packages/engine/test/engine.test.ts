@@ -595,3 +595,26 @@ describe("窗口化", () => {
     expect(engine.store.nodes.size).toBeLessThan(40);
   });
 });
+
+describe("深树", () => {
+  it("超过深度上限就报错，而不是递归爆栈", () => {
+    const faults: string[] = [];
+    const host = new FakeHost();
+    const container = host.create("div") as FakeEl;
+    const engine = new Engine({ host, container, maxDepth: 5, onFault: (e) => faults.push(e.message) });
+
+    let leaf: Record<string, unknown> = { id: id(900), kind: "text", order: 10, settings: { text: "底" } };
+    for (let depth = 0; depth < 20; depth++) {
+      leaf = { id: id(800 + depth), kind: "column", order: 10, layout: [leaf] };
+    }
+    engine.install({
+      schema: "nlengine.tree/1",
+      version: 1,
+      root: leaf as never,
+      pages: [],
+      active: "",
+      data: {},
+    });
+    expect(faults.join("|")).toContain("树太深");
+  });
+});

@@ -150,3 +150,11 @@ export function bindEvents(root: El, engine: Engine, host?: DomHost): void {
     { capture: true, passive: true },
   );
 }
+
+/** 窗口/容器大小变化时，把所有滚动节点重新报一遍几何 */
+export function observeResize(root: El, engine: Engine): () => void {
+  if (typeof ResizeObserver === "undefined") return () => {};
+  const ro = new ResizeObserver(() => engine.reportAllGeometry());
+  ro.observe(root as Element);
+  return () => ro.disconnect();
+}
