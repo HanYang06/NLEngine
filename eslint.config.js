@@ -9,12 +9,19 @@ export default tseslint.config(
     // 页面脚本跑在浏览器里
     files: ["apps/**/*.js"],
     languageOptions: {
-      globals: { document: "readonly", window: "readonly", console: "readonly", crypto: "readonly" },
+      globals: {
+        document: "readonly",
+        window: "readonly",
+        console: "readonly",
+        crypto: "readonly",
+        WebSocket: "readonly",
+        location: "readonly",
+      },
     },
   },
   {
     // 工具脚本跑在 Node 里，evaluate 的回调跑在浏览器里，两边全局都给上
-    files: ["tools/**/*.mjs", "*.config.*"],
+    files: ["tools/**/*.mjs", "apps/**/*.mjs", "*.config.*"],
     languageOptions: {
       globals: {
         process: "readonly",
