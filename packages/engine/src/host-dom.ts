@@ -5,6 +5,14 @@ import type { Engine } from "./engine.js";
 export class DomHost implements Host {
   /** 从装载到现在一共创建了多少个元素（demo/调试用） */
   created = 0;
+  /** 正在输入法合成的元素 */
+  private composing = new WeakSet<Element>();
+
+  /** 由 bindEvents 在 compositionstart/end 时调用 */
+  markComposing(el: Element, on: boolean): void {
+    if (on) this.composing.add(el);
+    else this.composing.delete(el);
+  }
 
   create(tag: string): El {
     this.created++;
@@ -48,6 +56,13 @@ export class DomHost implements Host {
   focus(el: El): void {
     (el as HTMLElement).focus();
   }
+  isComposing(el: El): boolean {
+    return this.composing.has(el as Element);
+  }
+  size(el: El): { width: number; height: number } {
+    const r = (el as Element).getBoundingClientRect();
+    return { width: r.width, height: r.height };
+  }
   scrollOf(el: El): { x: number; y: number } {
     const e = el as HTMLElement;
     return { x: e.scrollLeft, y: e.scrollTop };
@@ -75,7 +90,7 @@ export class DomHost implements Host {
 }
 
 /** 事件委托：从点到的元素往上找 data-nl-id，再把动作交回引擎 */
-export function bindEvents(root: El, engine: Engine): void {
+export function bindEvents(root: El, engine: Engine, host?: DomHost): void {
   const container = root as HTMLElement;
 
   const findId = (target: EventTarget | null): string | null => {
@@ -105,4 +120,33 @@ export function bindEvents(root: El, engine: Engine): void {
       if (id) engine.dispatch(id, type, valueOf(ev));
     });
   }
+
+  // 输入法：合成期间不能覆盖 value，否则拼音候选框会被打断
+  if (host) {
+    container.addEventListener(
+      "compositionstart",
+      (ev) => {
+        if (ev.target instanceof Element) host.markComposing(ev.target, true);
+      },
+      true,
+    );
+    container.addEventListener(
+      "compositionend",
+      (ev) => {
+        if (ev.target instanceof Element) host.markComposing(ev.target, false);
+      },
+      true,
+    );
+  }
+
+  // 几何回流：滚动时把位置报给引擎（被动监听，不阻塞滚动）
+  // scroll 不冒泡，所以用捕获阶段
+  container.addEventListener(
+    "scroll",
+    (ev) => {
+      const id = findId(ev.target);
+      if (id) engine.reportGeometry(id);
+    },
+    { capture: true, passive: true },
+  );
 }

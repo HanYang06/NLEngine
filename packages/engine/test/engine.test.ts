@@ -543,3 +543,41 @@ describe("前人踩过的坑", () => {
     expect((engine as unknown as { pageStates: Map<string, unknown> }).pageStates.size).toBe(2);
   });
 });
+
+describe("输入法", () => {
+  it("合成期间不写 value，合成结束才写", () => {
+    const d = doc();
+    (d.root.layout![1]!.layout as unknown[]).push({
+      id: id(40),
+      kind: "input",
+      order: 40,
+      settings: { value: "a" },
+    });
+    const { container, host, engine } = setup(d);
+    const el = byId(container, id(40))!;
+
+    host.compose(el, true);
+    engine.patch(id(40), { "settings.value": "abc" });
+    expect(el.props.get("value")).toBe("a"); // 合成期间不打断
+
+    host.compose(el, false);
+    engine.patch(id(40), { "settings.value": "abcdef" });
+    expect(el.props.get("value")).toBe("abcdef");
+  });
+});
+
+describe("几何回流", () => {
+  it("把滚动位置和尺寸报出去", () => {
+    const { container, engine } = setup();
+    const el = byId(container, id(6))!;
+    el.scroll = { x: 3, y: 40 };
+    el.size = { w: 100, h: 200 };
+
+    const seen: Array<Record<string, unknown>> = [];
+    engine.onOutbound((m) => {
+      if (m.t === "geometry") seen.push(m as unknown as Record<string, unknown>);
+    });
+    engine.reportGeometry(id(6));
+    expect(seen[0]).toMatchObject({ nodeId: id(6), x: 3, y: 40, width: 100, height: 200 });
+  });
+});

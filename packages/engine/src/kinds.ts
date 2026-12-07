@@ -153,6 +153,8 @@ const input: Kind = {
   update(ctx, h) {
     applyCommon(ctx, h, "nl-input");
     ctx.host.setAttr(h.el, "placeholder", str(ctx.node, "placeholder"));
+    // 输入法合成期间（拼音打一半）绝不能写 value，否则候选框会被打断
+    if (ctx.host.isComposing?.(h.el)) return;
     // 受控值：和当前值一样就不写（否则光标会跳到末尾）
     // 写的是 property，不是 attribute——attribute 只改默认值，用户输入过之后就不生效了
     const v = str(ctx.node, "value");

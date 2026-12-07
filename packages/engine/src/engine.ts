@@ -454,6 +454,16 @@ export class Engine {
     this.emit({ t: "event", nodeId, action, value });
   }
 
+  /** 把某个节点的滚动位置和尺寸报出去（滚动/尺寸变化时由宿主调） */
+  reportGeometry(nodeId: Id): void {
+    const rec = this.store.get(nodeId);
+    if (!rec?.handle) return;
+    const el = rec.handle.el;
+    const scroll = this.host.scrollOf?.(el) ?? { x: 0, y: 0 };
+    const size = this.host.size?.(el) ?? { width: 0, height: 0 };
+    this.emit({ t: "geometry", nodeId, x: scroll.x, y: scroll.y, width: size.width, height: size.height });
+  }
+
   node(id: Id): Node | undefined {
     return this.store.get(id)?.node;
   }

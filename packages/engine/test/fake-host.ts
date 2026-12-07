@@ -10,6 +10,7 @@ export interface FakeEl {
   children: FakeEl[];
   parent: FakeEl | null;
   scroll: { x: number; y: number };
+  size: { w: number; h: number };
 }
 
 export class FakeHost implements Host {
@@ -28,6 +29,7 @@ export class FakeHost implements Host {
       children: [],
       parent: null,
       scroll: { x: 0, y: 0 },
+      size: { w: 0, h: 0 },
     };
     return el;
   }
@@ -82,6 +84,19 @@ export class FakeHost implements Host {
   }
   setScroll(el: El, x: number, y: number): void {
     (el as FakeEl).scroll = { x, y };
+  }
+  isComposing(el: El): boolean {
+    return this.composing.has(el as FakeEl);
+  }
+  size(el: El): { width: number; height: number } {
+    const e = el as FakeEl;
+    return { width: e.size.w, height: e.size.h };
+  }
+  composing = new WeakSet<FakeEl>();
+  /** 测试用：进入/退出输入法合成 */
+  compose(el: El, on: boolean): void {
+    if (on) this.composing.add(el as FakeEl);
+    else this.composing.delete(el as FakeEl);
   }
   setProp(el: El, name: string, value: string | boolean | null): void {
     (el as FakeEl).props.set(name, value);

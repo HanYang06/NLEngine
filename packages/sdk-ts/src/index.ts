@@ -22,7 +22,8 @@ export type Down =
   | { t: "version"; v: number }
   | { t: "event"; nodeId: string; action: string; value?: string }
   | { t: "fault"; code: string; message: string }
-  | { t: "resync"; expect: number };
+  | { t: "resync"; expect: number }
+  | { t: "geometry"; nodeId: string; x: number; y: number; width: number; height: number };
 
 export interface SdkNode {
   id: string;
@@ -77,6 +78,9 @@ export class Sdk {
   private eventHandlers: Array<(e: { nodeId: string; action: string; value?: string }) => void> = [];
   private faultHandlers: Array<(code: string, message: string) => void> = [];
   private resyncHandlers: Array<(expect: number) => void> = [];
+  private geometryHandlers: Array<
+    (g: { nodeId: string; x: number; y: number; width: number; height: number }) => void
+  > = [];
 
   /** 引擎现在的版本号（由引擎推回来） */
   version = 0;
@@ -191,6 +195,10 @@ export class Sdk {
       case "resync":
         for (const h of this.resyncHandlers) h(m.expect);
         break;
+      case "geometry":
+        for (const h of this.geometryHandlers)
+          h({ nodeId: m.nodeId, x: m.x, y: m.y, width: m.width, height: m.height });
+        break;
     }
   }
 
@@ -204,5 +212,10 @@ export class Sdk {
 
   onResync(cb: (expect: number) => void): void {
     this.resyncHandlers.push(cb);
+  }
+
+  /** 滚动/尺寸变化：窗口化靠它算可见区间 */
+  onGeometry(cb: (g: { nodeId: string; x: number; y: number; width: number; height: number }) => void): void {
+    this.geometryHandlers.push(cb);
   }
 }

@@ -29,6 +29,10 @@ export interface Host {
   /** 当前焦点元素（换页时存/还焦点用） */
   activeElement?(): El | null;
   focus?(el: El): void;
+  /** 这个元素是不是正在输入法合成（拼音打一半） */
+  isComposing?(el: El): boolean;
+  /** 元素尺寸（只在滚动/尺寸变化时问，平时不读，省得强制布局） */
+  size?(el: El): { width: number; height: number };
   /** 读滚动位置（只对声明了 slot.scroll 的节点问） */
   scrollOf?(el: El): { x: number; y: number };
   setScroll?(el: El, x: number, y: number): void;

@@ -16,4 +16,6 @@ export type OutboundMessage =
   | { t: "event"; nodeId: Id; action: string; value?: string }
   | { t: "fault"; code: string; message: string }
   /** 版本对不上：让外面按它手上的版本重发（回退阶梯的第一级） */
-  | { t: "resync"; expect: number };
+  | { t: "resync"; expect: number }
+  /** 几何回流：滚动/尺寸变了。窗口化就靠它 */
+  | { t: "geometry"; nodeId: Id; x: number; y: number; width: number; height: number };
