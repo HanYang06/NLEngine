@@ -71,6 +71,7 @@ tools/                  gen-kinds / serve / verify / shot
 **引擎**
 
 - 窗口化：`collection.window = { itemHeight }`，五万条里只渲染看得见的那几十个（见 [docs/windowing.md](docs/windowing.md)）
+- 集合可以是数组，也可以是 **map 形态**（以 id 为键）：五万条里改一条 0.294ms（见 [docs/data-shape.md](docs/data-shape.md)）
 - 输入法：合成期间不写 value
 - 几何回流：滚动时把位置和尺寸报给外面；窗口尺寸变化用 `observeResize` 重新报
 - 深树有上限（默认 1000 层），超了明确报错，不会递归爆栈

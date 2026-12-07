@@ -618,3 +618,40 @@ describe("深树", () => {
     expect(faults.join("|")).toContain("树太深");
   });
 });
+
+describe("map 形态的集合（以 id 为键的对象）", () => {
+  function mapDoc() {
+    const d = doc();
+    d.data = { feed: { a: { title: "one" }, b: { title: "two" } } };
+    return d;
+  }
+
+  it("按键展开，顺序跟对象一致", () => {
+    const { container } = setup(mapDoc());
+    expect(byId(container, id(7))!.children.length).toBe(2);
+    expect(texts(container)).toContain("one");
+    expect(texts(container)).toContain("two");
+  });
+
+  it("改一条只动那一个节点", () => {
+    const { container, engine } = setup(mapDoc());
+    engine.receive({ t: "data", patch: { feed: { b: { title: "TWO" } } } });
+    expect(engine.stats.patched).toBe(1);
+    expect(texts(container)).toContain("TWO");
+    expect(texts(container)).toContain("one");
+  });
+
+  it("删一条只删那一个", () => {
+    const { container, engine } = setup(mapDoc());
+    engine.receive({ t: "data", patch: { feed: { a: null } } });
+    expect(byId(container, id(7))!.children.length).toBe(1);
+    expect(texts(container)).not.toContain("one");
+  });
+
+  it("新增一条会走全量展开，顺序正确", () => {
+    const { container, engine } = setup(mapDoc());
+    engine.receive({ t: "data", patch: { feed: { c: { title: "three" } } } });
+    expect(byId(container, id(7))!.children.length).toBe(3);
+    expect(texts(container)).toContain("three");
+  });
+});

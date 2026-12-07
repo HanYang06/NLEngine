@@ -170,6 +170,34 @@ export function mergePatch(target: unknown, patch: unknown): unknown {
   return out;
 }
 
+/**
+ * 原地 merge（RFC 7386 语义）。
+ * 之前每次都 `{ ...target }`，五万条的 map 光复制就要 40ms——
+ * 引擎自己持有这份数据，改一份就够了，没必要每轮都重建。
+ */
+export function mergePatchInPlace(target: Record<string, unknown>, patch: unknown): Record<string, unknown> {
+  if (patch === null || patch === undefined) return target;
+  if (typeof patch !== "object" || Array.isArray(patch)) return target;
+  for (const [k, v] of Object.entries(patch as Record<string, unknown>)) {
+    if (v === null) {
+      delete target[k];
+      continue;
+    }
+    if (typeof v === "object" && !Array.isArray(v)) {
+      const cur = target[k];
+      if (cur !== null && typeof cur === "object" && !Array.isArray(cur)) {
+        mergePatchInPlace(cur as Record<string, unknown>, v);
+      } else {
+        // 新分支：拷一份进来，别和调用方的对象共用
+        target[k] = JSON.parse(JSON.stringify(v));
+      }
+      continue;
+    }
+    target[k] = v;
+  }
+  return target;
+}
+
 /** 收集 patch 里所有叶子路径（数组下标也展开成点号） */
 export function collectPaths(patch: unknown, prefix = "", out: string[] = []): string[] {
   if (patch === null || typeof patch !== "object") {

@@ -144,3 +144,18 @@ for (const n of [500, 2000, 10000, 20000, 50000]) {
     "窗口化 5 万条，滚一段：" + t.toFixed(2) + " ms（树里节点 " + engine.store.nodes.size + " 个）",
   );
 }
+
+// ---- map 形态：五万条里改一条 ----
+{
+  const host = makeHost();
+  const container = host.create("div");
+  const engine = new Engine({ host, container });
+  const map = {};
+  for (let i = 0; i < 50000; i++) map["k" + i] = { title: "item " + i };
+  const d = tree(0);
+  d.data = { feed: map };
+  engine.install(d);
+
+  const t = time(() => engine.receive({ t: "data", patch: { feed: { k25000: { title: "改了这一条" } } } }));
+  console.log("map 形态 5 万条，改一条：" + t.toFixed(3) + " ms（动了 " + engine.stats.patched + " 个节点）");
+}

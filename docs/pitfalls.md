@@ -78,6 +78,10 @@
 | ✅ 未声明的 settings 字段被静默吞掉 | 配置系统的通病       | 契约外的字段当场报错（有测试）                  |
 | ✅ 声明了但没实现的功能被静默忽略   | 最坏的一种           | `collection.virtual` 现在明确报 `unimplemented` |
 
+## 数据形状
+
+同样的集合，数组形态改一条要 O(n)，map 形态（以 id 为键）是 O(1)。差 180 倍：见 [data-shape.md](data-shape.md)。
+
 ## 还没抄的作业（按优先级）
 
 1. **输入法**：composition 期间不写 value

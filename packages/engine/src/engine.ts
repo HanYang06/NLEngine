@@ -7,7 +7,7 @@ import {
   collectPaths,
   getPath,
   getSegs,
-  mergePatch,
+  mergePatchInPlace,
   segsOf,
   setPath,
   setSegs,
@@ -366,13 +366,25 @@ export class Engine {
 
   /** 数据更新：只发数据，引擎自己找到归属节点、重算那部分 */
   applyData(patch: Record<string, unknown>): void {
-    this.data = mergePatch(this.data, patch) as Record<string, unknown>;
+    mergePatchInPlace(this.data, patch);
     const changed = collectPaths(patch);
     for (const id of this.collections) {
       const rec = this.store.get(id);
       if (!rec || !rec.handle) continue;
-      const source = rec.node.collection!.source;
-      if (changed.some((p) => p === source || p.startsWith(source + "."))) this.expand(rec);
+      const coll = rec.node.collection!;
+      const source = coll.source;
+      const affected = changed.filter((p) => p === source || p.startsWith(source + "."));
+      if (affected.length === 0) continue;
+
+      const raw = getPath(this.data, source);
+      const isMap = !coll.window && raw !== null && typeof raw === "object" && !Array.isArray(raw);
+      const replacedWhole = affected.some((p) => p === source);
+      if (isMap && !replacedWhole) {
+        const keys = new Set<string>();
+        for (const p of affected) keys.add(p.slice(source.length + 1).split(".")[0]!);
+        if (this.refreshKeys(rec, keys)) continue;
+      }
+      this.expand(rec);
     }
     for (const p of changed) {
       for (const [dataPath, ids] of this.bindIndex) {
@@ -595,15 +607,24 @@ export class Engine {
     } else {
       items = Array.isArray(raw) ? (raw as Record<string, unknown>[]) : [];
     }
+
+    // source 可以是数组，也可以是"以 id 为键的对象"（map 形态）。
+    // map 形态的好处：改一条数据只发一条，引擎只动那一个节点。
+    const entries: Array<{ key: string; item: Record<string, unknown> }> = [];
+    if (!coll.window && !Array.isArray(raw) && raw !== null && typeof raw === "object") {
+      const map = raw as Record<string, Record<string, unknown>>;
+      for (const key of Object.keys(map)) entries.push({ key, item: map[key] ?? {} });
+    } else {
+      items.forEach((item, i) => entries.push({ key: String(item?.[coll.key] ?? i), item }));
+    }
+
     const prev = this.collState.get(collRec.node.id) ?? new Map<string, Instance>();
     const next = new Map<string, Instance>();
     const created: Instance[] = [];
     const tplNames = Object.keys(coll.templates);
     const only = tplNames.length === 1 ? tplNames[0]! : null;
 
-    for (let i = 0; i < items.length; i++) {
-      const item = items[i] ?? {};
-      const key = String(item[coll.key] ?? i);
+    for (const { key, item } of entries) {
       const wanted = coll.select ? String(item[coll.select] ?? "") : (only ?? "template");
       const tpl = coll.templates[wanted] ?? (only ? coll.templates[only] : undefined);
       if (!tpl) {
@@ -649,6 +670,45 @@ export class Engine {
     }
     this.renderer.reconcile(collRec);
     this.collState.set(collRec.node.id, next);
+  }
+
+  /**
+   * map 形态的集合：只刷新受影响的那几条。
+   * 返回 false 表示"搞不定"（比如新增了条目，顺序要重排），交给 expand 全量处理。
+   */
+  private refreshKeys(collRec: Rec, keys: Set<string>): boolean {
+    const coll = collRec.node.collection!;
+    const raw = getPath(this.data, coll.source) as Record<string, Record<string, unknown>> | undefined;
+    const state = this.collState.get(collRec.node.id);
+    if (!raw || typeof raw !== "object" || Array.isArray(raw) || !state) return false;
+
+    let structureChanged = false;
+    for (const key of keys) {
+      const item = raw[key];
+      const inst = state.get(key);
+      if (!item) {
+        if (inst) {
+          this.removeSubtree(inst.rootId);
+          state.delete(key);
+          structureChanged = true;
+        }
+        continue;
+      }
+      if (!inst) return false;
+      for (const b of inst.bound) {
+        const node = this.store.get(b.nodeId);
+        if (!node) continue;
+        const next = getSegs(item, b.pathSegs);
+        const settings = node.node.settings ?? {};
+        if (sameValue(getSegs(settings, b.fieldSegs), next)) continue;
+        node.node.settings = { ...settings };
+        setSegs(node.node.settings as Record<string, unknown>, b.fieldSegs, next);
+        this.renderer.patchNode(node);
+      }
+    }
+    // 只是改了值就别 reconcile——reconcile 要过一遍所有孩子，五万条就是 17ms
+    if (structureChanged) this.renderer.reconcile(collRec);
+    return true;
   }
 
   /** 窗口化时用内边距撑出总高度，这样容器还是只有看得见的那些孩子 */
