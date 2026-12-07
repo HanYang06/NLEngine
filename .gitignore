@@ -1,0 +1,5 @@
+node_modules/
+dist/
+*.tsbuildinfo
+apps/demo/shot-*.png
+apps/gallery/shot*.png

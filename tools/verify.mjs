@@ -1,0 +1,116 @@
+import { spawn } from "node:child_process";
+import { setTimeout as sleep } from "node:timers/promises";
+import { chromium } from "playwright-core";
+
+import { existsSync } from "node:fs";
+const CANDIDATES = [
+  process.env.NL_BROWSER,
+  "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+  "C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe",
+  "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+  "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
+].filter(Boolean);
+const EDGE = CANDIDATES.find((p) => existsSync(p));
+if (!EDGE) {
+  console.error("找不到可用浏览器，设置环境变量 NL_BROWSER 指向 msedge.exe 或 chrome.exe");
+  process.exit(2);
+}
+const PORT = 5199;
+const BASE = "http://127.0.0.1:" + PORT + "/apps/demo/";
+
+const server = spawn(process.execPath, ["tools/serve.mjs"], {
+  env: { ...process.env, PORT: String(PORT) },
+  stdio: "ignore",
+});
+
+const results = [];
+const check = (name, ok, detail = "") => {
+  results.push({ name, ok, detail });
+  console.log((ok ? "PASS " : "FAIL ") + name + (detail ? "  " + detail : ""));
+};
+
+const readCreated = (page) =>
+  page.evaluate(() => {
+    const m = document.getElementById("status").textContent.match(/已创建元素 (\d+)/);
+    return m ? Number(m[1]) : -1;
+  });
+
+const browser = await chromium.launch({ executablePath: EDGE, headless: true });
+try {
+  const page = await browser.newPage({ viewport: { width: 1180, height: 760 } });
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  page.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text());
+  });
+
+  for (let i = 0; i < 40; i++) {
+    try {
+      await page.goto(BASE, { waitUntil: "load" });
+      break;
+    } catch {
+      await sleep(150);
+    }
+  }
+  await page.waitForSelector("#app .nl-app", { timeout: 5000 });
+  await sleep(300);
+
+  check("页面加载无报错", errors.length === 0, errors.join(" | "));
+  check("首屏按数据展开列表", (await page.locator(".nl-card").count()) === 3);
+
+  const created0 = await readCreated(page);
+  await page.evaluate(() => {
+    window.__first = document.querySelector(".nl-card");
+  });
+  await page.screenshot({ path: "apps/demo/shot-1.png" });
+
+  // 第一次进笔记：这棵树之前没建过，必然要建
+  await page.getByRole("button", { name: "笔记" }).click();
+  await sleep(250);
+  const created1 = await readCreated(page);
+  check(
+    "首次进入页面只建这一页的元素",
+    created1 > created0 && created1 - created0 <= 6,
+    "delta=" + (created1 - created0),
+  );
+  await page.screenshot({ path: "apps/demo/shot-2.png" });
+
+  // 再来回切一次：这次一个元素都不该新建
+  await page.getByRole("button", { name: "首页" }).click();
+  await sleep(150);
+  await page.getByRole("button", { name: "笔记" }).click();
+  await sleep(150);
+  const created1b = await readCreated(page);
+  check("再次换页不新建任何元素", created1b === created1, created1 + " -> " + created1b);
+
+  await page.getByRole("button", { name: "首页" }).click();
+  await sleep(200);
+  const sameEl = await page.evaluate(() => document.querySelector(".nl-card") === window.__first);
+  check("换回来是同一个元素（没有重建）", sameEl === true);
+
+  // 数据更新：加一条
+  const before = await page.locator(".nl-card").count();
+  const created2a = await readCreated(page);
+  await page.getByRole("button", { name: "+ 新增一条" }).click();
+  await sleep(250);
+  const after = await page.locator(".nl-card").count();
+  const created2b = await readCreated(page);
+  check("数据多一条就多一个卡片", after === before + 1, before + " -> " + after);
+  check("只创建了一张卡的元素（5 个）", created2b - created2a === 5, "delta=" + (created2b - created2a));
+  await page.screenshot({ path: "apps/demo/shot-3.png" });
+
+  // 搜索：只剩一条
+  await page.fill(".nl-input", "换页");
+  await sleep(350);
+  check("搜索后列表被数据更新裁掉", (await page.locator(".nl-card").count()) === 1);
+  await page.screenshot({ path: "apps/demo/shot-4.png" });
+
+  check("全程无 JS 报错", errors.length === 0, errors.join(" | "));
+} finally {
+  await browser.close();
+  server.kill();
+}
+
+const failed = results.filter((r) => !r.ok);
+console.log("\n" + (failed.length === 0 ? "ALL PASS" : failed.length + " FAILED"));
+process.exit(failed.length === 0 ? 0 : 1);
