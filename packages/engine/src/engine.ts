@@ -24,6 +24,12 @@ interface Instance {
   bound: Array<{ nodeId: Id; field: string; path: string }>;
 }
 
+function sameValue(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true;
+  if (a === null || b === null || typeof a !== "object" || typeof b !== "object") return false;
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
 function randomId(): Id {
   const bytes = new Uint8Array(8);
   crypto.getRandomValues(bytes);
@@ -43,6 +49,9 @@ export class Engine {
   private pageIds = new Set<Id>();
   private activePage: Id | null = null;
   private collections = new Set<Id>();
+  /** 数据路径 → 绑在它上面的节点（静态节点上的 bind） */
+  private bindIndex = new Map<string, Set<Id>>();
+  private boundNodes = new Map<Id, Array<[string, string]>>();
   private collState = new Map<Id, Map<string, Instance>>();
 
   constructor(opts: EngineOptions) {
@@ -60,6 +69,8 @@ export class Engine {
     this.store.clear();
     this.collState.clear();
     this.collections.clear();
+    this.bindIndex.clear();
+    this.boundNodes.clear();
     this.data = (doc.data ?? {}) as Record<string, unknown>;
     this.pageIds = new Set((doc.pages ?? []).map((p) => p.id));
     this.activePage = doc.active ? doc.active : null;
@@ -100,6 +111,9 @@ export class Engine {
     if (node.collection && (node.layout?.length ?? 0) > 0) {
       this.fault("collection 与 layout 不能同时存在（节点 " + node.id + "）");
     }
+    if (node.collection?.virtual) {
+      this.fault("collection.virtual 还没实现（节点 " + node.id + "）");
+    }
     const rec = this.store.add(
       {
         ...node,
@@ -107,12 +121,66 @@ export class Engine {
       },
       parent,
     );
+    this.registerBinds(rec);
     if (node.collection) {
       this.collections.add(node.id);
       return rec;
     }
     for (const child of node.layout ?? []) this.build(child, node.id);
     return rec;
+  }
+
+  /** 登记节点上的静态 bind（模板实例的 bind 不在这条路上，见 cloneNode） */
+  private registerBinds(rec: Rec): void {
+    const bind = rec.node.bind;
+    if (!bind || Object.keys(bind).length === 0) return;
+    const pairs: Array<[string, string]> = [];
+    for (const [field, dataPath] of Object.entries(bind)) {
+      if (dataPath.startsWith("item.")) {
+        this.fault("静态节点不能用 item. 作用域：" + rec.node.id + "." + field);
+        continue;
+      }
+      pairs.push([field, dataPath]);
+      let set = this.bindIndex.get(dataPath);
+      if (!set) {
+        set = new Set();
+        this.bindIndex.set(dataPath, set);
+      }
+      set.add(rec.node.id);
+    }
+    if (pairs.length === 0) return;
+    this.boundNodes.set(rec.node.id, pairs);
+    this.applyBinds(rec);
+  }
+
+  private unregisterBinds(id: Id): void {
+    const pairs = this.boundNodes.get(id);
+    if (!pairs) return;
+    for (const [, dataPath] of pairs) {
+      const set = this.bindIndex.get(dataPath);
+      if (!set) continue;
+      set.delete(id);
+      if (set.size === 0) this.bindIndex.delete(dataPath);
+    }
+    this.boundNodes.delete(id);
+  }
+
+  /** 把数据写进节点的 settings */
+  private applyBinds(rec: Rec): boolean {
+    const pairs = this.boundNodes.get(rec.node.id);
+    if (!pairs) return false;
+    let changed = false;
+    const settings = { ...(rec.node.settings ?? {}) };
+    for (const [field, dataPath] of pairs) {
+      const next = getPath(this.data, dataPath);
+      if (sameValue(getPath(settings, field), next)) continue;
+      setPath(settings, field, next);
+      changed = true;
+    }
+    if (!changed) return false;
+    rec.node.settings = settings;
+    this.renderer.patchNode(rec);
+    return true;
   }
 
   /** 把某个节点下面还没建的子树补建出来（惰性挂载用） */
@@ -148,7 +216,10 @@ export class Engine {
     if (!rec) return this.fault("replace 失败：找不到节点 " + at);
     if (next.id !== at) return this.fault("replace 失败：with.id 必须等于 at");
 
-    rec.node = { ...next, layout: [] };
+    this.unregisterBinds(at);
+    // layout 留下来：以后 buildDeeper（惰性挂载）还要靠它
+    rec.node = { ...next, layout: next.layout ? [...next.layout] : [], bind: undefined };
+    this.registerBinds(rec);
     this.renderer.patchNode(rec);
 
     const desired = next.layout ?? [];
@@ -187,6 +258,45 @@ export class Engine {
     this.removeSubtree(at);
   }
 
+  /** 把节点挪到另一个父亲下面（浏览器是搬元素，不是重建） */
+  move(at: Id, parent: Id, order?: number): void {
+    const rec = this.store.get(at);
+    const next = this.store.get(parent);
+    if (!rec) return this.fault("move 失败：找不到节点 " + at);
+    if (!next) return this.fault("move 失败：找不到新的父亲 " + parent);
+    if (this.isUnder(parent, at)) return this.fault("move 失败：不能把节点挪进自己的子树");
+
+    const oldParent = rec.parent === null ? null : this.store.get(rec.parent);
+    if (oldParent) oldParent.children = oldParent.children.filter((c) => c !== at);
+
+    rec.parent = parent;
+    rec.node.order = order ?? this.nextOrder(next);
+    next.children.push(at);
+    this.store.sort(next);
+    if (oldParent) this.store.sort(oldParent);
+
+    this.renderer.ensureTree(rec);
+    rec.attached = false; // 让它在新的父亲里重新落位
+    this.attachTree(rec);
+    if (oldParent) this.renderer.reconcile(oldParent);
+    this.renderer.reconcile(next);
+  }
+
+  private isUnder(id: Id, ancestor: Id): boolean {
+    let cur: Id | null = id;
+    while (cur) {
+      if (cur === ancestor) return true;
+      cur = this.store.get(cur)?.parent ?? null;
+    }
+    return false;
+  }
+
+  private nextOrder(parent: Rec): number {
+    let max = 0;
+    for (const cid of parent.children) max = Math.max(max, this.store.must(cid).node.order);
+    return max + 10;
+  }
+
   /** 数据更新：只发数据，引擎自己找到归属节点、重算那部分 */
   applyData(patch: Record<string, unknown>): void {
     this.data = mergePatch(this.data, patch) as Record<string, unknown>;
@@ -196,6 +306,16 @@ export class Engine {
       if (!rec || !rec.handle) continue;
       const source = rec.node.collection!.source;
       if (changed.some((p) => p === source || p.startsWith(source + "."))) this.expand(rec);
+    }
+    for (const p of changed) {
+      for (const [dataPath, ids] of this.bindIndex) {
+        if (dataPath === p || dataPath.startsWith(p + ".") || p.startsWith(dataPath + ".")) {
+          for (const id of ids) {
+            const rec = this.store.get(id);
+            if (rec) this.applyBinds(rec);
+          }
+        }
+      }
     }
   }
 
@@ -240,6 +360,11 @@ export class Engine {
     return this.activePage;
   }
 
+  /** 最近一次更新实际动了多少个节点 */
+  get stats(): { created: number; patched: number; removed: number } {
+    return { ...this.renderer.counts };
+  }
+
   // ---------- 协议 ----------
 
   /** 当前版本号：每收到并应用一条消息 +1 */
@@ -273,6 +398,7 @@ export class Engine {
       });
       return;
     }
+    this.renderer.resetCounts();
     switch (msg.t) {
       case "install":
         this.install(msg.doc);
@@ -288,6 +414,10 @@ export class Engine {
         break;
       case "remove":
         this.remove(msg.at);
+        this.version++;
+        break;
+      case "move":
+        this.move(msg.at, msg.parent, msg.order);
         this.version++;
         break;
       case "data":
@@ -339,8 +469,10 @@ export class Engine {
         for (const b of inst.bound) {
           const rec = this.store.get(b.nodeId);
           if (!rec) continue;
+          const next = this.resolve(b.path, item);
+          if (sameValue(getPath(rec.node.settings ?? {}, b.field), next)) continue;
           rec.node.settings = { ...(rec.node.settings ?? {}) };
-          setPath(rec.node.settings as Record<string, unknown>, b.field, this.resolve(b.path, item));
+          setPath(rec.node.settings as Record<string, unknown>, b.field, next);
           this.renderer.patchNode(rec);
         }
       }
@@ -387,6 +519,7 @@ export class Engine {
         setPath(node.settings as Record<string, unknown>, field, this.resolve(dataPath, item));
         bound.push({ nodeId: id, field, path: dataPath });
       }
+      node.bind = undefined;
     }
     return node;
   }
@@ -404,6 +537,7 @@ export class Engine {
     for (const gone of this.store.removeSubtree(id)) {
       this.collections.delete(gone);
       this.collState.delete(gone);
+      this.unregisterBinds(gone);
     }
   }
 

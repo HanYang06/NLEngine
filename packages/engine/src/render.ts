@@ -5,6 +5,15 @@ import type { Rec, Store } from "./store.js";
 
 /** 树 → DOM 的那一层。唯一知道「元素怎么挂」的地方。 */
 export class Renderer {
+  /** 本次更新实际动了多少个节点（决策文档里要盯的那个数） */
+  readonly counts = { created: 0, patched: 0, removed: 0 };
+
+  resetCounts(): void {
+    this.counts.created = 0;
+    this.counts.patched = 0;
+    this.counts.removed = 0;
+  }
+
   constructor(
     private store: Store,
     private host: Host,
@@ -25,6 +34,7 @@ export class Renderer {
       const h: Handle = kind.create({ host: this.host, node: rec.node });
       kind.update({ host: this.host, node: rec.node }, h);
       rec.handle = h;
+      this.counts.created++;
     }
     for (const cid of rec.children) this.ensureTree(this.store.must(cid), skip);
   }
@@ -33,6 +43,7 @@ export class Renderer {
   patchNode(rec: Rec): void {
     if (!rec.handle) return;
     this.kindOf(rec).update({ host: this.host, node: rec.node }, rec.handle);
+    this.counts.patched++;
   }
 
   /** 子节点按 rec.children 的顺序重新落位（只挪该挪的） */
@@ -75,6 +86,7 @@ export class Renderer {
       if (c) this.unmount(c);
     }
     if (el) this.host.destroy(el);
+    this.counts.removed++;
     rec.handle = null;
     rec.attached = false;
   }

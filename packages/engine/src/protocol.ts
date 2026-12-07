@@ -6,6 +6,7 @@ export type InboundMessage =
   | { t: "replace"; at: Id; node: Node; base?: number }
   | { t: "patch"; at: Id; set: Record<string, unknown>; unset?: string[]; base?: number }
   | { t: "remove"; at: Id; base?: number }
+  | { t: "move"; at: Id; parent: Id; order?: number; base?: number }
   | { t: "data"; patch: Record<string, unknown>; base?: number }
   | { t: "activate"; page: Id; base?: number };
 

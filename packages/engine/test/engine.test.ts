@@ -318,3 +318,92 @@ describe("协议", () => {
     expect(seen).toEqual(["action.a"]);
   });
 });
+
+describe("静态 bind", () => {
+  it("装载时就按数据填好", () => {
+    const d = doc();
+    d.data = { greeting: "你好" };
+    d.root.layout!.push({
+      id: id(20),
+      kind: "text",
+      order: 30,
+      bind: { text: "greeting" },
+    } as never);
+    const { container } = setup(d);
+    expect(byId(container, id(20))!.text).toBe("你好");
+  });
+
+  it("数据一变就跟着变，元素不重建", () => {
+    const d = doc();
+    d.data = { greeting: "你好" };
+    d.root.layout!.push({ id: id(20), kind: "text", order: 30, bind: { text: "greeting" } } as never);
+    const { container, engine } = setup(d);
+    const before = byId(container, id(20))!;
+    engine.applyData({ greeting: "再见" });
+    expect(byId(container, id(20))).toBe(before);
+    expect(before.text).toBe("再见");
+  });
+});
+
+describe("移动节点", () => {
+  it("挪到另一个父亲下面，元素复用", () => {
+    const { container, engine } = setup();
+    const btn = byId(container, id(3))!;
+    engine.move(id(3), id(5));
+    expect(byId(container, id(3))).toBe(btn);
+    const main = byId(container, id(5))!;
+    expect(main.children.some((c) => c.attrs.get("data-nl-id") === id(3))).toBe(true);
+    const nav = byId(container, id(2))!;
+    expect(nav.children.some((c) => c.attrs.get("data-nl-id") === id(3))).toBe(false);
+  });
+
+  it("不能挪进自己的子树", () => {
+    const faults: string[] = [];
+    const host = new FakeHost();
+    const container = host.create("div") as FakeEl;
+    const engine = new Engine({ host, container, onFault: (e) => faults.push(e.message) });
+    engine.install(doc());
+    engine.move(id(2), id(3));
+    expect(faults.join("|")).toContain("自己的子树");
+  });
+});
+
+describe("还没实现的要说出来", () => {
+  it("collection.virtual 会报错，不是静默忽略", () => {
+    const faults: string[] = [];
+    const host = new FakeHost();
+    const container = host.create("div") as FakeEl;
+    const engine = new Engine({ host, container, onFault: (e) => faults.push(e.message) });
+    const d = doc();
+    (d.root.layout![1]!.layout![1] as { collection: Record<string, unknown> }).collection.virtual = true;
+    engine.install(d);
+    expect(faults.join("|")).toContain("virtual");
+  });
+});
+
+describe("统计", () => {
+  it("改一个节点只算一次（统计按消息重置）", () => {
+    const { engine } = setup();
+    engine.receive({ t: "patch", at: id(6), set: { "settings.text": "x" } });
+    expect(engine.stats.patched).toBe(1);
+    expect(engine.stats.created).toBe(0);
+    expect(engine.stats.removed).toBe(0);
+  });
+
+  it("数据加一条只新建一个节点（元素是 kind 内部的事，不算节点）", () => {
+    const { engine } = setup();
+    engine.receive({
+      t: "data",
+      patch: {
+        feed: [
+          { id: "a", title: "one" },
+          { id: "b", title: "two" },
+          { id: "c", title: "three" },
+        ],
+      },
+    });
+    expect(engine.stats.created).toBe(1);
+    expect(engine.stats.patched).toBe(0);
+    expect(engine.stats.removed).toBe(0);
+  });
+});
