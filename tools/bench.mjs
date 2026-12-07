@@ -122,3 +122,25 @@ for (const n of [500, 2000, 10000, 20000, 50000]) {
   const t3 = time(() => engine.receive({ t: "patch", at: id(2), set: { "settings.text": "x" } }));
   console.log(n + "\t" + t1.toFixed(1) + "\t" + t2.toFixed(1) + "\t" + t3.toFixed(2) + "\t" + created);
 }
+
+// ---- 窗口化：五万条里只留 30 条 ----
+{
+  const host = makeHost();
+  const container = host.create("div");
+  const engine = new Engine({ host, container });
+  const total = 50000;
+  const windowOf = (offset) => ({
+    total,
+    offset,
+    items: Array.from({ length: 30 }, (_, i) => ({ id: "k" + (offset + i), title: "item " + (offset + i) })),
+  });
+  const d = tree(0);
+  d.root.layout[0].layout[0].collection.window = { itemHeight: 24 };
+  d.data = { feed: windowOf(0) };
+  engine.install(d);
+
+  const t = time(() => engine.receive({ t: "data", patch: { feed: windowOf(25) } }));
+  console.log(
+    "窗口化 5 万条，滚一段：" + t.toFixed(2) + " ms（树里节点 " + engine.store.nodes.size + " 个）",
+  );
+}

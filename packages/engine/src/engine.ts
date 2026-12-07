@@ -152,9 +152,7 @@ export class Engine {
     if (node.collection && (node.layout?.length ?? 0) > 0) {
       this.fault("collection", "collection 与 layout 不能同时存在（节点 " + node.id + "）");
     }
-    if (node.collection?.virtual) {
-      this.fault("unimplemented", "collection.virtual 还没实现（节点 " + node.id + "）");
-    }
+
     const rec = this.store.add(
       {
         ...node,
@@ -555,7 +553,22 @@ export class Engine {
   private expand(collRec: Rec): void {
     const coll = collRec.node.collection!;
     const raw = getPath(this.data, coll.source);
-    const items = Array.isArray(raw) ? (raw as Record<string, unknown>[]) : [];
+
+    // 窗口化：source 是 { total, offset, items }，只展开 items 这一段
+    let items: Record<string, unknown>[];
+    if (coll.window) {
+      const w = raw as { total?: number; offset?: number; items?: Record<string, unknown>[] } | undefined;
+      items = Array.isArray(w?.items) ? w!.items! : [];
+      this.applyWindow(
+        collRec,
+        w?.total ?? items.length,
+        w?.offset ?? 0,
+        items.length,
+        coll.window.itemHeight,
+      );
+    } else {
+      items = Array.isArray(raw) ? (raw as Record<string, unknown>[]) : [];
+    }
     const prev = this.collState.get(collRec.node.id) ?? new Map<string, Instance>();
     const next = new Map<string, Instance>();
     const created: Instance[] = [];
@@ -610,6 +623,15 @@ export class Engine {
     }
     this.renderer.reconcile(collRec);
     this.collState.set(collRec.node.id, next);
+  }
+
+  /** 窗口化时用内边距撑出总高度，这样容器还是只有看得见的那些孩子 */
+  private applyWindow(collRec: Rec, total: number, offset: number, shown: number, itemHeight: number): void {
+    const el = collRec.handle?.el;
+    if (!el) return;
+    this.host.setAttr(el, "data-window", "true");
+    this.host.setVar(el, "--nl-pad-top", offset * itemHeight + "px");
+    this.host.setVar(el, "--nl-pad-bottom", Math.max(0, total - offset - shown) * itemHeight + "px");
   }
 
   private instantiate(collRec: Rec, tpl: Node, tplName: string, item: Record<string, unknown>): Instance {

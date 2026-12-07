@@ -251,6 +251,12 @@
   flex: none;
 }
 
+/* 窗口化：只渲染看得见的那段，上下留白撑出总高度 */
+[data-window="true"] {
+  padding-top: var(--nl-pad-top, 0px);
+  padding-bottom: var(--nl-pad-bottom, 0px);
+}
+
 /* 未知 kind：一眼看得出来 */
 .nl-unknown {
   outline: 1px dashed #ef4444;

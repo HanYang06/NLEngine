@@ -25,7 +25,8 @@ export interface Collection {
   key: string;
   select?: string;
   templates: Record<string, Node>;
-  virtual?: boolean;
+  /** 窗口化：只实例化看得见的那一段；source 解析成 { total, offset, items } */
+  window?: { itemHeight: number };
 }
 
 export interface Node {

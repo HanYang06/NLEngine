@@ -368,19 +368,6 @@ describe("移动节点", () => {
   });
 });
 
-describe("还没实现的要说出来", () => {
-  it("collection.virtual 会报错，不是静默忽略", () => {
-    const faults: string[] = [];
-    const host = new FakeHost();
-    const container = host.create("div") as FakeEl;
-    const engine = new Engine({ host, container, onFault: (e) => faults.push(e.message) });
-    const d = doc();
-    (d.root.layout![1]!.layout![1] as { collection: Record<string, unknown> }).collection.virtual = true;
-    engine.install(d);
-    expect(faults.join("|")).toContain("virtual");
-  });
-});
-
 describe("统计", () => {
   it("改一个节点只算一次（统计按消息重置）", () => {
     const { engine } = setup();
@@ -579,5 +566,32 @@ describe("几何回流", () => {
     });
     engine.reportGeometry(id(6));
     expect(seen[0]).toMatchObject({ nodeId: id(6), x: 3, y: 40, width: 100, height: 200 });
+  });
+});
+
+describe("窗口化", () => {
+  function windowDoc() {
+    const d = doc();
+    const list = d.root.layout![1]!.layout![1] as unknown as { collection: Record<string, unknown> };
+    list.collection.window = { itemHeight: 20 };
+    d.data = { feed: { total: 1000, offset: 100, items: [{ id: "a" }, { id: "b" }, { id: "c" }] } };
+    return d;
+  }
+
+  it("只展开看得见的那一段，上下留白撑出总高度", () => {
+    const { container } = setup(windowDoc());
+    const list = byId(container, id(7))!;
+    expect(list.children.length).toBe(3);
+    expect(list.vars.get("--nl-pad-top")).toBe("2000px"); // 100 * 20
+    expect(list.vars.get("--nl-pad-bottom")).toBe("17940px"); // (1000-100-3) * 20
+  });
+
+  it("换一段就只换那一段，节点数不变", () => {
+    const { container, engine } = setup(windowDoc());
+    engine.applyData({ feed: { total: 1000, offset: 200, items: [{ id: "x" }, { id: "y" }] } });
+    const list = byId(container, id(7))!;
+    expect(list.children.length).toBe(2);
+    expect(list.vars.get("--nl-pad-top")).toBe("4000px");
+    expect(engine.store.nodes.size).toBeLessThan(40);
   });
 });

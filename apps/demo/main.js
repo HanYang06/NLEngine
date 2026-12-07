@@ -24,7 +24,20 @@ let feed = [
   { id: "c", title: "换页不重建", meta: "08:31" },
 ];
 let seq = 0;
-let pages = { home: null, notes: null };
+let pages = { home: null, notes: null, big: null };
+
+const BIG_TOTAL = 50000;
+const BIG_ROW = 40;
+const bigItem = (i) => ({ id: "i" + i, title: "第 " + (i + 1) + " 条", meta: String(i + 1) });
+const bigWindow = (offset) => {
+  const start = Math.max(0, Math.floor(offset / BIG_ROW) - 3);
+  const end = Math.min(BIG_TOTAL, start + Math.ceil(720 / BIG_ROW) + 6);
+  return {
+    total: BIG_TOTAL,
+    offset: start,
+    items: Array.from({ length: end - start }, (_, k) => bigItem(start + k)),
+  };
+};
 
 function buildDoc() {
   const cardTemplate = sdk.node("card", {
@@ -60,7 +73,38 @@ function buildDoc() {
 
   pages = { home: home.id, notes: notes.id };
 
-  const stage = sdk.node("column", { order: 20, class: "grow", layout: [home, notes] });
+  const bigTitle = sdk.node("text", { order: 10, text: "五万条，只渲染看得见的那些", kind: "title" });
+  const bigScroller = sdk.node("column", {
+    order: 20,
+    class: "grow",
+    slot: { scroll: "y", gap: 0 },
+    layout: [
+      sdk.node("list", {
+        order: 10,
+        collection: sdk.collection({
+          source: "big",
+          key: "id",
+          window: { itemHeight: 40 },
+          templates: {
+            item: sdk.node("item", {
+              order: 0,
+              class: "row40",
+              bind: { title: "item.title", meta: "item.meta" },
+            }),
+          },
+        }),
+      }),
+    ],
+  });
+  const big = sdk.node("column", {
+    order: 30,
+    class: "grow",
+    slot: { gap: 10 },
+    layout: [bigTitle, bigScroller],
+  });
+  pages.big = big.id;
+
+  const stage = sdk.node("column", { order: 20, class: "grow", layout: [home, notes, big] });
 
   const btnHome = sdk.node("button", {
     order: 10,
@@ -70,12 +114,13 @@ function buildDoc() {
   });
   const btnNotes = sdk.node("button", { order: 20, text: "笔记", on: { click: "action.notes" } });
   const btnAdd = sdk.node("button", { order: 30, text: "+ 新增一条", on: { click: "action.add" } });
+  const btnBig = sdk.node("button", { order: 40, text: "大数据", on: { click: "action.big" } });
 
   const nav = sdk.node("column", {
     order: 10,
     class: "pad",
     slot: { size: { width: 220 }, gap: 4 },
-    layout: [btnHome, btnNotes, btnAdd],
+    layout: [btnHome, btnNotes, btnAdd, btnBig],
   });
 
   const search = sdk.node("input", {
@@ -99,12 +144,14 @@ function buildDoc() {
       pages: [
         { id: home.id, title: "首页", route: "/" },
         { id: notes.id, title: "笔记", route: "/notes" },
+        { id: big.id, title: "大数据", route: "/big" },
       ],
       active: home.id,
-      data: { ideas: { feed, query: "" } },
+      data: { ideas: { feed, query: "" }, big: bigWindow(0) },
     }),
     btnHome,
     btnNotes,
+    scroller: bigScroller.id,
   };
 }
 
@@ -126,6 +173,11 @@ sdk.onEvent((e) => {
       mark(built.btnNotes, true);
       mark(built.btnHome, false);
       break;
+    case "action.big":
+      sdk.activate(pages.big);
+      mark(built.btnHome, false);
+      mark(built.btnNotes, false);
+      break;
     case "action.add":
       feed = [{ id: "n" + ++seq, title: "新的一条 #" + seq, meta: "刚刚" }, ...feed];
       sdk.data({ ideas: { feed } });
@@ -138,6 +190,15 @@ sdk.onEvent((e) => {
     }
   }
   render();
+});
+
+let lastOffset = -1;
+sdk.onGeometry((g) => {
+  if (g.nodeId !== built.scroller) return;
+  const offset = Math.floor(g.y / BIG_ROW) * BIG_ROW;
+  if (offset === lastOffset) return;
+  lastOffset = offset;
+  sdk.data({ big: bigWindow(offset) });
 });
 
 sdk.onFault((code, message) => {

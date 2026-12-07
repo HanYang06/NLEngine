@@ -110,10 +110,6 @@
           "type": "string",
           "minLength": 1
         },
-        "select": {
-          "type": "string",
-          "minLength": 1
-        },
         "templates": {
           "type": "object",
           "minProperties": 1,
@@ -121,8 +117,23 @@
             "$ref": "#/$defs/node"
           }
         },
-        "virtual": {
-          "type": "boolean"
+        "window": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "itemHeight"
+          ],
+          "description": "窗口化：只实例化看得见的那一段。source 要解析成 { total, offset, items }。",
+          "properties": {
+            "itemHeight": {
+              "type": "number",
+              "minimum": 1
+            }
+          }
+        },
+        "select": {
+          "type": "string",
+          "minLength": 1
         }
       }
     },

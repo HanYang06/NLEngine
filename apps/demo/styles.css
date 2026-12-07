@@ -31,3 +31,9 @@ body {
   min-width: 0;
   overflow: auto;
 }
+
+.row40 {
+  height: 40px;
+  box-sizing: border-box;
+  flex: none;
+}

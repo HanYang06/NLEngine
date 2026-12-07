@@ -70,17 +70,19 @@ tools/                  gen-kinds / serve / verify / shot
 
 **引擎**
 
+- 窗口化：`collection.window = { itemHeight }`，五万条里只渲染看得见的那几十个（见 [docs/windowing.md](docs/windowing.md)）
+- 输入法：合成期间不写 value
+- 几何回流：滚动时把位置和尺寸报给外面
 - 帧合并：一帧里来多条消息会提交多次（因为引擎不读布局，浏览器本来就会合并样式/布局，真实收益比预想的小；只浪费了重复写入）
-- 窗口化：`collection.virtual` 在 schema 里，但没实现——现在会明确报错，不是静默忽略
 - `node.emit` / `node.source` 是保留字段，还没有行为
 
 **SDK**
 
 - 没有独立的传输通道实现（现在同进程直连；接 WebSocket 只要换一行）
 
-**还没接的事件**
+**还没接的**
 
-- 只有 click / dblclick / input / change / keydown / focusin / focusout 七种；scroll、resize 这类几何事件还没回流（窗口化的前提）
+- resize 还没回流（scroll 已经有了）
 
 **业务**
 

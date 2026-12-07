@@ -105,6 +105,40 @@ try {
   check("搜索后列表被数据更新裁掉", (await page.locator(".nl-card").count()) === 1);
   await page.screenshot({ path: "apps/demo/shot-4.png" });
 
+  // 窗口化：五万条里只渲染看得见的那一段
+  await page.getByRole("button", { name: "大数据" }).click();
+  await sleep(400);
+  const firstCount = await page.locator(".nl-list > [data-nl-id]").count();
+  check("窗口化：只渲染一小段", firstCount > 0 && firstCount <= 40, "items=" + firstCount);
+  const firstTop = await page.evaluate(() =>
+    document.querySelector(".nl-list").style.getPropertyValue("--nl-pad-top"),
+  );
+  const firstText = await page.evaluate(() => document.querySelector(".nl-list > [data-nl-id]").textContent);
+
+  await page.evaluate(() => {
+    const scroller = [...document.querySelectorAll("[data-nl-id]")].find(
+      (el) => el.scrollHeight > el.clientHeight + 100,
+    );
+    if (scroller) {
+      scroller.scrollTop = 8000;
+      scroller.dispatchEvent(new Event("scroll"));
+    }
+  });
+  await sleep(400);
+  const secondCount = await page.locator(".nl-list > [data-nl-id]").count();
+  const secondTop = await page.evaluate(() =>
+    document.querySelector(".nl-list").style.getPropertyValue("--nl-pad-top"),
+  );
+  const secondText = await page.evaluate(() => document.querySelector(".nl-list > [data-nl-id]").textContent);
+
+  check(
+    "窗口化：滚动后窗口跟着动",
+    firstText !== secondText && secondTop !== firstTop,
+    firstTop + " -> " + secondTop,
+  );
+  check("窗口化：节点数不随滚动变多", secondCount <= 40, "items=" + secondCount);
+  check("窗口化：总高撑得起来", parseInt(secondTop) > 1000, "padTop=" + secondTop);
+
   check("全程无 JS 报错", errors.length === 0, errors.join(" | "));
 } finally {
   await browser.close();

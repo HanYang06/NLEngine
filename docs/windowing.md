@@ -1,36 +1,61 @@
-# 窗口化：现在没做，这是准备怎么做
+# 窗口化：五万条只渲染看得见的
 
-## 为什么要它
+## 怎么用
 
-列表不进结构、进数据，这是对的。但 `applyData` 现在会把整个数组展开成节点——一万条就是一万个节点、一万个元素。这是唯一一个"数据一大就真卡"的地方。
-
-## 逃逸口：`collection.virtual`
-
-schema 里就留了这个字段：
+树里给 `collection` 加一个 `window`：
 
 ```jsonc
 "collection": {
-  "source": "ideas.feed",
+  "source": "big",
   "key": "id",
-  "virtual": true,          // 不实例化条目，把 items 投影给 kind
-  "templates": { ... }
+  "window": { "itemHeight": 40 },   // 行高固定——变量高的先别用窗口化
+  "templates": { "item": { ... } }
 }
 ```
 
-语义：**条目不变成节点**，items 交给 kind 自己处理。kind 是应用写的，它可以只造看得见的那些。
+这时 `source` 解析出来的**不是数组**，而是：
 
-现在 `virtual: true` 会**明确报错**（`code: "unimplemented"`），不是静默忽略。
+```jsonc
+{ "total": 50000, "offset": 200, "items": [/* 只有这一段 */] }
+```
 
-## 真要做，缺三样东西
+引擎只实例化 `items`，并用内边距把总高度撑出来：
 
-1. **几何回流**：引擎现在完全不知道"滚到哪了、多高"。需要宿主在滚动/尺寸变化时把 `{x, y, width, height}` 推回来。
-2. **区间计算**：知道总条数、行高、可视高度，算出 `[start, end)`。行高固定最简单；不固定就得先量。
-3. **回收**：滚出去的条目节点复用给新进来的，而不是删了重建。
+- `padding-top = offset × itemHeight`
+- `padding-bottom = (total − offset − items.length) × itemHeight`
 
-## 我的建议
+所以滚动条长度是对的，但 DOM 里永远只有那几十个节点。
 
-先做 1（几何回流），因为它不依赖窗口化，而且也是"浮层定位""虚拟列表"这些的共同前提。2 和 3 等真正遇到一万条再上——现在做等于给一个还没人用的功能写最复杂的代码。
+## 谁来算"看得见哪一段"
 
-## 不做的代价
+**外面算**（SDK / 应用），因为只有它知道总数据。引擎负责把滚动位置和视口高度报出去：
 
-一万条数据 = 一万个节点。首屏会慢，内存会涨。这是一个**已知的上限**，不是 bug。README 里列着。
+1. 宿主滚动 → 引擎发出 `{ t: "geometry", nodeId, x, y, width, height }`
+2. SDK 收到 → 用 `sdk.windowSlice(all, { offset: y, viewport: height, itemHeight })` 切一段
+3. SDK 发 `{ t: "data", patch: { big: slice } }`
+4. 引擎只换这一段
+
+```js
+sdk.onGeometry((g) => {
+  if (g.nodeId !== scrollerNodeId) return;
+  sdk.data({ big: sdk.windowSlice(allItems, { offset: g.y, viewport: g.height, itemHeight: 40 }) });
+});
+```
+
+## 实测
+
+`npm run bench`：
+
+| 场景                         | 结果                            |
+| ---------------------------- | ------------------------------- |
+| 非窗口化，5 万条，改一条数据 | 45.4 ms                         |
+| 非窗口化，5 万条，装载       | 314.7 ms                        |
+| **窗口化，5 万条，滚一段**   | **0.85 ms**，树里只有 33 个节点 |
+
+端到端（真浏览器）也验了：五万条列表里 DOM 只有 24 个条目，滚动 8000px 之后 padding-top 变成 7880px、条目内容跟着换，节点数不变。
+
+## 限制
+
+- **行高必须固定**。变量高度的列表要等以后做"先量后补"。
+- 窗口化的集合**不能有 layout 子节点**（和普通集合一样）。
+- 上下留白用的是 `padding`，如果你的 kind 自带 padding 需要留意叠加。

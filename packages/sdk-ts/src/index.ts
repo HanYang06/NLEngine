@@ -148,6 +148,22 @@ export class Sdk {
     };
   }
 
+  /**
+   * 窗口化：从完整数组里切出"看得见的那一段"。
+   * 滚动位置和视口高度来自引擎的 geometry 回流。
+   */
+  windowSlice<T>(
+    all: T[],
+    opts: { offset: number; viewport: number; itemHeight: number; overscan?: number },
+  ): { total: number; offset: number; items: T[] } {
+    const { offset, viewport, itemHeight } = opts;
+    const overscan = opts.overscan ?? 3;
+    const start = Math.max(0, Math.floor(offset / itemHeight) - overscan);
+    const count = Math.ceil(viewport / itemHeight) + overscan * 2;
+    const end = Math.min(all.length, start + count);
+    return { total: all.length, offset: start, items: all.slice(start, end) };
+  }
+
   // ---------------- 发消息 ----------------
 
   connect(send: (m: Up) => void): void {
