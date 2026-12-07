@@ -850,3 +850,47 @@ describe("patch 也要守契约", () => {
     expect(faults.join("|")).toContain("不在契约里");
   });
 });
+
+describe("分块装载", () => {
+  const idsInOrder = (el: FakeEl, out: string[] = []): string[] => {
+    const id = el.attrs.get("data-nl-id");
+    if (id) out.push(id);
+    for (const c of el.children) idsInOrder(c, out);
+    return out;
+  };
+
+  it("结果和一次装载完全一致，而且中途让出过主线程", async () => {
+    const hostA = new FakeHost();
+    const cA = hostA.create("div") as FakeEl;
+    let na = 100;
+    const a = new Engine({ host: hostA, container: cA, newId: () => (na++).toString(16).padStart(16, "0") });
+    a.install(doc());
+
+    const hostB = new FakeHost();
+    const cB = hostB.create("div") as FakeEl;
+    let nb = 100;
+    const b = new Engine({ host: hostB, container: cB, newId: () => (nb++).toString(16).padStart(16, "0") });
+    let yields = 0;
+    await b.installChunked(doc(), {
+      chunkSize: 3,
+      schedule: async () => {
+        yields++;
+      },
+    });
+
+    expect(yields).toBeGreaterThan(0);
+    expect(idsInOrder(cB)).toEqual(idsInOrder(cA));
+    expect(b.store.nodes.size).toBe(a.store.nodes.size);
+  });
+
+  it("分块装载之后照样能更新", async () => {
+    const host = new FakeHost();
+    const container = host.create("div") as FakeEl;
+    let n = 100;
+    const engine = new Engine({ host, container, newId: () => (n++).toString(16).padStart(16, "0") });
+    await engine.installChunked(doc(), { chunkSize: 2, schedule: async () => {} });
+    engine.receive({ t: "patch", at: id(6), set: { "settings.text": "改过" } });
+    expect(byId(container, id(6))!.text).toBe("改过");
+    expect(engine.stats.patched).toBe(1);
+  });
+});

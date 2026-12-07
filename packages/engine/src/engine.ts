@@ -122,6 +122,62 @@ export class Engine {
     this.expandAllUnder(doc.root.id);
   }
 
+  /**
+   * 分块装载：和 install 结果一样，但每挂 chunkSize 个节点就让出一次主线程。
+   * 用于"一次性挂一个很大的树"会卡住页面的场景。
+   * 集合的展开仍在最后同步做——大列表请用窗口化。
+   */
+  async installChunked(
+    doc: TreeDocument,
+    opts: { chunkSize?: number; schedule?: () => Promise<void> } = {},
+  ): Promise<void> {
+    const chunk = opts.chunkSize ?? 500;
+    const yieldNow = opts.schedule ?? (() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
+
+    this.store.clear();
+    this.collState.clear();
+    this.collections.clear();
+    this.bindIndex.clear();
+    this.boundNodes.clear();
+    this.pageStates.clear();
+    this.data = (doc.data ?? {}) as Record<string, unknown>;
+    this.pageIds = new Set((doc.pages ?? []).map((p) => p.id));
+    this.activePage = doc.active ? doc.active : null;
+
+    this.build(doc.root, null);
+    const rootRec = this.store.must(doc.root.id);
+    this.host.clear(this.container);
+
+    const stack: Rec[] = [rootRec];
+    let n = 0;
+    while (stack.length > 0) {
+      const rec = stack.pop()!;
+      if (this.isParked(rec.node.id)) continue;
+      this.renderer.ensureNode(rec);
+
+      if (rec.parent === null) {
+        this.host.insert(this.container, rec.handle!.el, null);
+        rec.attached = true;
+      } else {
+        const parent = this.store.must(rec.parent);
+        if (parent.handle && !rec.attached) {
+          this.host.insert(parent.handle.container, rec.handle!.el, null);
+          rec.attached = true;
+        }
+      }
+
+      for (let i = rec.children.length - 1; i >= 0; i--) stack.push(this.store.must(rec.children[i]!));
+
+      if (++n % chunk === 0) await yieldNow();
+    }
+
+    // 全部挂上去之后再统一排序（顺序对了就不用动 DOM）
+    this.store.walk(rootRec.node.id, (rec) => {
+      if (rec.handle) this.renderer.reconcile(rec);
+    });
+    this.expandAllUnder(doc.root.id);
+  }
+
   private isParked(id: Id): boolean {
     return this.pageIds.has(id) && id !== this.activePage;
   }

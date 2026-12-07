@@ -52,16 +52,20 @@ export class Renderer {
     return this.kinds[rec.node.kind] ?? fallbackKind;
   }
 
+  /** 只建这一个节点的句柄，不碰孩子（分块装载用） */
+  ensureNode(rec: Rec): void {
+    if (rec.handle) return;
+    const kind = this.kindOf(rec);
+    const h: Handle = kind.create({ host: this.host, node: rec.node });
+    kind.update({ host: this.host, node: rec.node }, h);
+    rec.handle = h;
+    this.counts.created++;
+  }
+
   /** 建句柄（含整棵子树），不碰父容器。skip 命中时整棵子树都不建。 */
   ensureTree(rec: Rec, skip?: (rec: Rec) => boolean): void {
     if (skip?.(rec)) return;
-    if (!rec.handle) {
-      const kind = this.kindOf(rec);
-      const h: Handle = kind.create({ host: this.host, node: rec.node });
-      kind.update({ host: this.host, node: rec.node }, h);
-      rec.handle = h;
-      this.counts.created++;
-    }
+    this.ensureNode(rec);
     for (const cid of rec.children) this.ensureTree(this.store.must(cid), skip);
   }
 
