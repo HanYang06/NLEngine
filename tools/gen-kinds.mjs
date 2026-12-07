@@ -7,6 +7,7 @@ import { dirname } from "node:path";
 const SRC = "schema/tree/kinds.json";
 const OUT_ENGINE = "packages/engine/src/generated/kinds.ts";
 const OUT_SDK = "packages/sdk-ts/src/generated/kinds.ts";
+const OUT_BUILDERS = "packages/sdk-ts/src/generated/builders.ts";
 
 const raw = JSON.parse(readFileSync(SRC, "utf8"));
 const kinds = raw.kinds ?? {};
@@ -66,8 +67,42 @@ lines.push("};");
 lines.push("");
 
 const text = lines.join("\n") + "\n";
+
+// SDK 的 per-kind 构建器：sdk.button({ text: "保存" })
+const b = [];
+b.push("// 本文件由 tools/gen-kinds.mjs 从 " + SRC + " 生成，不要手改。");
+b.push("");
+b.push('import type { NodeInit, SdkNode } from "../index.js";');
+b.push("");
+b.push("export const BUILDER_NAMES = [");
+for (const n of names) b.push('  "' + n + '",');
+b.push("] as const;");
+b.push("");
+b.push("/** 每种 kind 一个方法，参数和 settings 都带类型 */");
+b.push("export interface SdkBuilders {");
+for (const n of names) {
+  b.push("  " + n + '(init?: NodeInit<"' + n + '">): SdkNode;');
+}
+b.push("}");
+b.push("");
+b.push("/** 把这些方法挂到 Sdk.prototype 上 */");
+b.push("export function installBuilders(proto: Record<string, unknown>, names: readonly string[]): void {");
+b.push("  for (const name of names) {");
+b.push('    if (typeof proto[name] === "function") continue;');
+b.push("    Object.defineProperty(proto, name, {");
+b.push("      value: function (this: { node: (k: string, i?: unknown) => SdkNode }, init?: unknown) {");
+b.push("        return this.node(name, init ?? {});");
+b.push("      },");
+b.push("      writable: true,");
+b.push("      configurable: true,");
+b.push("    });");
+b.push("  }");
+b.push("}");
+b.push("");
+const buildersText = b.join("\n");
 for (const out of [OUT_ENGINE, OUT_SDK]) {
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, text, "utf8");
 }
-console.log("生成 " + names.length + " 个 kind -> " + OUT_ENGINE + " / " + OUT_SDK);
+writeFileSync(OUT_BUILDERS, buildersText, "utf8");
+console.log("生成 " + names.length + " 个 kind -> " + OUT_ENGINE + " / " + OUT_SDK + " / " + OUT_BUILDERS);

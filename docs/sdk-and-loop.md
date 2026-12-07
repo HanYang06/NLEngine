@@ -36,6 +36,24 @@ sdk.onEvent((e) => {
 
 **要写的东西只有这些。** 没有 id、没有 order、没有 chain——那些是 SDK 和引擎的事。
 
+## 两种写法，一样的东西
+
+每个 kind 都有自己的方法，参数和 settings 都带类型（由 `kinds.json` 生成）：
+
+```ts
+sdk.button({ text: "保存", variant: "primary", on: { click: "action.save" } });
+sdk.text({ text: "标题", kind: "title" });
+```
+
+也可以用泛型写法，适合运行时才知道 kind 的场合：
+
+```ts
+sdk.node("button", { text: "保存" });
+sdk.node(someKind, settings);
+```
+
+两种写法最终都是同一个 `node()`，没有任何区别——**写错的字段当场报错**，不用等到跑起来。
+
 ## 一条不能越过的线：SDK 只声明，不求值
 
 | 谁做 | 做什么                                           |

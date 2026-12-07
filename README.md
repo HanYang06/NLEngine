@@ -33,6 +33,7 @@ npm run verify:remote
 **SDK**（`packages/sdk-ts`）
 
 - 造节点（id 出生时发）、排 order、组装文档；settings 字段平铺，不用套一层
+- 每种 kind 一个带类型的方法（`sdk.button({ text })`），从 `kinds.json` 生成
 - 消息协议：install / replace / patch / remove / data / activate，每条可带 base 版本
 - 收引擎推回来的 event / fault / resync
 - 不求值：数据怎么变成节点，是引擎的事
@@ -45,7 +46,7 @@ npm run verify:remote
 
 **验收**
 
-- 24 个单测：树格式 / 装载 / 排序 / 单节点 / 替换子树 / 数据展开 / 换页 / 事件 / 组件契约
+- 60 个单测：树格式 / 装载 / 排序 / 单节点 / 替换子树 / 数据展开 / 换页 / 事件 / 组件契约
 - 9 项端到端：真浏览器里验「换页不新建元素」「换回来是同一元素」「数据加一条只建 5 个元素」
 
 ## 前人踩过的坑

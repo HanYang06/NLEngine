@@ -1,3 +1,4 @@
+import { BUILDER_NAMES, installBuilders, type SdkBuilders } from "./generated/builders.js";
 import { KIND_FIELDS } from "./generated/kinds.js";
 import type { KindName, SettingsOf } from "./generated/kinds.js";
 
@@ -70,6 +71,9 @@ function randomId(): string {
   crypto.getRandomValues(bytes);
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
+
+/** 每种 kind 一个便捷方法：sdk.button({ text: "保存" }) */
+export interface Sdk extends SdkBuilders {}
 
 export class Sdk {
   private newId: () => string;
@@ -158,8 +162,9 @@ export class Sdk {
   ): { total: number; offset: number; items: T[] } {
     const { offset, viewport, itemHeight } = opts;
     const overscan = opts.overscan ?? 3;
-    const start = Math.max(0, Math.floor(offset / itemHeight) - overscan);
     const count = Math.ceil(viewport / itemHeight) + overscan * 2;
+    // 滚到底时 start 可能越过末尾，夹回来
+    const start = Math.max(0, Math.min(Math.floor(offset / itemHeight) - overscan, all.length - count));
     const end = Math.min(all.length, start + count);
     return { total: all.length, offset: start, items: all.slice(start, end) };
   }
@@ -235,3 +240,6 @@ export class Sdk {
     this.geometryHandlers.push(cb);
   }
 }
+
+// 把 per-kind 方法挂上去（生成的接口负责类型）
+installBuilders(Sdk.prototype as unknown as Record<string, unknown>, BUILDER_NAMES);
