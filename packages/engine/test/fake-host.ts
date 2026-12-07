@@ -4,6 +4,7 @@ export interface FakeEl {
   tag: string;
   attrs: Map<string, string>;
   vars: Map<string, string>;
+  props: Map<string, unknown>;
   className: string | null;
   text: string;
   children: FakeEl[];
@@ -21,6 +22,7 @@ export class FakeHost implements Host {
       tag,
       attrs: new Map(),
       vars: new Map(),
+      props: new Map(),
       className: null,
       text: "",
       children: [],
@@ -80,6 +82,13 @@ export class FakeHost implements Host {
   }
   setScroll(el: El, x: number, y: number): void {
     (el as FakeEl).scroll = { x, y };
+  }
+  setProp(el: El, name: string, value: string | boolean | null): void {
+    (el as FakeEl).props.set(name, value);
+  }
+  readValue(el: El): string | null {
+    const v = (el as FakeEl).props.get("value");
+    return typeof v === "string" ? v : null;
   }
   next(el: El): El | null {
     const e = el as FakeEl;

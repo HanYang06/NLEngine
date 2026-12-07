@@ -64,6 +64,10 @@ export class DomHost implements Host {
     const e = el as HTMLElement;
     e.remove();
   }
+  setProp(el: El, name: string, value: string | boolean | null): void {
+    const e = el as unknown as Record<string, unknown>;
+    e[name] = value;
+  }
   readValue(el: El): string | null {
     const e = el as HTMLInputElement;
     return typeof e.value === "string" ? e.value : null;

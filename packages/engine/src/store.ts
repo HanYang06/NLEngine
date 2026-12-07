@@ -34,12 +34,21 @@ export class Store {
   add(node: Node, parent: Id | null): Rec {
     const rec: Rec = { node, parent, children: [], handle: null, attached: false };
     this.nodes.set(node.id, rec);
-    if (parent !== null) {
-      const p = this.must(parent);
-      if (!p.children.includes(node.id)) p.children.push(node.id);
-      this.sort(p);
-    }
+    if (parent !== null) this.insertOrdered(this.must(parent), node.id);
     return rec;
+  }
+
+  /**
+   * 按 order 插到正确位置。
+   * 不能"push 之后整个 sort"——那样每加一个孩子都要排一次，一万个孩子就是平方。
+   * 顺序本来就是升序时这里是 O(1)。
+   */
+  private insertOrdered(parent: Rec, id: Id): void {
+    const order = this.must(id).node.order;
+    const kids = parent.children;
+    let i = kids.length;
+    while (i > 0 && this.must(kids[i - 1]!).node.order > order) i--;
+    kids.splice(i, 0, id);
   }
 
   /** 按 order 升序；order 相同用 id 兜底，保证稳定 */
@@ -49,6 +58,24 @@ export class Store {
       const ob = this.must(b).node.order;
       return oa !== ob ? oa - ob : a < b ? -1 : a > b ? 1 : 0;
     });
+  }
+
+  /** 批量删除：一次过，避免每删一个都扫一遍列表 */
+  removeMany(ids: Id[]): Id[] {
+    const out: Id[] = [];
+    for (const id of ids) {
+      const rec = this.nodes.get(id);
+      if (!rec) continue;
+      const walk = (cur: Id) => {
+        const r = this.nodes.get(cur);
+        if (!r) return;
+        for (const c of [...r.children]) walk(c);
+        this.nodes.delete(cur);
+        out.push(cur);
+      };
+      walk(id);
+    }
+    return out;
   }
 
   /** 连根拔掉，返回删掉的所有 id */
@@ -88,6 +115,31 @@ export function getPath(obj: unknown, path: string): unknown {
     cur = (cur as Record<string, unknown>)[seg];
   }
   return cur;
+}
+
+/** 路径切好一次，反复用（热路径上别每项都 split） */
+export function segsOf(path: string): string[] {
+  return path.split(".");
+}
+
+export function getSegs(obj: unknown, segs: string[]): unknown {
+  let cur: unknown = obj;
+  for (const seg of segs) {
+    if (cur === null || cur === undefined) return undefined;
+    cur = (cur as Record<string, unknown>)[seg];
+  }
+  return cur;
+}
+
+export function setSegs(obj: Record<string, unknown>, segs: string[], value: unknown): void {
+  let cur: Record<string, unknown> = obj;
+  for (let i = 0; i < segs.length - 1; i++) {
+    const k = segs[i]!;
+    const next = cur[k];
+    if (next === null || typeof next !== "object") cur[k] = {};
+    cur = cur[k] as Record<string, unknown>;
+  }
+  cur[segs[segs.length - 1]!] = value;
 }
 
 /** 写 "a.b.c"，中间缺的层自动补成对象 */

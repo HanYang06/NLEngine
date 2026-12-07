@@ -470,3 +470,76 @@ describe("重排只搬该搬的", () => {
     expect(nav.children.map((c) => c.attrs.get("data-nl-id"))).toEqual([id(4), id(3)]);
   });
 });
+
+describe("前人踩过的坑", () => {
+  it("重复 id 要报错，不能把整张表覆盖掉", () => {
+    const faults: string[] = [];
+    const host = new FakeHost();
+    const container = host.create("div") as FakeEl;
+    const engine = new Engine({ host, container, onFault: (e) => faults.push(e.name + ":" + e.message) });
+    const d = doc();
+    (d.root.layout![0]!.layout as unknown[]).push({
+      id: id(3),
+      kind: "button",
+      order: 30,
+      settings: { text: "dup" },
+    });
+    engine.install(d);
+    expect(faults.join("|")).toContain("tree");
+    expect(faults.join("|")).toContain("重复的节点 id");
+  });
+
+  it("kind 变了必须换元素，不能拿 span 当 button", () => {
+    const { container, engine } = setup();
+    expect(byId(container, id(6))!.tag).toBe("span");
+    engine.replace(id(6), { id: id(6), kind: "button", order: 10, settings: { text: "一按钮" } });
+    expect(byId(container, id(6))!.tag).toBe("button");
+  });
+
+  it("值没变的 patch 不动 DOM", () => {
+    const { engine } = setup();
+    engine.receive({ t: "patch", at: id(6), set: { "settings.text": "hello" }, base: 0 });
+    expect(engine.stats.patched).toBe(0);
+  });
+
+  it("输入框的值走 property，不是 attribute", () => {
+    const d = doc();
+    (d.root.layout![1]!.layout as unknown[]).push({
+      id: id(30),
+      kind: "input",
+      order: 30,
+      settings: { placeholder: "搜", value: "abc" },
+    });
+    const { container } = setup(d);
+    const el = byId(container, id(30))!;
+    expect(el.props.get("value")).toBe("abc");
+    expect(el.attrs.has("value")).toBe(false);
+  });
+
+  it("收起来的页面有上限，超了真销毁", () => {
+    const d = doc();
+    const pages = [];
+    const layout = d.root.layout as unknown[];
+    for (let i = 0; i < 6; i++) {
+      const pid = id(100 + i);
+      pages.push({ id: pid, title: "p" + i, route: "/p" + i });
+      layout.push({
+        id: pid,
+        kind: "column",
+        order: 100 + i,
+        layout: [{ id: id(200 + i), kind: "text", order: 10, settings: { text: "p" + i } }],
+      });
+    }
+    d.pages = pages;
+    d.active = pages[0]!.id;
+
+    const host = new FakeHost();
+    const container = host.create("div") as FakeEl;
+    const engine = new Engine({ host, container, maxParked: 2 });
+    engine.install(d);
+
+    for (const p of pages) engine.activate(p.id);
+    // 全都切一遍之后，只留了 2 张
+    expect((engine as unknown as { pageStates: Map<string, unknown> }).pageStates.size).toBe(2);
+  });
+});

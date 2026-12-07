@@ -21,6 +21,11 @@ export interface Host {
   destroy(el: El): void;
   /** 读当前值（输入框用） */
   readValue?(el: El): string | null;
+  /**
+   * 写「活属性」：value / checked 这类必须走 property。
+   * 写成 attribute 只会改默认值，用户输入之后就不生效了。
+   */
+  setProp?(el: El, name: string, value: string | boolean | null): void;
   /** 当前焦点元素（换页时存/还焦点用） */
   activeElement?(): El | null;
   focus?(el: El): void;

@@ -2,7 +2,17 @@ import type { El, Host } from "./host.js";
 import { KIND_FIELDS } from "./generated/kinds.js";
 import { defaultKinds, type Kind } from "./kinds.js";
 import { Renderer } from "./render.js";
-import { Store, collectPaths, getPath, mergePatch, setPath, type Rec } from "./store.js";
+import {
+  Store,
+  collectPaths,
+  getPath,
+  getSegs,
+  mergePatch,
+  segsOf,
+  setPath,
+  setSegs,
+  type Rec,
+} from "./store.js";
 import type { EventMessage, Id, Node, TreeDocument } from "./types.js";
 import type { InboundMessage, OutboundMessage } from "./protocol.js";
 
@@ -20,6 +30,8 @@ export interface EngineOptions {
   onEvent?: (e: EventMessage) => void;
   /** 失败要响：校验/应用出问题时回调 */
   onFault?: (err: Error) => void;
+  /** 换下来的页面最多留几个（超出就真销毁，回收内存），默认 5 */
+  maxParked?: number;
 }
 
 interface PageState {
@@ -27,10 +39,16 @@ interface PageState {
   scrolls: Array<[Id, { x: number; y: number }]>;
 }
 
+interface Bound {
+  nodeId: Id;
+  fieldSegs: string[];
+  pathSegs: string[];
+}
+
 interface Instance {
   templateName: string;
   rootId: Id;
-  bound: Array<{ nodeId: Id; field: string; path: string }>;
+  bound: Bound[];
 }
 
 function sameValue(a: unknown, b: unknown): boolean {
@@ -60,9 +78,10 @@ export class Engine {
   private collections = new Set<Id>();
   /** 换下来的页面：焦点在哪、几个滚动条停在哪 */
   private pageStates = new Map<Id, PageState>();
+  private maxParked: number;
   /** 数据路径 → 绑在它上面的节点（静态节点上的 bind） */
   private bindIndex = new Map<string, Set<Id>>();
-  private boundNodes = new Map<Id, Array<[string, string]>>();
+  private boundNodes = new Map<Id, Bound[]>();
   private collState = new Map<Id, Map<string, Instance>>();
 
   constructor(opts: EngineOptions) {
@@ -70,6 +89,7 @@ export class Engine {
     this.host = opts.host;
     this.container = opts.container;
     this.newId = opts.newId ?? randomId;
+    this.maxParked = opts.maxParked ?? 5;
     this.kinds = { ...defaultKinds, ...(opts.kinds ?? {}) };
     this.renderer = new Renderer(this.store, opts.host, this.kinds, (rec) => !this.isParked(rec.node.id));
   }
@@ -103,6 +123,11 @@ export class Engine {
   }
 
   private build(node: Node, parent: Id | null): Rec {
+    const dup = this.store.get(node.id);
+    if (dup) {
+      this.fault("tree", "重复的节点 id：" + node.id);
+      return dup;
+    }
     if (!this.kinds[node.kind]) this.fault("kind", "未知 kind：" + node.kind + "（节点 " + node.id + "）");
     const fields = KIND_FIELDS[node.kind as keyof typeof KIND_FIELDS];
     if (fields) {
@@ -150,13 +175,13 @@ export class Engine {
   private registerBinds(rec: Rec): void {
     const bind = rec.node.bind;
     if (!bind || Object.keys(bind).length === 0) return;
-    const pairs: Array<[string, string]> = [];
+    const pairs: Bound[] = [];
     for (const [field, dataPath] of Object.entries(bind)) {
       if (dataPath.startsWith("item.")) {
         this.fault("bind", "静态节点不能用 item. 作用域：" + rec.node.id + "." + field);
         continue;
       }
-      pairs.push([field, dataPath]);
+      pairs.push({ nodeId: rec.node.id, fieldSegs: segsOf(field), pathSegs: segsOf(dataPath) });
       let set = this.bindIndex.get(dataPath);
       if (!set) {
         set = new Set();
@@ -172,7 +197,8 @@ export class Engine {
   private unregisterBinds(id: Id): void {
     const pairs = this.boundNodes.get(id);
     if (!pairs) return;
-    for (const [, dataPath] of pairs) {
+    for (const { pathSegs } of pairs) {
+      const dataPath = pathSegs.join(".");
       const set = this.bindIndex.get(dataPath);
       if (!set) continue;
       set.delete(id);
@@ -187,10 +213,10 @@ export class Engine {
     if (!pairs) return false;
     let changed = false;
     const settings = { ...(rec.node.settings ?? {}) };
-    for (const [field, dataPath] of pairs) {
-      const next = getPath(this.data, dataPath);
-      if (sameValue(getPath(settings, field), next)) continue;
-      setPath(settings, field, next);
+    for (const { fieldSegs, pathSegs } of pairs) {
+      const next = getSegs(this.data, pathSegs);
+      if (sameValue(getSegs(settings, fieldSegs), next)) continue;
+      setSegs(settings, fieldSegs, next);
       changed = true;
     }
     if (!changed) return false;
@@ -232,11 +258,15 @@ export class Engine {
     if (!rec) return this.fault("tree", "replace 失败：找不到节点 " + at);
     if (next.id !== at) return this.fault("tree", "replace 失败：with.id 必须等于 at");
 
+    // kind 一变，元素就得重造——不能拿 span 去当 button 用
+    const kindChanged = rec.node.kind !== next.kind;
+    if (kindChanged) this.renderer.unmount(rec);
+
     this.unregisterBinds(at);
     // layout 留下来：以后 buildDeeper（惰性挂载）还要靠它
     rec.node = { ...next, layout: next.layout ? [...next.layout] : [], bind: undefined };
     this.registerBinds(rec);
-    this.renderer.patchNode(rec);
+    if (!kindChanged) this.renderer.patchNode(rec);
 
     const desired = next.layout ?? [];
     const before = rec.children.slice();
@@ -256,6 +286,10 @@ export class Engine {
     for (const cid of before) if (!keep.has(cid)) this.removeSubtree(cid);
 
     this.store.sort(rec);
+    if (kindChanged) {
+      this.renderer.ensureTree(rec);
+      this.attachTree(rec);
+    }
     this.renderer.reconcile(rec);
     if (rec.node.collection) this.expand(rec);
   }
@@ -264,9 +298,19 @@ export class Engine {
   patch(at: Id, set: Record<string, unknown>, unset: string[] = []): void {
     const rec = this.store.get(at);
     if (!rec) return this.fault("tree", "patch 失败：找不到节点 " + at);
-    for (const [p, v] of Object.entries(set)) setPath(rec.node as unknown as Record<string, unknown>, p, v);
-    for (const p of unset) setPath(rec.node as unknown as Record<string, unknown>, p, null);
-    this.renderer.patchNode(rec);
+    const target = rec.node as unknown as Record<string, unknown>;
+    let changed = false;
+    for (const [p, v] of Object.entries(set)) {
+      if (sameValue(getPath(target, p), v)) continue;
+      setPath(target, p, v);
+      changed = true;
+    }
+    for (const p of unset) {
+      if (getPath(target, p) === null) continue;
+      setPath(target, p, null);
+      changed = true;
+    }
+    if (changed) this.renderer.patchNode(rec);
   }
 
   remove(at: Id): void {
@@ -362,6 +406,14 @@ export class Engine {
 
     const saved = this.pageStates.get(pageId);
     if (saved) this.restoreState(saved);
+
+    // 收起来的页面不能无限留，超了就把最老的那个真销毁
+    while (this.pageStates.size > this.maxParked) {
+      const oldest = this.pageStates.keys().next().value as Id;
+      const rec = this.store.get(oldest);
+      if (rec && oldest !== pageId) this.renderer.unmount(rec);
+      this.pageStates.delete(oldest);
+    }
   }
 
   /**
@@ -519,10 +571,11 @@ export class Engine {
         for (const b of inst.bound) {
           const rec = this.store.get(b.nodeId);
           if (!rec) continue;
-          const next = this.resolve(b.path, item);
-          if (sameValue(getPath(rec.node.settings ?? {}, b.field), next)) continue;
-          rec.node.settings = { ...(rec.node.settings ?? {}) };
-          setPath(rec.node.settings as Record<string, unknown>, b.field, next);
+          const next = getSegs(item, b.pathSegs);
+          const settings = rec.node.settings ?? {};
+          if (sameValue(getSegs(settings, b.fieldSegs), next)) continue;
+          rec.node.settings = { ...settings };
+          setSegs(rec.node.settings as Record<string, unknown>, b.fieldSegs, next);
           this.renderer.patchNode(rec);
         }
       }
@@ -550,13 +603,13 @@ export class Engine {
   }
 
   private instantiate(collRec: Rec, tpl: Node, tplName: string, item: Record<string, unknown>): Instance {
-    const bound: Array<{ nodeId: Id; field: string; path: string }> = [];
+    const bound: Bound[] = [];
     const cloned = this.cloneNode(tpl, item, bound);
     this.build(cloned, collRec.node.id);
     return { templateName: tplName, rootId: cloned.id, bound };
   }
 
-  private cloneNode(tpl: Node, item: Record<string, unknown>, bound: Instance["bound"]): Node {
+  private cloneNode(tpl: Node, item: Record<string, unknown>, bound: Bound[]): Node {
     const id = this.newId();
     const node: Node = {
       ...tpl,
@@ -566,8 +619,9 @@ export class Engine {
     if (tpl.bind && Object.keys(tpl.bind).length > 0) {
       node.settings = { ...(tpl.settings ?? {}) };
       for (const [field, dataPath] of Object.entries(tpl.bind)) {
-        setPath(node.settings as Record<string, unknown>, field, this.resolve(dataPath, item));
-        bound.push({ nodeId: id, field, path: dataPath });
+        const pathSegs = dataPath.startsWith("item.") ? segsOf(dataPath.slice(5)) : segsOf(dataPath);
+        setSegs(node.settings as Record<string, unknown>, segsOf(field), getSegs(item, pathSegs));
+        bound.push({ nodeId: id, fieldSegs: segsOf(field), pathSegs });
       }
       node.bind = undefined;
     }

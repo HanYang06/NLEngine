@@ -153,9 +153,13 @@ const input: Kind = {
   update(ctx, h) {
     applyCommon(ctx, h, "nl-input");
     ctx.host.setAttr(h.el, "placeholder", str(ctx.node, "placeholder"));
-    // 受控值：和当前值一样就不写，别打断输入法
+    // 受控值：和当前值一样就不写（否则光标会跳到末尾）
+    // 写的是 property，不是 attribute——attribute 只改默认值，用户输入过之后就不生效了
     const v = str(ctx.node, "value");
-    if (ctx.host.readValue?.(h.el) !== v) ctx.host.setAttr(h.el, "value", v);
+    if (ctx.host.readValue?.(h.el) !== v) {
+      if (ctx.host.setProp) ctx.host.setProp(h.el, "value", v);
+      else ctx.host.setAttr(h.el, "value", v);
+    }
   },
 };
 

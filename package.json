@@ -20,7 +20,8 @@
     "demo": "node tools/serve.mjs",
     "verify": "node tools/verify.mjs",
     "shot": "node tools/shot.mjs",
-    "pretest": "npm run gen"
+    "pretest": "npm run gen",
+    "bench": "node tools/bench.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.34.0",

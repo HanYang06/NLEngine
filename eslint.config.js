@@ -23,6 +23,7 @@ export default tseslint.config(
         document: "readonly",
         window: "readonly",
         setTimeout: "readonly",
+        performance: "readonly",
       },
     },
   },
