@@ -23,7 +23,8 @@
     "pretest": "npm run gen",
     "bench": "node tools/bench.mjs",
     "remote": "node apps/remote/server.mjs",
-    "verify:remote": "node tools/verify-remote.mjs"
+    "verify:remote": "node tools/verify-remote.mjs",
+    "verify:py": "node tools/verify-py.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.34.0",

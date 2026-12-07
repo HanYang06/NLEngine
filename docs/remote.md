@@ -61,3 +61,34 @@ Python 版最少要实现：
 - 收 `event` / `fault` / `version` / `geometry` / `resync`
 
 就这些。没有函数、没有回调、没有序列化不了的类型。
+
+## 仓库里的 Python SDK
+
+`packages/sdk-py/nl_sdk.py` 是同一套东西的 Python 版（最小可用）：
+
+```python
+from nl_sdk import Sdk
+
+sdk = Sdk()
+card = sdk.node("item", order=0, bind={"title": "item.title", "meta": "item.meta"})
+feed = sdk.node("list", order=10, collection=sdk.collection(
+    source="ideas.feed", key="id", templates={"item": card},
+))
+doc = sdk.document(sdk.node("app", layout=[feed]), data={"ideas": {"feed": items}})
+send(sdk.install(doc))
+```
+
+注意一处语言差异：`node(kind, ...)` 的第一个参数是**位置参数专用**，因为 `text` 这个 kind 自己有一个叫 `kind` 的 settings 字段（标题/正文样式）。
+
+跨语言验证（`npm run verify:py`）跑的是：Python 造树 → JSON → JS 引擎渲染 → 用 Python 给的 id 发 patch。
+
+```
+PASS Python 造出的文档符合 schema 形状
+PASS Python 造的树在引擎里渲染出来
+PASS 集合按 Python 给的数据展开
+PASS 文字对得上
+PASS 窗口切片规则两边一致  py=20/10 ts=20/10
+PASS Python 的节点 id 能用来 patch
+```
+
+**两边窗口切片的规则是逐字对齐的**，有对照测试——不然两边算法一漂移，窗口化就会错位。

@@ -12,6 +12,7 @@ npm run demo       # http://127.0.0.1:5180/apps/demo/ 和 /apps/gallery/
 npm run verify     # 用本机 Edge 跑一遍端到端
 npm run remote     # 远程驱动样例（SDK 在 Node，引擎在浏览器）
 npm run verify:remote
+npm run verify:py       # Python 造树 → JS 引擎渲染
 ```
 
 ## 现在有什么
@@ -42,11 +43,12 @@ npm run verify:remote
 
 - SDK 在 Node 里，引擎在浏览器里，只交换 JSON：`npm run remote` → http://127.0.0.1:5182/
 - `npm run verify:remote` 用真浏览器验一遍"服务端发树 → 点击回服务端 → 数据回来"
+- `packages/sdk-py` 是 Python 版 SDK，`npm run verify:py` 验跨语言
 - 见 [docs/remote.md](docs/remote.md)
 
 **验收**
 
-- 60 个单测：树格式 / 装载 / 排序 / 单节点 / 替换子树 / 数据展开 / 换页 / 事件 / 组件契约
+- 62 个单测：树格式 / 装载 / 排序 / 单节点 / 替换子树 / 数据展开 / 换页 / 事件 / 组件契约
 - 9 项端到端：真浏览器里验「换页不新建元素」「换回来是同一元素」「数据加一条只建 5 个元素」
 
 ## 前人踩过的坑

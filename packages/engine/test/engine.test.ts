@@ -808,3 +808,42 @@ describe("边角", () => {
     expect(el.vars.get("--nl-pad-bottom")).toBe("990px"); // (100 - 0 - 1) * 10
   });
 });
+
+describe("跨页移动", () => {
+  it("把节点从一页挪到另一页，元素复用", () => {
+    const d = doc();
+    d.pages = [
+      { id: id(5), title: "a", route: "/a" },
+      { id: id(9), title: "b", route: "/b" },
+    ];
+    d.active = id(5);
+    d.root.layout!.push({
+      id: id(9),
+      kind: "column",
+      order: 30,
+      layout: [{ id: id(10), kind: "text", order: 10, settings: { text: "b 页" } }],
+    } as never);
+
+    const { container, engine } = setup(d);
+    const btn = byId(container, id(3))!;
+    engine.activate(id(9));
+    engine.move(id(3), id(9));
+    engine.activate(id(5));
+    engine.activate(id(9));
+    expect(byId(container, id(3))).toBe(btn);
+    const pageB = byId(container, id(9))!;
+    expect(pageB.children.some((c) => c.attrs.get("data-nl-id") === id(3))).toBe(true);
+  });
+});
+
+describe("patch 也要守契约", () => {
+  it("settings 里写契约外的字段会报错", () => {
+    const faults: string[] = [];
+    const host = new FakeHost();
+    const container = host.create("div") as FakeEl;
+    const engine = new Engine({ host, container, onFault: (e) => faults.push(e.message) });
+    engine.install(doc());
+    engine.patch(id(6), { "settings.nope": 1 });
+    expect(faults.join("|")).toContain("不在契约里");
+  });
+});

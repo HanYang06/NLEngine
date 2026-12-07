@@ -306,8 +306,20 @@ export class Engine {
     const rec = this.store.get(at);
     if (!rec) return this.fault("tree", "patch 失败：找不到节点 " + at);
     const target = rec.node as unknown as Record<string, unknown>;
+    const fields = KIND_FIELDS[rec.node.kind as keyof typeof KIND_FIELDS];
     let changed = false;
     for (const [p, v] of Object.entries(set)) {
+      // patch 也得守契约，不能绕过 build 时的校验
+      if (p.startsWith("settings.")) {
+        const field = p.slice("settings.".length).split(".")[0]!;
+        if (fields && !(field in fields)) {
+          this.fault(
+            "settings",
+            "patch 的字段不在契约里：" + rec.node.kind + "." + field + "（节点 " + at + "）",
+          );
+          continue;
+        }
+      }
       if (sameValue(getPath(target, p), v)) continue;
       setPath(target, p, v);
       changed = true;
