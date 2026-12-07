@@ -36,8 +36,26 @@ export class DomHost implements Host {
     const c = child as Node;
     if (c.parentNode === p) p.removeChild(c);
   }
+  first(el: El): El | null {
+    return (el as Element).firstElementChild;
+  }
   next(el: El): El | null {
     return (el as Element).nextElementSibling;
+  }
+  activeElement(): El | null {
+    return document.activeElement;
+  }
+  focus(el: El): void {
+    (el as HTMLElement).focus();
+  }
+  scrollOf(el: El): { x: number; y: number } {
+    const e = el as HTMLElement;
+    return { x: e.scrollLeft, y: e.scrollTop };
+  }
+  setScroll(el: El, x: number, y: number): void {
+    const e = el as HTMLElement;
+    e.scrollLeft = x;
+    e.scrollTop = y;
   }
   clear(el: El): void {
     (el as HTMLElement).replaceChildren();
@@ -56,19 +74,31 @@ export class DomHost implements Host {
 export function bindEvents(root: El, engine: Engine): void {
   const container = root as HTMLElement;
 
-  container.addEventListener("click", (ev) => {
-    const target = ev.target as Element | null;
-    const hit = target?.closest("[data-nl-id]") as HTMLElement | null;
-    if (!hit) return;
-    const id = hit.getAttribute("data-nl-id");
-    if (id) engine.dispatch(id, "click");
-  });
+  const findId = (target: EventTarget | null): string | null => {
+    const el = target as Element | null;
+    const hit = el?.closest?.("[data-nl-id]") as HTMLElement | null;
+    return hit?.getAttribute("data-nl-id") ?? null;
+  };
 
-  container.addEventListener("input", (ev) => {
-    const target = ev.target as HTMLInputElement | null;
-    const hit = target?.closest("[data-nl-id]") as HTMLElement | null;
-    if (!hit) return;
-    const id = hit.getAttribute("data-nl-id");
-    if (id) engine.dispatch(id, "input", target?.value);
-  });
+  const valueOf = (ev: Event): string | undefined => {
+    if (ev instanceof KeyboardEvent) return ev.key;
+    const t = ev.target as HTMLInputElement | null;
+    return typeof t?.value === "string" ? t.value : undefined;
+  };
+
+  const types: Array<keyof HTMLElementEventMap> = [
+    "click",
+    "dblclick",
+    "input",
+    "change",
+    "keydown",
+    "focusin",
+    "focusout",
+  ];
+  for (const type of types) {
+    container.addEventListener(type, (ev) => {
+      const id = findId(ev.target);
+      if (id) engine.dispatch(id, type, valueOf(ev));
+    });
+  }
 }

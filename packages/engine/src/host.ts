@@ -13,10 +13,18 @@ export interface Host {
   setVar(el: El, name: string, value: string | null): void;
   insert(parent: El, child: El, before: El | null): void;
   remove(parent: El, child: El): void;
-  /** 下一个兄弟元素（没有就 null） */
+  /** 第一个子元素 */
+  first(el: El): El | null;
+  /** 下一个兄弟元素 */
   next(el: El): El | null;
   clear(el: El): void;
   destroy(el: El): void;
-  /** 读当前值（输入框用）；可选，假宿主可以不实现 */
+  /** 读当前值（输入框用） */
   readValue?(el: El): string | null;
+  /** 当前焦点元素（换页时存/还焦点用） */
+  activeElement?(): El | null;
+  focus?(el: El): void;
+  /** 读滚动位置（只对声明了 slot.scroll 的节点问） */
+  scrollOf?(el: El): { x: number; y: number };
+  setScroll?(el: El, x: number, y: number): void;
 }

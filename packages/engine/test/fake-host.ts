@@ -8,10 +8,13 @@ export interface FakeEl {
   text: string;
   children: FakeEl[];
   parent: FakeEl | null;
+  scroll: { x: number; y: number };
 }
 
 export class FakeHost implements Host {
   created = 0;
+  /** insert 的次数：用来验重排是不是最少移动 */
+  inserts = 0;
   create(tag: string): El {
     this.created++;
     const el: FakeEl = {
@@ -22,6 +25,7 @@ export class FakeHost implements Host {
       text: "",
       children: [],
       parent: null,
+      scroll: { x: 0, y: 0 },
     };
     return el;
   }
@@ -42,6 +46,7 @@ export class FakeHost implements Host {
     else e.vars.set(name, value);
   }
   insert(parent: El, child: El, before: El | null): void {
+    this.inserts++;
     const p = parent as FakeEl;
     const c = child as FakeEl;
     if (c.parent) {
@@ -59,6 +64,22 @@ export class FakeHost implements Host {
     const i = p.children.indexOf(c);
     if (i >= 0) p.children.splice(i, 1);
     if (c.parent === p) c.parent = null;
+  }
+  first(el: El): El | null {
+    return (el as FakeEl).children[0] ?? null;
+  }
+  focused: El | null = null;
+  activeElement(): El | null {
+    return this.focused;
+  }
+  focus(el: El): void {
+    this.focused = el;
+  }
+  scrollOf(el: El): { x: number; y: number } {
+    return { ...(el as FakeEl).scroll };
+  }
+  setScroll(el: El, x: number, y: number): void {
+    (el as FakeEl).scroll = { x, y };
   }
   next(el: El): El | null {
     const e = el as FakeEl;

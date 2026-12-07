@@ -6,6 +6,10 @@ import { Store, collectPaths, getPath, mergePatch, setPath, type Rec } from "./s
 import type { EventMessage, Id, Node, TreeDocument } from "./types.js";
 import type { InboundMessage, OutboundMessage } from "./protocol.js";
 
+/** 出错分类：外面可以按这个做重试/降级策略 */
+export type FaultCode =
+  "kind" | "settings" | "collection" | "bind" | "move" | "page" | "tree" | "unimplemented" | "stale";
+
 export interface EngineOptions {
   host: Host;
   /** 挂载点（宿主自己的根元素） */
@@ -16,6 +20,11 @@ export interface EngineOptions {
   onEvent?: (e: EventMessage) => void;
   /** 失败要响：校验/应用出问题时回调 */
   onFault?: (err: Error) => void;
+}
+
+interface PageState {
+  focus: Id | null;
+  scrolls: Array<[Id, { x: number; y: number }]>;
 }
 
 interface Instance {
@@ -49,6 +58,8 @@ export class Engine {
   private pageIds = new Set<Id>();
   private activePage: Id | null = null;
   private collections = new Set<Id>();
+  /** 换下来的页面：焦点在哪、几个滚动条停在哪 */
+  private pageStates = new Map<Id, PageState>();
   /** 数据路径 → 绑在它上面的节点（静态节点上的 bind） */
   private bindIndex = new Map<string, Set<Id>>();
   private boundNodes = new Map<Id, Array<[string, string]>>();
@@ -71,6 +82,7 @@ export class Engine {
     this.collections.clear();
     this.bindIndex.clear();
     this.boundNodes.clear();
+    this.pageStates.clear();
     this.data = (doc.data ?? {}) as Record<string, unknown>;
     this.pageIds = new Set((doc.pages ?? []).map((p) => p.id));
     this.activePage = doc.active ? doc.active : null;
@@ -91,28 +103,32 @@ export class Engine {
   }
 
   private build(node: Node, parent: Id | null): Rec {
-    if (!this.kinds[node.kind]) this.fault("未知 kind：" + node.kind + "（节点 " + node.id + "）");
+    if (!this.kinds[node.kind]) this.fault("kind", "未知 kind：" + node.kind + "（节点 " + node.id + "）");
     const fields = KIND_FIELDS[node.kind as keyof typeof KIND_FIELDS];
     if (fields) {
       for (const [key, value] of Object.entries(node.settings ?? {})) {
         if (value === undefined || value === null) continue;
         const want = fields[key];
         if (!want) {
-          this.fault("settings 字段不在契约里：" + node.kind + "." + key + "（节点 " + node.id + "）");
+          this.fault(
+            "settings",
+            "settings 字段不在契约里：" + node.kind + "." + key + "（节点 " + node.id + "）",
+          );
           continue;
         }
         const ok = want === "integer" ? Number.isInteger(value) : typeof value === want;
         if (!ok)
           this.fault(
+            "settings",
             "settings 类型不对：" + node.kind + "." + key + " 应为 " + want + "（节点 " + node.id + "）",
           );
       }
     }
     if (node.collection && (node.layout?.length ?? 0) > 0) {
-      this.fault("collection 与 layout 不能同时存在（节点 " + node.id + "）");
+      this.fault("collection", "collection 与 layout 不能同时存在（节点 " + node.id + "）");
     }
     if (node.collection?.virtual) {
-      this.fault("collection.virtual 还没实现（节点 " + node.id + "）");
+      this.fault("unimplemented", "collection.virtual 还没实现（节点 " + node.id + "）");
     }
     const rec = this.store.add(
       {
@@ -137,7 +153,7 @@ export class Engine {
     const pairs: Array<[string, string]> = [];
     for (const [field, dataPath] of Object.entries(bind)) {
       if (dataPath.startsWith("item.")) {
-        this.fault("静态节点不能用 item. 作用域：" + rec.node.id + "." + field);
+        this.fault("bind", "静态节点不能用 item. 作用域：" + rec.node.id + "." + field);
         continue;
       }
       pairs.push([field, dataPath]);
@@ -213,8 +229,8 @@ export class Engine {
   /** 局部树 / 单节点：让 at 这棵子树等价于 next，但 at 自己的身份和元素保留 */
   replace(at: Id, next: Node): void {
     const rec = this.store.get(at);
-    if (!rec) return this.fault("replace 失败：找不到节点 " + at);
-    if (next.id !== at) return this.fault("replace 失败：with.id 必须等于 at");
+    if (!rec) return this.fault("tree", "replace 失败：找不到节点 " + at);
+    if (next.id !== at) return this.fault("tree", "replace 失败：with.id 必须等于 at");
 
     this.unregisterBinds(at);
     // layout 留下来：以后 buildDeeper（惰性挂载）还要靠它
@@ -247,7 +263,7 @@ export class Engine {
   /** 改节点自己：settings/class/a11y/slot 这些 */
   patch(at: Id, set: Record<string, unknown>, unset: string[] = []): void {
     const rec = this.store.get(at);
-    if (!rec) return this.fault("patch 失败：找不到节点 " + at);
+    if (!rec) return this.fault("tree", "patch 失败：找不到节点 " + at);
     for (const [p, v] of Object.entries(set)) setPath(rec.node as unknown as Record<string, unknown>, p, v);
     for (const p of unset) setPath(rec.node as unknown as Record<string, unknown>, p, null);
     this.renderer.patchNode(rec);
@@ -262,9 +278,9 @@ export class Engine {
   move(at: Id, parent: Id, order?: number): void {
     const rec = this.store.get(at);
     const next = this.store.get(parent);
-    if (!rec) return this.fault("move 失败：找不到节点 " + at);
-    if (!next) return this.fault("move 失败：找不到新的父亲 " + parent);
-    if (this.isUnder(parent, at)) return this.fault("move 失败：不能把节点挪进自己的子树");
+    if (!rec) return this.fault("move", "move 失败：找不到节点 " + at);
+    if (!next) return this.fault("move", "move 失败：找不到新的父亲 " + parent);
+    if (this.isUnder(parent, at)) return this.fault("move", "move 失败：不能把节点挪进自己的子树");
 
     const oldParent = rec.parent === null ? null : this.store.get(rec.parent);
     if (oldParent) oldParent.children = oldParent.children.filter((c) => c !== at);
@@ -324,11 +340,14 @@ export class Engine {
   activate(pageId: Id): void {
     if (this.activePage === pageId) return;
     const page = this.store.get(pageId);
-    if (!page) return this.fault("activate 失败：找不到页面 " + pageId);
+    if (!page) return this.fault("page", "activate 失败：找不到页面 " + pageId);
 
     if (this.activePage) {
       const cur = this.store.get(this.activePage);
-      if (cur) this.renderer.detach(cur);
+      if (cur) {
+        this.pageStates.set(this.activePage, this.captureState(cur));
+        this.renderer.detach(cur);
+      }
     }
     this.activePage = pageId;
 
@@ -340,6 +359,37 @@ export class Engine {
       this.attachTree(p);
     }
     this.expandAllUnder(pageId);
+
+    const saved = this.pageStates.get(pageId);
+    if (saved) this.restoreState(saved);
+  }
+
+  /**
+   * 摘下来之前，把这一页的焦点和滚动位置记下来。
+   * 只问声明了 slot.scroll 的节点——对每个元素都读一次 scrollTop 会强制布局。
+   */
+  private captureState(root: Rec): PageState {
+    const active = this.host.activeElement?.() ?? null;
+    let focus: Id | null = null;
+    const scrolls: Array<[Id, { x: number; y: number }]> = [];
+    this.store.walk(root.node.id, (rec) => {
+      if (!rec.handle) return;
+      if (active && rec.handle.el === active) focus = rec.node.id;
+      if (rec.node.slot?.scroll && this.host.scrollOf)
+        scrolls.push([rec.node.id, this.host.scrollOf(rec.handle.el)]);
+    });
+    return { focus, scrolls };
+  }
+
+  private restoreState(state: PageState): void {
+    for (const [id, pos] of state.scrolls) {
+      const rec = this.store.get(id);
+      if (rec?.handle) this.host.setScroll?.(rec.handle.el, pos.x, pos.y);
+    }
+    if (state.focus) {
+      const rec = this.store.get(state.focus);
+      if (rec?.handle) this.host.focus?.(rec.handle.el);
+    }
   }
 
   // ---------- 事件 ----------
@@ -456,7 +506,7 @@ export class Engine {
       const wanted = coll.select ? String(item[coll.select] ?? "") : (only ?? "template");
       const tpl = coll.templates[wanted] ?? (only ? coll.templates[only] : undefined);
       if (!tpl) {
-        this.fault(new Error("集合模板不存在：" + coll.source + " -> " + wanted));
+        this.fault("collection", "集合模板不存在：" + coll.source + " -> " + wanted);
         continue;
       }
       const tplName = coll.templates[wanted] ? wanted : only!;
@@ -541,11 +591,10 @@ export class Engine {
     }
   }
 
-  private fault(msg: string): void;
-  private fault(err: Error): void;
-  private fault(x: string | Error): void {
-    const err = typeof x === "string" ? new Error(x) : x;
+  private fault(code: FaultCode, message: string): void {
+    const err = new Error(message);
+    err.name = code;
     this.opts.onFault?.(err);
-    this.emit({ t: "fault", code: "TREE", message: err.message });
+    this.emit({ t: "fault", code, message });
   }
 }

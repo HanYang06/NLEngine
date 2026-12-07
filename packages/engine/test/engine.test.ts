@@ -407,3 +407,66 @@ describe("统计", () => {
     expect(engine.stats.removed).toBe(0);
   });
 });
+
+describe("换页保住状态", () => {
+  function routeDoc() {
+    const d = doc();
+    d.pages = [
+      { id: id(5), title: "a", route: "/a" },
+      { id: id(9), title: "b", route: "/b" },
+    ];
+    d.active = id(5);
+    d.root.layout!.push({
+      id: id(9),
+      kind: "column",
+      order: 30,
+      layout: [{ id: id(10), kind: "text", order: 10, settings: { text: "page-b" } }],
+    } as never);
+    // 页面里放一个可滚动的容器
+    (d.root.layout![1]!.layout as unknown[]).push({
+      id: id(11),
+      kind: "column",
+      order: 30,
+      slot: { scroll: "y" },
+      layout: [{ id: id(12), kind: "text", order: 10, settings: { text: "scroll-me" } }],
+    });
+    return d;
+  }
+
+  it("切走再切回，焦点回到原来的节点", () => {
+    const { container, host, engine } = setup(routeDoc());
+    const target = byId(container, id(6))!;
+    host.focus(target);
+    engine.activate(id(9));
+    engine.activate(id(5));
+    expect(host.focused).toBe(byId(container, id(6)));
+  });
+
+  it("切走再切回，滚动位置还在", () => {
+    const { container, host, engine } = setup(routeDoc());
+    const scroller = byId(container, id(11))!;
+    host.setScroll(scroller, 0, 240);
+    engine.activate(id(9));
+    engine.activate(id(5));
+    expect(host.scrollOf(scroller).y).toBe(240);
+  });
+});
+
+describe("重排只搬该搬的", () => {
+  it("两个兄弟对调，只移动一个", () => {
+    const { container, host, engine } = setup();
+    const before = host.inserts;
+    engine.replace(id(2), {
+      id: id(2),
+      kind: "column",
+      order: 10,
+      layout: [
+        { id: id(4), kind: "button", order: 10, settings: { text: "B" } },
+        { id: id(3), kind: "button", order: 20, settings: { text: "A" } },
+      ],
+    });
+    expect(host.inserts - before).toBe(1);
+    const nav = byId(container, id(2))!;
+    expect(nav.children.map((c) => c.attrs.get("data-nl-id"))).toEqual([id(4), id(3)]);
+  });
+});

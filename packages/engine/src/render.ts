@@ -3,7 +3,33 @@ import type { Handle, Kind } from "./kinds.js";
 import { fallbackKind } from "./kinds.js";
 import type { Rec, Store } from "./store.js";
 
-/** 树 → DOM 的那一层。唯一知道「元素怎么挂」的地方。 */
+/** 最长递增子序列：返回该留下的那些下标（其余的要搬） */
+function longestIncreasing(values: number[]): Set<number> {
+  const tails: number[] = [];
+  const prev: number[] = new Array(values.length).fill(-1);
+  const pos: number[] = [];
+  for (let i = 0; i < values.length; i++) {
+    const v = values[i]!;
+    let lo = 0;
+    let hi = tails.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (tails[mid]! < v) lo = mid + 1;
+      else hi = mid;
+    }
+    tails[lo] = v;
+    prev[i] = lo > 0 ? pos[lo - 1]! : -1;
+    pos[lo] = i;
+  }
+  const out = new Set<number>();
+  let cur = tails.length > 0 ? pos[tails.length - 1]! : -1;
+  while (cur >= 0) {
+    out.add(values[cur]!);
+    cur = prev[cur]!;
+  }
+  return out;
+}
+
 export class Renderer {
   /** 本次更新实际动了多少个节点（决策文档里要盯的那个数） */
   readonly counts = { created: 0, patched: 0, removed: 0 };
@@ -46,23 +72,38 @@ export class Renderer {
     this.counts.patched++;
   }
 
-  /** 子节点按 rec.children 的顺序重新落位（只挪该挪的） */
+  /**
+   * 子节点按 rec.children 的顺序落位。
+   * 用最长递增子序列找出「本来就在正确相对顺序里」的那些，只搬剩下的。
+   */
   reconcile(rec: Rec): void {
     const h = rec.handle;
     if (!h) return;
+    const container = h.container;
+
+    const desired = rec.children.map((id) => this.store.must(id)).filter((c) => this.visible(c) && c.handle);
+    if (desired.length === 0) return;
+
+    const indexByEl = new Map<El, number>();
+    desired.forEach((c, i) => indexByEl.set(c.handle!.el, i));
+
+    const current: number[] = [];
+    for (let el = this.host.first(container); el; el = this.host.next(el)) {
+      const i = indexByEl.get(el);
+      if (i !== undefined) current.push(i);
+    }
+
+    const keep = longestIncreasing(current);
+
     let ref: El | null = null;
-    for (let i = rec.children.length - 1; i >= 0; i--) {
-      const child = this.store.must(rec.children[i]!);
-      if (!this.visible(child)) continue;
-      const ch = child.handle;
-      if (!ch) continue;
-      if (!child.attached) {
-        this.host.insert(h.container, ch.el, ref);
+    for (let i = desired.length - 1; i >= 0; i--) {
+      const child = desired[i]!;
+      const el = child.handle!.el;
+      if (!child.attached || !keep.has(i)) {
+        this.host.insert(container, el, ref);
         child.attached = true;
-      } else if (this.host.next(ch.el) !== ref) {
-        this.host.insert(h.container, ch.el, ref);
       }
-      ref = ch.el;
+      ref = el;
     }
   }
 

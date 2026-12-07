@@ -66,17 +66,17 @@ tools/                  gen-kinds / serve / verify / shot
 
 **引擎**
 
-- 帧合并：一帧里来多条消息会多次提交 DOM（还没按 rAF 合并）
+- 帧合并：一帧里来多条消息会提交多次（因为引擎不读布局，浏览器本来就会合并样式/布局，真实收益比预想的小；只浪费了重复写入）
 - 窗口化：`collection.virtual` 在 schema 里，但没实现——现在会明确报错，不是静默忽略
-- 换页保状态：切走的页面会丢焦点和滚动位置
-- 重排：逐个对齐，还不是最少移动（没有 LIS）
-- 事件只有 `click` / `input` 两种委托；其他类型要自己接
-- `fault` 只有字符串 code（TREE / STALE），没有结构化错误码表
 - `node.emit` / `node.source` 是保留字段，还没有行为
 
 **SDK**
 
 - 没有独立的传输通道实现（现在同进程直连；接 WebSocket 只要换一行）
+
+**还没接的事件**
+
+- 只有 click / dblclick / input / change / keydown / focusin / focusout 七种；scroll、resize 这类几何事件还没回流（窗口化的前提）
 
 **业务**
 
