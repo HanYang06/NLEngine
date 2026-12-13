@@ -56,6 +56,7 @@ export class Ui implements HandleHost {
   private _mounted = false;
   private initialData: Record<string, unknown>;
   private activePage: Handle | null = null;
+  private readonly factories = new Map<ComponentDefinition, ComponentFactory<never, Handle>>();
 
   constructor(sdk: Sdk, opts: UiOptions = {}) {
     this.sdk = sdk;
@@ -161,6 +162,8 @@ export class Ui implements HandleHost {
 
   /** 把 UI 无关的组件定义绑定到当前 Ui，返回可直接调用的工厂。 */
   defineComponent<P, H extends Handle>(def: ComponentDefinition<P, H>): ComponentFactory<P, H> {
+    const cached = this.factories.get(def as ComponentDefinition);
+    if (cached) return cached as unknown as ComponentFactory<P, H>;
     this.registry.add(def);
     const factory = ((props?: P) => {
       const handle = def.create(this, props as P);
@@ -181,6 +184,7 @@ export class Ui implements HandleHost {
     }) as ComponentFactory<P, H>;
     Object.defineProperty(factory, "definition", { value: def });
     Object.defineProperty(factory, "name", { value: def.name });
+    this.factories.set(def as ComponentDefinition, factory as unknown as ComponentFactory<never, Handle>);
     return factory;
   }
 

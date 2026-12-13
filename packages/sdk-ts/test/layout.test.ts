@@ -74,9 +74,18 @@ describe("布局组件", () => {
     expect(() => BadFactory()).toThrow(/缺少 slot/);
   });
 
-  it("重复注册同一个组件名会报错", () => {
+  it("同一个定义重复注册是幂等的，不同定义重名才报错", () => {
     const { ui } = setup();
-    ui.defineComponent(CardDef);
-    expect(() => ui.defineComponent(CardDef)).toThrow(/重复/);
+    const first = ui.defineComponent(CardDef);
+    // 多个页面共用同一个组件定义时，重复登记不能崩
+    expect(ui.defineComponent(CardDef)).toBe(first);
+
+    const Other = defineComponent({
+      name: CardDef.name,
+      create(ui2: Ui) {
+        return ui2.column({ class: "other" });
+      },
+    });
+    expect(() => ui.defineComponent(Other)).toThrow(/重复/);
   });
 });

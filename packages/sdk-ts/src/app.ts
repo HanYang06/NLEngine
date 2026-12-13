@@ -1,4 +1,4 @@
-import type { ComponentDefinition, ComponentFactory } from "./component.js";
+import type { ComponentDefinition } from "./component.js";
 import { Handle } from "./handle.js";
 import type { Sdk } from "./index.js";
 import { Ui, createUi } from "./ui.js";
@@ -24,28 +24,29 @@ export function definePage(def: PageDefinition): PageDefinition {
 export interface RouteState {
   readonly page: PageDefinition;
   readonly params: Record<string, string>;
+  /** 当前页面的内容子树（挂在页面槽下面） */
   readonly handle: Handle;
 }
 
+/**
+ * 位置：页面槽常驻在这里，换页只调引擎的 `activate`。
+ * 槽和元素都由引擎收着，切回来是同一批元素，焦点与滚动也还在。
+ */
 export class Outlet {
-  private page: Handle | null = null;
+  private _current: Handle | null = null;
 
   constructor(readonly handle: Handle) {}
 
   get current(): Handle | null {
-    return this.page;
+    return this._current;
   }
 
-  mount(page: Handle): void {
-    if (this.page) this.handle.clear();
-    this.handle.add(page);
-    this.page = page;
+  addSlot(slot: Handle): void {
+    this.handle.add(slot);
   }
 
-  unmount(): void {
-    if (!this.page) return;
-    this.handle.clear();
-    this.page = null;
+  activate(slot: Handle): void {
+    this._current = slot;
   }
 }
 
@@ -63,18 +64,45 @@ function matchPath(pattern: string, path: string): Record<string, string> | null
   return params;
 }
 
+function sameParams(a: Record<string, string>, b: Record<string, string>): boolean {
+  const keys = Object.keys(a);
+  if (keys.length !== Object.keys(b).length) return false;
+  return keys.every((key) => a[key] === b[key]);
+}
+
+interface PageSlot {
+  readonly page: PageDefinition;
+  readonly slot: Handle;
+  content: Handle | null;
+  params: Record<string, string>;
+}
+
 export class Router {
   current: RouteState | null = null;
-  private readonly factories = new Map<PageDefinition, ComponentFactory>();
+  private readonly pages: readonly PageDefinition[];
   private readonly definitions = new Map<PageDefinition, ComponentDefinition>();
+  private readonly slots = new Map<PageDefinition, PageSlot>();
   private readonly listeners: Array<(state: RouteState | null) => void> = [];
 
   constructor(
     private readonly ui: Ui,
     private readonly outlet: Outlet,
-    private readonly pages: readonly PageDefinition[],
+    pages: readonly PageDefinition[],
     private readonly fallback?: PageDefinition,
-  ) {}
+  ) {
+    this.pages = [...pages, ...(fallback && !pages.includes(fallback) ? [fallback] : [])];
+  }
+
+  /** 建页面槽、挂到位置，然后一次性 mount。由 App 在构造时调用。 */
+  install(active?: PageDefinition): void {
+    for (const page of this.pages) {
+      const slot = this.ui.page({ title: page.name, route: page.path ?? "/" + page.name });
+      this.outlet.addSlot(slot);
+      this.slots.set(page, { page, slot, content: null, params: {} });
+    }
+    const first = active ?? this.pages[0];
+    this.ui.mount({ active: first ? this.slots.get(first)?.slot : undefined });
+  }
 
   onChange(cb: (state: RouteState | null) => void): void {
     this.listeners.push(cb);
@@ -83,22 +111,30 @@ export class Router {
   async go(name: string, params: Record<string, string> = {}): Promise<Handle> {
     const page = this.pages.find((item) => item.name === name) ?? this.fallback;
     if (!page) throw new Error("没有这个页面：" + name);
+    const entry = this.slots.get(page);
+    if (!entry) throw new Error("页面槽不存在：" + page.name);
+
     let definition = page.component ?? this.definitions.get(page);
     if (!definition && page.load) {
       definition = await page.load();
       this.definitions.set(page, definition);
     }
     if (!definition) throw new Error("页面没有 component：" + page.name);
-    let factory = this.factories.get(page);
-    if (!factory) {
-      factory = this.ui.defineComponent(definition);
-      this.factories.set(page, factory);
+
+    // 同一页面、参数没变就复用内容；参数变了才重建这一页的内容
+    if (!entry.content || !sameParams(entry.params, params)) {
+      if (entry.content) entry.content.remove();
+      const factory = this.ui.defineComponent(definition);
+      entry.content = factory(params);
+      entry.slot.add(entry.content);
+      entry.params = { ...params };
     }
-    const handle = factory(params);
-    this.outlet.mount(handle);
-    this.current = { page, params, handle };
+
+    this.ui.activate(entry.slot);
+    this.outlet.activate(entry.slot);
+    this.current = { page, params, handle: entry.content };
     for (const listener of this.listeners) listener(this.current);
-    return handle;
+    return entry.content;
   }
 
   async goPath(path: string): Promise<Handle> {
@@ -132,8 +168,8 @@ export class App {
     if (!(outlet instanceof Handle)) throw new Error("shell 必须返回 outlet 子句柄");
     this.shell = shell as ShellHandle;
     this.ui.root.add(shell);
-    this.ui.mount();
     this.router = new Router(this.ui, new Outlet(outlet), opts.routes, opts.fallback);
+    this.router.install();
   }
 
   go(name: string, params: Record<string, string> = {}): Promise<Handle> {

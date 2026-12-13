@@ -140,7 +140,7 @@ const sdk = new Sdk({ newId? });
 | `Handle`                                                                                                          | 可变子树：`add` / `insertBefore` / `remove` / `moveTo` / `set` / `on` / `bind` / `find` / `clone` / `toNode` | `bind` 挂载后禁用；构造器静默丢弃 `layout` |
 | `Ui` / `createUi(sdk)`                                                                                            | 句柄树 + 组件工厂 + 一次性 `mount()`                                                                         | 无 `dispose`（P1-08）                      |
 | `defineComponent` / `ComponentRegistry` / `definePackage`                                                         | 组件定义、登记、打包                                                                                         | 同名重复登记会抛错（P1-07）                |
-| `App` / `createApp` / `Router` / `Outlet` / `definePage`                                                          | 壳 + 路由 + 页面加载                                                                                         | 共享组件二次导航崩、不走引擎分页（P1-07）  |
+| `App` / `createApp` / `Router` / `Outlet` / `definePage`                                                          | 壳 + 路由 + 页面加载；页面槽常驻，换页只走引擎 `activate`                                                    | —                                          |
 | `layoutComponents` / `layoutPackage`（`PageDef` / `SectionDef` / `CardDef` / `StackDef` / `GridDef` / `FormDef`） | 预置布局组件                                                                                                 | CSS 契约未收尾（P2-06）                    |
 
 ## 主题（`@nl/theme`）

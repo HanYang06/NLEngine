@@ -13,7 +13,12 @@ export class ComponentRegistry {
   private readonly entries = new Map<string, ComponentRegistryEntry>();
 
   add(def: ComponentDefinition, path?: string): ComponentRegistryEntry {
-    if (this.entries.has(def.name)) throw new Error("组件名重复：" + def.name);
+    const existing = this.entries.get(def.name);
+    if (existing) {
+      // 同一个定义重复登记是幂等的（多个页面共用同一组件）；不同定义同名才是冲突
+      if (existing.definition === def) return existing;
+      throw new Error("组件名重复：" + def.name);
+    }
     const entry: ComponentRegistryEntry = {
       name: def.name,
       definition: def,
