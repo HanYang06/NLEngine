@@ -61,7 +61,7 @@ try {
   const created1 = await readCreated(page);
   check(
     "首次进入页面只建这一页的元素",
-    created1 > created0 && created1 - created0 <= 6,
+    created1 > created0 && created1 - created0 <= 10, // 笔记页现在是 8 个节点；上限防止整页重建
     "delta=" + (created1 - created0),
   );
   await page.screenshot({ path: "apps/demo/shot-2.png" });
@@ -176,6 +176,32 @@ try {
   await page.keyboard.type("abc");
   await sleep(100);
   check("事件：prevent 生效，字符没进输入框", (await blocked.inputValue()) === "");
+
+  // 局部树 / 移动 / 删除：demo 的笔记页
+  await page.getByRole("button", { name: "笔记" }).click();
+  await sleep(200);
+  await page.getByRole("button", { name: "replace 这行" }).click();
+  await sleep(200);
+  const replaced = await page.evaluate(() =>
+    [...document.querySelectorAll(".nl-text")].some((el) => el.textContent?.includes("被 replace")),
+  );
+  check("replace：同一节点换了内容", replaced);
+
+  await page.getByRole("button", { name: "move 到最上面" }).click();
+  await sleep(200);
+  const movedFirst = await page.evaluate(() => {
+    const title = [...document.querySelectorAll(".nl-text")].find((el) => el.textContent === "笔记");
+    const page = title?.parentElement;
+    return page?.children[0]?.textContent?.includes("被 replace") ?? false;
+  });
+  check("move：节点排到了最前", movedFirst);
+
+  await page.getByRole("button", { name: "remove 上面那行" }).click();
+  await sleep(200);
+  const removed = await page.evaluate(
+    () => ![...document.querySelectorAll(".nl-text")].some((el) => el.textContent === "点 remove 我会消失"),
+  );
+  check("remove：节点消失", removed);
 
   // 窗口化：五万条里只渲染看得见的那一段
   await page.getByRole("button", { name: "大数据" }).click();

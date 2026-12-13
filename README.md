@@ -54,6 +54,7 @@ npm run remote     # 远程驱动样例（SDK 在 Node，引擎在浏览器）�
 npm run verify:remote
 npm run verify:theme
 npm run verify:notes # 高层层示例（createApp + Router）的端到端
+npm run verify:gallery # 组件展台 smoke（空页面必须失败）
 npm run verify:py  # Python 造树 → JS 引擎渲染，需要 Python ≥ 3.10（或用 NL_PYTHON 指定解释器）
 ```
 

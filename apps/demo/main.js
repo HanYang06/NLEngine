@@ -96,11 +96,32 @@ function buildDoc() {
     text: "这里换了一棵树，上面那页的列表元素没有被销毁。",
     kind: "muted",
   });
+  const demoText = sdk.node("text", {
+    order: 30,
+    text: "这行可以被 replace / move",
+    kind: "muted",
+  });
+  const removeMe = sdk.node("text", { order: 40, text: "点 remove 我会消失", kind: "muted" });
+  const btnReplace = sdk.node("button", {
+    order: 50,
+    text: "replace 这行",
+    on: { click: "action.replace" },
+  });
+  const btnRemove = sdk.node("button", {
+    order: 60,
+    text: "remove 上面那行",
+    on: { click: "action.remove" },
+  });
+  const btnMove = sdk.node("button", {
+    order: 70,
+    text: "move 到最上面",
+    on: { click: "action.move" },
+  });
   const notes = sdk.node("column", {
     order: 20,
     class: "grow",
     slot: { gap: 10 },
-    layout: [notesTitle, notesBody],
+    layout: [notesTitle, notesBody, demoText, removeMe, btnReplace, btnRemove, btnMove],
   });
 
   pages = { home: home.id, notes: notes.id };
@@ -218,6 +239,9 @@ function buildDoc() {
     tabNodes,
     tabPanel,
     pointerInfo,
+    demoText,
+    removeMe,
+    notesTitle,
   };
 }
 
@@ -268,6 +292,19 @@ sdk.onEvent((e) => {
       sdk.patch(built.pointerInfo.id, {
         "settings.text": "pointerdown：" + pointerCount + " 次",
       });
+      break;
+    case "action.replace": {
+      // 局部树 / 单节点：同一个 id，只换内容
+      const next = sdk.text({ text: "被 replace 于 " + new Date().toLocaleTimeString(), kind: "muted" });
+      next.id = built.demoText.id;
+      sdk.replace(built.demoText.id, next);
+      break;
+    }
+    case "action.remove":
+      sdk.remove(built.removeMe.id);
+      break;
+    case "action.move":
+      sdk.move(built.demoText.id, pages.notes, undefined, built.notesTitle.id);
       break;
     case "action.add":
       feed = [{ id: "n" + ++seq, title: "新的一条 #" + seq, meta: "刚刚" }, ...feed];
