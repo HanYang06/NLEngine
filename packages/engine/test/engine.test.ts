@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { basicKinds } from "../../components-basic/src/index.ts";
 import { Engine } from "../src/engine.ts";
 import type { TreeDocument } from "../src/types.ts";
-import type { Kind } from "../src/kinds.ts";
+import { defineKind, type Kind } from "../src/kinds.ts";
 import { FakeHost, byId, count, texts, type FakeEl } from "./fake-host.ts";
 
 const id = (n: number) => n.toString(16).padStart(16, "0");
@@ -945,19 +945,21 @@ describe("分块装载", () => {
 });
 
 describe("运行时异常隔离", () => {
-  const boom = (phase: "create" | "update" | "destroy"): Kind => ({
-    create({ host }) {
-      if (phase === "create") throw new Error("boom-create");
-      const el = host.create("div");
-      return { el, container: el, parts: {} };
-    },
-    update() {
-      if (phase === "update") throw new Error("boom-update");
-    },
-    destroy() {
-      if (phase === "destroy") throw new Error("boom-destroy");
-    },
-  });
+  const boom = (phase: "create" | "update" | "destroy"): Kind =>
+    defineKind({
+      name: "boom",
+      create({ host }) {
+        if (phase === "create") throw new Error("boom-create");
+        const el = host.create("div");
+        return { el, container: el, parts: {} };
+      },
+      update() {
+        if (phase === "update") throw new Error("boom-update");
+      },
+      destroy() {
+        if (phase === "destroy") throw new Error("boom-destroy");
+      },
+    });
 
   const isolated = (): TreeDocument => ({
     schema: "nlengine.tree/1",
@@ -1012,6 +1014,15 @@ describe("运行时异常隔离", () => {
     engine.remove(id(3));
     expect(byId(container, id(3))).toBeUndefined();
     expect(faults.join("|")).toContain("runtime：组件卸载失败");
+  });
+
+  it("destroy 抛错也不挡住重新装载", () => {
+    const { container, faults, engine } = setupBoom("destroy");
+    engine.install(isolated());
+    engine.install(isolated());
+    expect(faults.join("|")).toContain("runtime：组件卸载失败");
+    expect(byId(container, id(2))).toBeDefined();
+    expect(byId(container, id(3))).toBeDefined();
   });
 
   it("消息级异常：不推进版本，引擎还能继续用", () => {

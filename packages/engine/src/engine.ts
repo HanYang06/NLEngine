@@ -121,6 +121,7 @@ export class Engine {
   // ---------- 装载 ----------
 
   install(doc: TreeDocument): void {
+    this.teardownCurrent();
     this.store.clear();
     this.collState.clear();
     this.collections.clear();
@@ -154,6 +155,7 @@ export class Engine {
     const chunk = opts.chunkSize ?? 500;
     const yieldNow = opts.schedule ?? (() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
 
+    this.teardownCurrent();
     this.store.clear();
     this.collState.clear();
     this.collections.clear();
@@ -200,6 +202,21 @@ export class Engine {
 
   private isParked(id: Id): boolean {
     return this.pageIds.has(id) && id !== this.activePage;
+  }
+
+  /**
+   * 整树重装前先把旧树真正卸掉：组件的 destroy 钩子要靠这条路径，
+   * 直接 store.clear() 会把组件自己申请的资源漏掉。
+   * 这里的异常已经被 Renderer 隔离，不会挡住装载。
+   */
+  private teardownCurrent(): void {
+    for (const rec of this.store.nodes.values()) {
+      if (rec.parent === null && rec.handle) this.renderer.unmount(rec);
+    }
+    // 兜底：上一次装载中途失败时，可能有句柄挂在非根节点上
+    for (const rec of this.store.nodes.values()) {
+      if (rec.handle) this.renderer.unmount(rec);
+    }
   }
 
   /** 没写 order 的节点，按它在 layout 里的位置当 10 / 20 / 30… */

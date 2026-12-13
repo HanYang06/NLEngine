@@ -96,4 +96,19 @@ describe("defineKind", () => {
     ctx2.engine.replace(id(2), { id: id(2), kind: "text", order: 10, settings: { text: "x" } });
     expect(ctx2.destroyed).toBe(1);
   });
+
+  it("重新 install 时先卸载旧树（destroy 被调用）", () => {
+    const ctx = setup();
+    ctx.engine.install(doc());
+    expect(ctx.destroyed).toBe(0);
+    ctx.engine.install(doc());
+    expect(ctx.destroyed).toBe(1);
+  });
+
+  it("installChunked 重装同样先卸载", async () => {
+    const ctx = setup();
+    await ctx.engine.installChunked(doc());
+    await ctx.engine.installChunked(doc());
+    expect(ctx.destroyed).toBe(1);
+  });
 });
