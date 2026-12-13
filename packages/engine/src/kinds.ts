@@ -259,6 +259,35 @@ const select: Kind = {
   },
 };
 
+/** 模态的 open 状态：用来判断「真的变了」才叫宿主开/关 */
+const modalOpen = new WeakMap<object, boolean>();
+
+const modal: Kind = {
+  create({ host }) {
+    const el = host.create("div");
+    host.setAttr(el, "tabindex", "-1");
+    return { el, container: el, parts: {} };
+  },
+  update(ctx, h) {
+    const { host, node } = ctx;
+    applyCommon(ctx, h, "nl-modal");
+    // a11y.role 优先；没写就按对话框给角色
+    if (!node.a11y?.role) host.setAttr(h.el, "role", "dialog");
+    host.setAttr(h.el, "aria-modal", "true");
+
+    const open = Boolean(val(node, "open"));
+    const was = modalOpen.get(h.el as object) ?? false;
+    if (open && !was) host.enterModal?.(h.el);
+    if (!open && was) host.exitModal?.(h.el);
+    modalOpen.set(h.el as object, open);
+  },
+  destroy(ctx, h) {
+    if (!modalOpen.get(h.el as object)) return;
+    modalOpen.set(h.el as object, false);
+    ctx.host.exitModal?.(h.el);
+  },
+};
+
 // ---------------------------------------------------------------- 自定义 kind
 
 export interface KindDefinition {
@@ -313,6 +342,7 @@ export const defaultKinds: Record<string, Kind> = {
   textarea,
   checkbox,
   select,
+  modal,
 };
 
 /** kind 不认得时的兜底：照样挂上去，但一眼能看出是未知的 */

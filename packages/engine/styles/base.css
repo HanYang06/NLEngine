@@ -231,6 +231,31 @@
   outline-offset: -1px;
 }
 
+/* 模态：默认不显示；打开时铺满，内容区像一张卡片 */
+.nl-modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.55);
+}
+.nl-modal[data-open="true"] {
+  display: flex;
+}
+.nl-modal > * {
+  background: var(--nl-surface);
+  border: 1px solid var(--nl-border);
+  border-radius: var(--nl-radius);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  padding: 16px;
+  max-width: min(520px, 100%);
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+}
+
 /* 窗口化：只渲染看得见的那段，上下留白撑出总高度 */
 [data-window="true"] {
   padding-top: var(--nl-pad-top, 0px);

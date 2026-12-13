@@ -31,6 +31,12 @@ export interface Host {
   focus?(el: El): void;
   /** 这个元素是不是正在输入法合成（拼音打一半） */
   isComposing?(el: El): boolean;
+  /**
+   * 打开 / 关闭模态：宿主负责焦点陷阱（Tab 在框内循环）、初始聚焦与关闭后归还焦点。
+   * 引擎只负责在 open 从 false 变 true 时叫它，不碰具体 DOM。
+   */
+  enterModal?(el: El): void;
+  exitModal?(el: El): void;
   /** 元素尺寸（只在滚动/尺寸变化时问，平时不读，省得强制布局） */
   size?(el: El): { width: number; height: number };
   /** 读滚动位置（只对声明了 slot.scroll 的节点问） */

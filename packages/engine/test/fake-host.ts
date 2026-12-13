@@ -93,6 +93,15 @@ export class FakeHost implements Host {
     return { width: e.size.w, height: e.size.h };
   }
   composing = new WeakSet<FakeEl>();
+  /** 测试用：记录模态的开合调用 */
+  modalEntered: El[] = [];
+  modalExited: El[] = [];
+  enterModal(el: El): void {
+    this.modalEntered.push(el);
+  }
+  exitModal(el: El): void {
+    this.modalExited.push(el);
+  }
   /** 测试用：进入/退出输入法合成 */
   compose(el: El, on: boolean): void {
     if (on) this.composing.add(el as FakeEl);

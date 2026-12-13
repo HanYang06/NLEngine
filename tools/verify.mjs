@@ -105,6 +105,22 @@ try {
   check("搜索后列表被数据更新裁掉", (await page.locator(".nl-card").count()) === 1);
   await page.screenshot({ path: "apps/demo/shot-4.png" });
 
+  // 模态：键盘走查（Tab 不跑出框、Esc 关闭、焦点归还）
+  await page.getByRole("button", { name: "打开对话框" }).click();
+  await sleep(150);
+  const modalOpen = await page.locator('.nl-modal[data-open="true"]').count();
+  const focusInModal = await page.evaluate(() => !!document.activeElement?.closest(".nl-modal"));
+  check("对话框：打开后可见，焦点在框内", modalOpen === 1 && focusInModal);
+  await page.keyboard.press("Tab");
+  const tabInModal = await page.evaluate(() => !!document.activeElement?.closest(".nl-modal"));
+  check("对话框：Tab 不跑出框", tabInModal);
+  await page.screenshot({ path: "apps/demo/shot-modal.png" });
+  await page.keyboard.press("Escape");
+  await sleep(150);
+  check("对话框：Esc 关闭", (await page.locator('.nl-modal[data-open="true"]').count()) === 0);
+  const focusBack = await page.evaluate(() => document.activeElement?.textContent?.trim() === "打开对话框");
+  check("对话框：关闭后焦点回到触发按钮", focusBack);
+
   // 窗口化：五万条里只渲染看得见的那一段
   await page.getByRole("button", { name: "大数据" }).click();
   await sleep(400);

@@ -7,6 +7,44 @@ export class DomHost implements Host {
   created = 0;
   /** 正在输入法合成的元素 */
   private composing = new WeakSet<Element>();
+  /** 打开中的模态：记住原来的焦点 + 键盘拦截器 */
+  private traps = new Map<Element, { previous: Element | null; onKey: (ev: KeyboardEvent) => void }>();
+
+  enterModal(el: El): void {
+    const root = el as HTMLElement;
+    const previous = document.activeElement;
+    const onKey = (ev: KeyboardEvent): void => {
+      if (ev.key !== "Tab") return;
+      const items = focusables(root);
+      if (items.length === 0) {
+        ev.preventDefault();
+        root.focus();
+        return;
+      }
+      const first = items[0]!;
+      const last = items[items.length - 1]!;
+      const active = document.activeElement;
+      if (ev.shiftKey && (active === first || !root.contains(active))) {
+        ev.preventDefault();
+        last.focus();
+      } else if (!ev.shiftKey && (active === last || !root.contains(active))) {
+        ev.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", onKey, true);
+    this.traps.set(root, { previous, onKey });
+    (focusables(root)[0] ?? root).focus();
+  }
+
+  exitModal(el: El): void {
+    const root = el as HTMLElement;
+    const state = this.traps.get(root);
+    if (!state) return;
+    document.removeEventListener("keydown", state.onKey, true);
+    this.traps.delete(root);
+    if (state.previous instanceof HTMLElement && state.previous.isConnected) state.previous.focus();
+  }
 
   /** 由 bindEvents 在 compositionstart/end 时调用 */
   markComposing(el: Element, on: boolean): void {
@@ -157,4 +195,11 @@ export function observeResize(root: El, engine: Engine): () => void {
   const ro = new ResizeObserver(() => engine.reportAllGeometry());
   ro.observe(root as Element);
   return () => ro.disconnect();
+}
+
+/** 模态里可以拿焦点的元素，按文档顺序 */
+function focusables(root: HTMLElement): HTMLElement[] {
+  const selector =
+    'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+  return [...root.querySelectorAll<HTMLElement>(selector)].filter((el) => el.getClientRects().length > 0);
 }

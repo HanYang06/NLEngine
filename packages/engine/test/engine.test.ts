@@ -1148,3 +1148,62 @@ describe("表单 kind", () => {
     expect(faults.join("|")).toContain("类型不对");
   });
 });
+
+describe("modal", () => {
+  const modalDoc = (open: boolean): TreeDocument => ({
+    schema: "nlengine.tree/1",
+    version: 1,
+    root: {
+      id: id(1),
+      kind: "column",
+      order: 0,
+      layout: [
+        {
+          id: id(2),
+          kind: "modal",
+          order: 10,
+          a11y: { label: "示例对话框" },
+          settings: { open },
+          layout: [
+            { id: id(3), kind: "text", order: 10, settings: { text: "内容" } },
+            { id: id(4), kind: "button", order: 20, settings: { text: "关闭" } },
+          ],
+        },
+      ],
+    },
+  });
+
+  it("关闭时不可见，角色与 aria 已就位", () => {
+    const { container, host } = setup(modalDoc(false));
+    const el = byId(container, id(2))!;
+    expect(el.className).toContain("nl-modal");
+    expect(el.attrs.get("role")).toBe("dialog");
+    expect(el.attrs.get("aria-modal")).toBe("true");
+    expect(el.attrs.get("aria-label")).toBe("示例对话框");
+    expect(el.attrs.get("data-open")).toBeUndefined();
+    expect(el.attrs.get("tabindex")).toBe("-1");
+    expect(host.modalEntered).toEqual([]);
+  });
+
+  it("open 由 settings 驱动：开一次进一次，关一次出一次", () => {
+    const { container, host, engine } = setup(modalDoc(false));
+    const el = byId(container, id(2))!;
+
+    engine.patch(id(2), { "settings.open": true });
+    expect(el.attrs.get("data-open")).toBe("true");
+    expect(host.modalEntered).toEqual([el]);
+
+    engine.patch(id(2), { "settings.open": true });
+    expect(host.modalEntered).toHaveLength(1); // 没真的变，不重复进
+
+    engine.patch(id(2), { "settings.open": false });
+    expect(el.attrs.get("data-open")).toBeUndefined();
+    expect(host.modalExited).toEqual([el]);
+  });
+
+  it("打开状态被移除时把焦点还给宿主", () => {
+    const { host, engine } = setup(modalDoc(true));
+    engine.remove(id(2));
+    expect(host.modalExited).toHaveLength(1);
+  });
+});

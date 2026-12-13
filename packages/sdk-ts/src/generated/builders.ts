@@ -11,6 +11,7 @@ export const BUILDER_NAMES = [
   "input",
   "item",
   "list",
+  "modal",
   "panel",
   "row",
   "select",
@@ -29,6 +30,7 @@ export interface SdkBuilders {
   input(init?: NodeInit<"input">): SdkNode;
   item(init?: NodeInit<"item">): SdkNode;
   list(init?: NodeInit<"list">): SdkNode;
+  modal(init?: NodeInit<"modal">): SdkNode;
   panel(init?: NodeInit<"panel">): SdkNode;
   row(init?: NodeInit<"row">): SdkNode;
   select(init?: NodeInit<"select">): SdkNode;

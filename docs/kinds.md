@@ -2,10 +2,10 @@
 
 ## 现在有哪两层
 
-| 层                 | 包                          | 组件                                                                                                       |
-| ------------------ | --------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| 核心（引擎自带）   | `packages/engine`           | 结构件 `app` `column` `row` `list`；内容件 `text` `button` `input` `textarea` `checkbox` `select` —— 10 个 |
-| 基础（可选组件包） | `packages/components-basic` | `card` `item` `panel` `split` —— 4 个                                                                      |
+| 层                 | 包                          | 组件                                                                                                                     |
+| ------------------ | --------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| 核心（引擎自带）   | `packages/engine`           | 结构件 `app` `column` `row` `list`；内容件 `text` `button` `input` `textarea` `checkbox` `select`；浮层 `modal` —— 11 个 |
+| 基础（可选组件包） | `packages/components-basic` | `card` `item` `panel` `split` —— 4 个                                                                                    |
 
 核心只带「把树摆出来」所必需的那一层：容器、文字、按钮、输入框。
 有业务味道的（卡片、列表条目、面板、分栏）搬到 `@nl/components-basic`，应用不需要就不装。
@@ -16,7 +16,7 @@
 
 ```
 schema/tree/kinds.json
-  ├─ core   十个核心组件（引擎实现）
+  ├─ core   十一个核心组件（引擎实现）
   └─ basic  四个基础组件（@nl/components-basic 实现）
         │  npm run gen
         ├──► packages/engine/src/generated/kinds.ts             core 名单 + 字段 + 校验表

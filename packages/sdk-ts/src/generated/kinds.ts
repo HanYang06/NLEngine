@@ -8,6 +8,7 @@ export const CORE_KIND_NAMES = [
   "column",
   "input",
   "list",
+  "modal",
   "row",
   "select",
   "text",
@@ -32,6 +33,7 @@ export const KIND_NAMES = [
   "input",
   "item",
   "list",
+  "modal",
   "panel",
   "row",
   "select",
@@ -81,6 +83,9 @@ export interface KindSettingsMap {
     meta?: string;
   };
   list: Record<never, never>;
+  modal: {
+    open?: boolean;
+  };
   panel: Record<never, never>;
   row: {
     spread?: boolean;
@@ -113,6 +118,7 @@ export const KIND_FIELDS: Record<string, Record<string, SettingType>> = {
   input: { placeholder: "string", value: "string" },
   item: { title: "string", meta: "string" },
   list: {  },
+  modal: { open: "boolean" },
   panel: {  },
   row: { spread: "boolean" },
   select: { value: "string", options: "options" },

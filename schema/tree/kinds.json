@@ -35,6 +35,9 @@
     "select": {
       "value": "string",
       "options": "options"
+    },
+    "modal": {
+      "open": "boolean"
     }
   },
   "basic": {

@@ -75,6 +75,8 @@ interface Host {
   readValue?(el): string | null;           // 受控输入
   setProp?(el, name, value | null): void;  // value / checked 必须走 property
   isComposing?(el): boolean;               // 输入法合成期间不写 value
+  enterModal?(el): void;                   // 打开模态：宿主做焦点陷阱 + 初始聚焦
+  exitModal?(el): void;                    // 关闭模态：解绑并归还焦点
   size?(el): { width, height };            // 几何回流
   scrollOf?(el): { x, y };
   setScroll?(el, x, y): void;

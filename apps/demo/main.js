@@ -56,6 +56,11 @@ function buildDoc() {
   });
 
   const homeTitle = sdk.node("text", { order: 10, text: "最近的想法", kind: "title" });
+  const btnOpenModal = sdk.node("button", {
+    order: 30,
+    text: "打开对话框",
+    on: { click: "action.openModal" },
+  });
   const homeList = sdk.node("list", {
     order: 20,
     collection: sdk.collection({ source: "ideas.feed", key: "id", templates: { item: cardTemplate } }),
@@ -64,7 +69,7 @@ function buildDoc() {
     order: 10,
     class: "grow",
     slot: { gap: 10 },
-    layout: [homeTitle, homeList],
+    layout: [homeTitle, homeList, btnOpenModal],
   });
 
   const notesTitle = sdk.node("text", { order: 10, text: "笔记", kind: "title" });
@@ -115,6 +120,26 @@ function buildDoc() {
 
   const stage = sdk.node("column", { order: 20, class: "grow", layout: [home, notes, big] });
 
+  const modalBody = sdk.node("column", {
+    order: 0,
+    slot: { gap: 10 },
+    layout: [
+      sdk.node("text", {
+        order: 10,
+        text: "Tab 在框内循环，Esc 关闭；关掉之后焦点回到「打开对话框」。",
+        kind: "muted",
+      }),
+      sdk.node("button", { order: 20, text: "关闭", on: { click: "action.closeModal" } }),
+    ],
+  });
+  const modal = sdk.node("modal", {
+    order: 30,
+    open: false,
+    a11y: { label: "示例对话框" },
+    on: { keydown: "action.escape" },
+    layout: [modalBody],
+  });
+
   const btnHome = sdk.node("button", {
     order: 10,
     class: "is-active",
@@ -147,7 +172,7 @@ function buildDoc() {
     layout: [search, stage],
   });
 
-  const root = sdk.node("app", { order: 0, layout: [nav, main] });
+  const root = sdk.node("app", { order: 0, layout: [nav, main, modal] });
 
   return {
     doc: sdk.document(root, {
@@ -163,6 +188,7 @@ function buildDoc() {
     btnNotes,
     btnTheme,
     scroller: bigScroller.id,
+    modal,
   };
 }
 
@@ -191,6 +217,15 @@ sdk.onEvent((e) => {
       break;
     case "action.theme":
       void theme.set(theme.current === "dark" ? "light" : "dark");
+      break;
+    case "action.openModal":
+      sdk.patch(built.modal.id, { "settings.open": true });
+      break;
+    case "action.closeModal":
+      sdk.patch(built.modal.id, { "settings.open": false });
+      break;
+    case "action.escape":
+      if (e.value === "Escape") sdk.patch(built.modal.id, { "settings.open": false });
       break;
     case "action.add":
       feed = [{ id: "n" + ++seq, title: "新的一条 #" + seq, meta: "刚刚" }, ...feed];
