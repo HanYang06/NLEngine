@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
+import { homedir } from "node:os";
 import { join } from "node:path";
 import { basicKinds } from "../packages/components-basic/dist/index.js";
 import { Engine } from "../packages/engine/dist/index.js";
@@ -11,12 +12,29 @@ import { makeHost, byId, texts } from "./fake-dom.mjs";
  * 这条通过，就说明协议真的可移植 —— 换语言只要照形状发 JSON。
  */
 
-// 本机装了 DSH 时，它带的 Python 也能直接用（用环境变量拼路径，不写死用户目录）
-const harnessPython = process.env.DSH_HOME
-  ? join(process.env.DSH_HOME, "dsh-runtimes", "dsh-primary-runtime", "dependencies", "python", "python.exe")
-  : null;
+// 本机装了 DSH 时，它带在 dsh-runtimes 里的 Python 也能直接用。
+// 先看 DSH_HOME，再退回 ~/.dsh；不写死用户名，也不指定某个具体运行时目录。
+function runtimePythons() {
+  const roots = [];
+  if (process.env.DSH_HOME) roots.push(join(process.env.DSH_HOME, "dsh-runtimes"));
+  roots.push(join(homedir(), ".dsh", "dsh-runtimes"));
+  const found = [];
+  for (const root of roots) {
+    let entries;
+    try {
+      entries = readdirSync(root);
+    } catch {
+      continue;
+    }
+    for (const entry of entries) {
+      const candidate = join(root, entry, "dependencies", "python", "python.exe");
+      if (existsSync(candidate)) found.push(candidate);
+    }
+  }
+  return found;
+}
 
-const CANDIDATES = [process.env.NL_PYTHON, harnessPython, "python", "python3", "py"].filter(Boolean);
+const CANDIDATES = [process.env.NL_PYTHON, ...runtimePythons(), "python", "python3", "py"].filter(Boolean);
 
 let py = null;
 let pyVersion = "";
