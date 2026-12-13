@@ -22,6 +22,7 @@
     "test:coverage": "vitest run --coverage",
     "test:unit": "vitest run",
     "test:watch": "vitest",
+    "test:py": "node tools/test-py.mjs",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -37,6 +38,7 @@
     "verify:theme": "node tools/verify-theme.mjs",
     "verify:notes": "node tools/verify-notes.mjs",
     "verify:gallery": "node tools/verify-gallery.mjs",
+    "verify:all": "node tools/verify-all.mjs",
     "check:generated": "node tools/check-generated.mjs",
     "check": "npm run build && npm run typecheck && npm run lint && npm run format:check && npm run check:themes && npm run check:docs && npm run check:api && npm run check:packages && npm run test:coverage",
     "check:ci": "npm run clean && npm run gen && npm run check:generated && npm run check"

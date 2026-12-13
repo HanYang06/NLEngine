@@ -145,5 +145,6 @@ wss.on("connection", (ws) => {
 });
 
 http.listen(PORT, "127.0.0.1", () => {
-  console.log("http://127.0.0.1:" + PORT + "/");
+  const port = http.address().port;
+  console.log("READY http://127.0.0.1:" + port + "/");
 });
