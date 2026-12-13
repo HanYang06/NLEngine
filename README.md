@@ -15,7 +15,7 @@
 
 **组件契约**（`schema/tree/kinds.json` → 生成）
 
-- 引擎带 13 个核心组件：`app` `column` `row` `list` `text` `button` `input` `textarea` `checkbox` `select` `modal` `tabs` `tab`
+- 引擎带 17 个核心组件：`app` `column` `row` `list` `text` `button` `input` `textarea` `checkbox` `select` `image` `link` `radio` `spinner` `modal` `tabs` `tab`
 - `@nl/components-basic` 带 4 个基础组件：`card` `item` `panel` `split`
 - 引擎和 SDK 共用同一份字段类型；settings 里出现契约外字段，引擎当场报错
 - 业务组件由应用通过 `EngineOptions.kinds` 提供，样式自己带
@@ -55,6 +55,7 @@ npm run verify:remote
 npm run verify:theme
 npm run verify:notes # 高层层示例（createApp + Router）的端到端
 npm run verify:gallery # 组件展台 smoke（空页面必须失败）
+npm run verify:responsive # 三档视口 + 盒模型 + 容器查询
 npm run verify:py  # Python 造树 → JS 引擎渲染，需要 Python ≥ 3.10（自动找 PATH / DSH 运行时，或用 NL_PYTHON 指定）
 ```
 
@@ -72,6 +73,7 @@ npm run verify:py  # Python 造树 → JS 引擎渲染，需要 Python ≥ 3.10�
 | `npm run demo`                                                          | 静态 demo 服务器（demo 与 gallery）                              |
 | `npm run verify`                                                        | 真浏览器端到端（demo 的功能与窗口化）                            |
 | `npm run verify:remote` / `verify:theme` / `verify:notes` / `verify:py` | 远程驱动 / 主题切换 / 高层层示例 / 跨语言                        |
+| `npm run verify:responsive`                                             | 响应式示例：390 / 900 / 1180 三档 + 盒模型 + 容器查询            |
 | `npm run shot`                                                          | 给 gallery 截一张图                                              |
 | `npm run bench`                                                         | 性能基准（装载、更新、窗口化、map）                              |
 | `npm run nl`                                                            | 列组件目录：list / find / tree 三个子命令                        |
@@ -101,6 +103,7 @@ apps/demo/              功能 demo
 apps/gallery/           组件展台
 apps/remote/            远程驱动样例（Node + WebSocket）
 apps/notes/             高层层示例：createApp + Router + Handle
+apps/responsive/        响应式示例：页面骨架、盒模型、容器查询、auto-fill 网格
 docs/                   状态表、待办账、设计与决策记录
 tools/                  gen-kinds / serve / verify* / shot / bench / nl / check-*
 .github/workflows/      CI：check（Linux）+ e2e（Windows）
@@ -112,6 +115,7 @@ tools/                  gen-kinds / serve / verify* / shot / bench / nl / check-
 - **四种更新**：数据最省、单节点、局部树、根树最稳；失败就跳级回退（[docs/update-and-fallback.md](docs/update-and-fallback.md)）
 - **换页是一棵骨架树上换几个位置**，换下来的收着不销毁（[docs/engine-core.md](docs/engine-core.md)）
 - **不引入状态管理**：状态在数据里，引入就是两套真相（[docs/tech-stack.md](docs/tech-stack.md)）
+- **响应式**：浏览器算布局、引擎回传视口；断点与容器查询的口径见 [docs/responsive.md](docs/responsive.md)
 
 ## 接下来做什么
 
