@@ -96,6 +96,21 @@ const stop = observeResize(root, engine); // 容器尺寸变化时 reportAllGeom
 
 注意：**不传 `host` 时输入法保护不会生效**。三个 app 目前都没传（P3-08）。
 
+## 无障碍
+
+节点的 `a11y` 会落到这些属性上：
+
+| 字段          | 落到                                          |
+| ------------- | --------------------------------------------- |
+| `role`        | `role`                                        |
+| `label`       | `aria-label`                                  |
+| `description` | `aria-description`                            |
+| `labelledBy`  | `aria-labelledby`（填另一个节点的 id）        |
+| `describedBy` | `aria-describedby`                            |
+| `live`        | `aria-live`（`polite` / `assertive` / `off`） |
+
+`modal` / `tabs` / `tab` 这类有语义的 kind 会自己补关键角色（`dialog`、`tablist`、`tab`）与状态（`aria-modal`、`aria-selected`）。
+
 ## Kind：加一个组件
 
 ```ts

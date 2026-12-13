@@ -52,6 +52,13 @@
 | 业务 kind 在 SDK 侧可达                              | ✅   | `packages/sdk-ts/test/sdk.test.ts`（基础组件包的 kind 也有带类型的方法）                                                   | —    |
 | 契约只有一个来源                                     | ✅   | `schema/tree/kinds.json` → `tools/gen-kinds.mjs`（四份产物）                                                               | —    |
 
+## 无障碍
+
+| 能力                                                                      | 状态 | 证据                                                                                                     | 缺口                               |
+| ------------------------------------------------------------------------- | ---- | -------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| a11y 属性（role / label / description / labelledBy / describedBy / live） | ✅   | `packages/engine/test/engine.test.ts`（无障碍属性）、`tools/verify.mjs`（对话框 / 标签页 / live region） | 没有自动化可访问性审计（axe 之类） |
+| 模态与标签页的语义角色                                                    | ✅   | `tools/verify.mjs`（role / aria-modal / aria-selected）                                                  | —                                  |
+
 ## 协议与版本
 
 | 能力                                                                                 | 状态 | 证据                                                                                | 缺口            |

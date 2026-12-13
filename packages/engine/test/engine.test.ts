@@ -1349,3 +1349,31 @@ describe("事件扩展", () => {
     expect(engine.dispatch(id(4), "pointerdown")).toBe(true);
   });
 });
+
+describe("无障碍属性", () => {
+  it("a11y 落到 aria-* 属性，修改与移除都跟得上", () => {
+    const d = doc();
+    d.root.layout![0]!.a11y = {
+      role: "status",
+      label: "状态",
+      description: "说明",
+      labelledBy: "lbl",
+      describedBy: "desc",
+      live: "polite",
+    };
+    const { container, engine } = setup(d);
+    const el = byId(container, id(2))!;
+    expect(el.attrs.get("role")).toBe("status");
+    expect(el.attrs.get("aria-label")).toBe("状态");
+    expect(el.attrs.get("aria-description")).toBe("说明");
+    expect(el.attrs.get("aria-labelledby")).toBe("lbl");
+    expect(el.attrs.get("aria-describedby")).toBe("desc");
+    expect(el.attrs.get("aria-live")).toBe("polite");
+
+    engine.patch(id(2), { "a11y.live": "assertive" });
+    expect(el.attrs.get("aria-live")).toBe("assertive");
+
+    engine.patch(id(2), { "a11y.live": null });
+    expect(el.attrs.get("aria-live")).toBeUndefined();
+  });
+});

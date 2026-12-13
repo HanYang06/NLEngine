@@ -41,4 +41,15 @@ describe("树格式", () => {
     });
     expect(validate(doc), JSON.stringify(validate.errors ?? [])).toBe(true);
   });
+
+  it("a11y 的扩展字段受 schema 约束", () => {
+    const base = { id: "a".repeat(16), kind: "text" };
+    expect(
+      validate({
+        ...base,
+        a11y: { role: "status", labelledBy: "b".repeat(16), describedBy: "c".repeat(16), live: "polite" },
+      }),
+    ).toBe(true);
+    expect(validate({ ...base, a11y: { live: "loud" } })).toBe(false);
+  });
 });

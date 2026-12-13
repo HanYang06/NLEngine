@@ -149,6 +149,21 @@
         "description": {
           "type": "string",
           "minLength": 1
+        },
+        "labelledBy": {
+          "type": "string",
+          "minLength": 1
+        },
+        "describedBy": {
+          "type": "string",
+          "minLength": 1
+        },
+        "live": {
+          "enum": [
+            "polite",
+            "assertive",
+            "off"
+          ]
         }
       }
     },

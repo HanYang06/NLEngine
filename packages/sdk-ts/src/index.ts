@@ -1,4 +1,11 @@
-import type { Collection, InboundMessage, NodeAction, OutboundMessage, TreeDocument } from "@nl/protocol";
+import type {
+  A11y,
+  Collection,
+  InboundMessage,
+  NodeAction,
+  OutboundMessage,
+  TreeDocument,
+} from "@nl/protocol";
 import { BUILDER_NAMES, installBuilders, type SdkBuilders } from "./generated/builders.js";
 import { KIND_FIELDS } from "./generated/kinds.js";
 import type { KindName, SettingsOf } from "./generated/kinds.js";
@@ -39,7 +46,7 @@ export interface SdkNode {
   on?: Record<string, NodeAction>;
   slot?: Record<string, unknown>;
   collection?: Collection;
-  a11y?: Record<string, unknown>;
+  a11y?: A11y;
   class?: string;
   title?: string;
 }

@@ -6,6 +6,12 @@ export interface A11y {
   role?: string;
   label?: string;
   description?: string;
+  /** 对应 aria-labelledby：填另一个节点的 id */
+  labelledBy?: string;
+  /** 对应 aria-describedby：填另一个节点的 id */
+  describedBy?: string;
+  /** 对应 aria-live：polite / assertive / off */
+  live?: "polite" | "assertive" | "off";
 }
 
 export interface Slot {

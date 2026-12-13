@@ -111,6 +111,18 @@ try {
   const modalOpen = await page.locator('.nl-modal[data-open="true"]').count();
   const focusInModal = await page.evaluate(() => !!document.activeElement?.closest(".nl-modal"));
   check("对话框：打开后可见，焦点在框内", modalOpen === 1 && focusInModal);
+  const modalA11y = await page.evaluate(() => {
+    const el = document.querySelector(".nl-modal");
+    return {
+      role: el?.getAttribute("role"),
+      modal: el?.getAttribute("aria-modal"),
+      label: el?.getAttribute("aria-label"),
+    };
+  });
+  check(
+    "无障碍：对话框 role / aria-modal / aria-label 正确",
+    modalA11y.role === "dialog" && modalA11y.modal === "true" && modalA11y.label === "示例对话框",
+  );
   await page.keyboard.press("Tab");
   const tabInModal = await page.evaluate(() => !!document.activeElement?.closest(".nl-modal"));
   check("对话框：Tab 不跑出框", tabInModal);
@@ -145,6 +157,21 @@ try {
   await sleep(120);
   const backTab = await page.evaluate(() => document.activeElement?.textContent?.trim());
   check("标签页：左方向键回到上一个", backTab === "全部", String(backTab));
+  const tabsA11y = await page.evaluate(() => {
+    const list = document.querySelector(".nl-tabs");
+    const tab = document.querySelector('.nl-tab[aria-selected="true"]');
+    return {
+      list: list?.getAttribute("role"),
+      tab: tab?.getAttribute("role"),
+      selected: tab?.getAttribute("aria-selected"),
+    };
+  });
+  check(
+    "无障碍：标签页 role / aria-selected 正确",
+    tabsA11y.list === "tablist" && tabsA11y.tab === "tab" && tabsA11y.selected === "true",
+  );
+  const liveRegion = await page.evaluate(() => document.querySelector('[aria-live="polite"]') !== null);
+  check("无障碍：live region 已接线", liveRegion);
 
   // 事件：pointerdown 接线 + prevent 生效
   const infoBefore = await page.getByText(/pointerdown：\d+ 次/).textContent();

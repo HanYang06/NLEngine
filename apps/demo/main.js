@@ -68,7 +68,12 @@ function buildDoc() {
   );
   const tabs = sdk.node("tabs", { order: 15, layout: tabNodes });
   const tabPanel = sdk.node("text", { order: 16, text: "全部", kind: "muted" });
-  const pointerInfo = sdk.node("text", { order: 17, text: "pointerdown：0 次", kind: "muted" });
+  const pointerInfo = sdk.node("text", {
+    order: 17,
+    text: "pointerdown：0 次",
+    kind: "muted",
+    a11y: { live: "polite" },
+  });
   const btnOpenModal = sdk.node("button", {
     order: 30,
     text: "打开对话框",
