@@ -63,3 +63,15 @@ sdk.onGeometry((g) => {
 - 上下留白用的是 `padding`，如果你的 kind 自带 padding 需要留意叠加。
 - 窗口化只接受**数组形态**的 `items`（source 解析成 `{ total, offset, items }`）；map 形态 + window 不支持，见 P2-07。
 - source 给成数组或 map 会当场报 `collection` fault（不会静默渲染空白）；数据还没到（source 是 `undefined`）不算错。
+- `itemHeight` 必须是正数；给 0 / NaN 会报 `collection` fault，留白按 0 处理，不会写出 `NaNpx`。
+
+## 变高行：有意不做，怎么绕
+
+「先量后补」要做四件事：记住每行的实测高度、维护前缀和、滚动时用测量值反推可见区间、没量过的行先估一个高度。
+数据来自远端、首屏行高未知时，这套机制的复杂度和收益不匹配——这个项目里的列表绝大多数是固定行高的卡片/条目。
+
+替代方案：
+
+1. **固定行高 + 内容策略**：行高给死，超长内容用 `text-overflow` / `-webkit-line-clamp` 收住；
+2. **不走窗口化**：用 `installChunked` 分块挂载，配「加载更多」/分页；
+3. 真需要自由高度时，把数据切成「页」，一页一次 `data` 更新，仍然不做虚拟滚动。

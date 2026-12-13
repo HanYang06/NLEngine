@@ -146,6 +146,13 @@ describe("窗口切片", () => {
     const w = sdk.windowSlice(all, { offset: 9999, viewport: 200, itemHeight: 20, overscan: 3 });
     expect(w.offset + w.items.length).toBeLessThanOrEqual(10);
   });
+
+  it("itemHeight 不是正数直接报错，不产生 NaN/Infinity 切片", () => {
+    const sdk = new Sdk();
+    expect(() => sdk.windowSlice([1, 2, 3], { offset: 0, viewport: 100, itemHeight: 0 })).toThrow(
+      /itemHeight/,
+    );
+  });
 });
 
 describe("订阅", () => {

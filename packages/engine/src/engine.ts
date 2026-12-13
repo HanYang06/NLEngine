@@ -938,13 +938,20 @@ export class Engine {
       }
       const w = raw as { total?: number; offset?: number; items?: Record<string, unknown>[] } | undefined;
       items = Array.isArray(w?.items) ? w!.items! : [];
-      this.applyWindow(
-        collRec,
-        w?.total ?? items.length,
-        w?.offset ?? 0,
-        items.length,
-        coll.window.itemHeight,
-      );
+      const itemHeight = coll.window.itemHeight;
+      if (!(typeof itemHeight === "number" && Number.isFinite(itemHeight) && itemHeight > 0)) {
+        this.fault(
+          "collection",
+          "窗口化的 itemHeight 必须是正数，现在是 " +
+            String(itemHeight) +
+            "：" +
+            coll.source +
+            "（节点 " +
+            collRec.node.id +
+            "）",
+        );
+      }
+      this.applyWindow(collRec, w?.total ?? items.length, w?.offset ?? 0, items.length, itemHeight);
     } else {
       items = Array.isArray(raw) ? (raw as Record<string, unknown>[]) : [];
     }
@@ -1063,8 +1070,13 @@ export class Engine {
     const el = collRec.handle?.el;
     if (!el) return;
     this.host.setAttr(el, "data-window", "true");
-    this.host.setVar(el, "--nl-pad-top", offset * itemHeight + "px");
-    this.host.setVar(el, "--nl-pad-bottom", Math.max(0, total - offset - shown) * itemHeight + "px");
+    // 度量值一律先夹到合法区间：坏数据宁可留白为 0，也不要写出 NaNpx
+    const height = Number.isFinite(itemHeight) && itemHeight > 0 ? itemHeight : 0;
+    const top = Math.max(0, Number.isFinite(offset) ? offset : 0);
+    const count = Math.max(0, Number.isFinite(total) ? total : 0);
+    const bottom = Math.max(0, count - top - shown);
+    this.host.setVar(el, "--nl-pad-top", top * height + "px");
+    this.host.setVar(el, "--nl-pad-bottom", bottom * height + "px");
   }
 
   private instantiate(collRec: Rec, tpl: Node, tplName: string, item: Record<string, unknown>): Instance {

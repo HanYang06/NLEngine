@@ -713,6 +713,33 @@ describe("窗口化", () => {
     expect(faults.join("|")).toContain("不支持 map 形态");
     expect(byId(container, id(7))!.children.length).toBe(0);
   });
+
+  it("itemHeight 不是正数会报 fault，且不写出 NaNpx", () => {
+    const faults: string[] = [];
+    const d = windowDoc();
+    (d.root.layout![1]!.layout![1] as unknown as { collection: { window: unknown } }).collection.window = {
+      itemHeight: 0,
+    };
+    const host = new FakeHost();
+    const container = host.create("div") as FakeEl;
+    const engine = new Engine({ host, container, onFault: (e) => faults.push(e.message) });
+    engine.install(d);
+
+    expect(faults.join("|")).toContain("itemHeight 必须是正数");
+    const list = byId(container, id(7))!;
+    expect(list.vars.get("--nl-pad-top")).toBe("0px");
+    expect(list.vars.get("--nl-pad-bottom")).toBe("0px");
+  });
+
+  it("total / offset 是坏数字时夹到合法区间", () => {
+    const d = windowDoc();
+    d.data = { feed: { total: -5, offset: Number.NaN, items: [{ id: "a" }] } };
+    const { container } = setup(d);
+    const list = byId(container, id(7))!;
+    expect(list.vars.get("--nl-pad-top")).toBe("0px");
+    expect(list.vars.get("--nl-pad-bottom")).toBe("0px");
+    expect(list.children.length).toBe(1);
+  });
 });
 
 describe("深树", () => {

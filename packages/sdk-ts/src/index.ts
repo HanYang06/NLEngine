@@ -201,6 +201,9 @@ export class Sdk {
     opts: { offset: number; viewport: number; itemHeight: number; overscan?: number },
   ): { total: number; offset: number; items: T[] } {
     const { offset, viewport, itemHeight } = opts;
+    if (!(Number.isFinite(itemHeight) && itemHeight > 0)) {
+      throw new Error("windowSlice 的 itemHeight 必须是正数，现在是 " + String(itemHeight));
+    }
     const overscan = opts.overscan ?? 3;
     const count = Math.ceil(viewport / itemHeight) + overscan * 2;
     // 滚到底时 start 可能越过末尾，夹回来
