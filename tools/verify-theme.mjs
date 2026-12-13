@@ -17,6 +17,17 @@ const check = (name, ok, detail = "") => {
   console.log((ok ? "PASS " : "FAIL ") + name + (detail ? "  " + detail : ""));
 };
 
+/** 等页面里的条件成立，不猜 CSS 加载耗时 */
+const waitUntil = async (page, fn, label) => {
+  try {
+    await page.waitForFunction(fn, null, { timeout: 6000 });
+    return true;
+  } catch {
+    console.log("WAIT TIMEOUT: " + label);
+    return false;
+  }
+};
+
 const browser = await chromium.launch({ executablePath: BROWSER, headless: true });
 try {
   const page = await browser.newPage({ viewport: { width: 1000, height: 700 } });
@@ -39,7 +50,13 @@ try {
 
   await goto();
   await page.waitForSelector(".nl-app", { timeout: 5000 });
-  await sleep(300);
+  await waitUntil(
+    page,
+    () =>
+      Boolean(document.documentElement.getAttribute("data-nl-theme")) &&
+      document.querySelectorAll("link#nl-theme").length === 1,
+    "初始主题就位",
+  );
 
   const read = () =>
     page.evaluate(() => ({
@@ -57,7 +74,13 @@ try {
   await page.waitForFunction(() => document.documentElement.getAttribute("data-nl-theme") === "light", null, {
     timeout: 5000,
   });
-  await sleep(150);
+  await waitUntil(
+    page,
+    () =>
+      document.querySelector("link#nl-theme")?.getAttribute("href")?.includes("light") === true &&
+      document.querySelectorAll("link#nl-theme-next").length === 0,
+    "light 样式表就位",
+  );
   const light = await read();
   check("切换后主题是 light", light.theme === "light", JSON.stringify(light));
   check("主题背景确实变了", light.bg !== dark.bg, dark.bg + " -> " + light.bg);
@@ -65,7 +88,11 @@ try {
 
   await page.reload({ waitUntil: "load" });
   await page.waitForSelector(".nl-app", { timeout: 5000 });
-  await sleep(300);
+  await waitUntil(
+    page,
+    () => Boolean(document.documentElement.getAttribute("data-nl-theme")),
+    "刷新后主题就位",
+  );
   const persisted = await read();
   check("刷新后保持 light", persisted.theme === "light", JSON.stringify(persisted));
 
@@ -73,7 +100,11 @@ try {
   await page.waitForFunction(() => document.documentElement.getAttribute("data-nl-theme") === "dark", null, {
     timeout: 5000,
   });
-  await sleep(150);
+  await waitUntil(
+    page,
+    () => document.querySelector("link#nl-theme")?.getAttribute("href")?.includes("dark") === true,
+    "dark 样式表就位",
+  );
   const back = await read();
   check("切回 dark", back.theme === "dark", JSON.stringify(back));
   check("全程无 JS 报错", errors.length === 0, errors.join(" | "));
