@@ -5,7 +5,7 @@ NLEngine 的 Python 协议客户端：造节点、组装文档、发消息、收
 
 ## 装
 
-包是 internal 的，不发布到 PyPI。三种用法任选：
+当前 `0.0.1`，仓库内部包，还没发布到 PyPI；下面是发布后也成立的用法。三种用法任选：
 
 ```bash
 cd packages/sdk-py
