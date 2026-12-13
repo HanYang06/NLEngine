@@ -106,7 +106,8 @@ export class Engine {
     this.container = opts.container;
     this.newId = opts.newId ?? randomId;
     this.maxParked = opts.maxParked ?? 5;
-    this.maxDepth = opts.maxDepth ?? 1000;
+    // 迭代建树之后，深度上限只是数据体检，不再是防爆栈的绳子
+    this.maxDepth = opts.maxDepth ?? 10000;
     this.kinds = { ...defaultKinds, ...(opts.kinds ?? {}) };
     for (const [name, kind] of Object.entries(this.kinds)) {
       const fields = kind.fields ?? KIND_FIELDS[name as keyof typeof KIND_FIELDS];
@@ -227,17 +228,23 @@ export class Engine {
     return typeof node.order === "number" ? node.order : (layoutIndex + 1) * 10;
   }
 
-  private build(node: Node, parent: Id | null, depth = 0, layoutIndex = 0): Rec {
+  /** 建一个节点自己的记录：重复 id、超深、契约问题都在这里处理 */
+  private admit(
+    node: Node,
+    parent: Id | null,
+    depth: number,
+    layoutIndex: number,
+  ): { rec: Rec; fresh: boolean } {
     const order = this.normalizeOrder(node, layoutIndex);
     if (depth > this.maxDepth) {
       this.fault("tree", "树太深了（超过 " + this.maxDepth + " 层），节点 " + node.id + " 下面的不再展开");
       // 自己还是挂上去，只是不再往下走
-      return this.store.add({ ...node, order, layout: [] }, parent, layoutIndex);
+      return { rec: this.store.add({ ...node, order, layout: [] }, parent, layoutIndex), fresh: false };
     }
     const dup = this.store.get(node.id);
     if (dup) {
       this.fault("tree", "重复的节点 id：" + node.id);
-      return dup;
+      return { rec: dup, fresh: false };
     }
     if (!this.kinds[node.kind]) this.fault("kind", "未知 kind：" + node.kind + "（节点 " + node.id + "）");
     const fields = this.kindFields.get(node.kind);
@@ -281,11 +288,32 @@ export class Engine {
     this.registerBinds(rec);
     if (node.collection) {
       this.collections.add(node.id);
-      return rec;
+      return { rec, fresh: true };
     }
-    const children = node.layout ?? [];
-    for (let i = 0; i < children.length; i++) this.build(children[i]!, node.id, depth + 1, i);
-    return rec;
+    return { rec, fresh: true };
+  }
+
+  /** 显式栈建树：深树不再依赖调用栈 */
+  private build(node: Node, parent: Id | null, depth = 0, layoutIndex = 0): Rec {
+    const root = this.admit(node, parent, depth, layoutIndex);
+    const stack: Array<{ rec: Rec; depth: number }> = [];
+    const pushChildren = (rec: Rec, d: number): void => {
+      if (rec.node.collection) return;
+      const children = rec.node.layout ?? [];
+      const frames: Array<{ rec: Rec; depth: number }> = [];
+      for (let i = 0; i < children.length; i++) {
+        const admitted = this.admit(children[i]!, rec.node.id, d + 1, i);
+        if (admitted.fresh) frames.push({ rec: admitted.rec, depth: d + 1 });
+      }
+      // 逆序压栈，弹出来就是 layout 顺序（深度优先）
+      for (let i = frames.length - 1; i >= 0; i--) stack.push(frames[i]!);
+    };
+    if (root.fresh) pushChildren(root.rec, depth);
+    while (stack.length > 0) {
+      const frame = stack.pop()!;
+      pushChildren(frame.rec, frame.depth);
+    }
+    return root.rec;
   }
 
   /** 登记节点上的静态 bind（模板实例的 bind 不在这条路上，见 cloneNode） */
@@ -351,22 +379,32 @@ export class Engine {
     }
   }
 
-  /** 从某个节点开始，把已建好的句柄按顺序塞进 DOM */
+  /** 从某个节点开始，把已建好的句柄按顺序塞进 DOM（显式栈，后序 reconcile） */
   private attachTree(rec: Rec): void {
-    if (!rec.handle) return;
-    if (this.isParked(rec.node.id)) return;
-    if (rec.parent !== null) {
-      const p = this.store.must(rec.parent);
-      if (p.handle && !rec.attached) {
-        this.host.insert(p.handle.container, rec.handle.el, null);
-        rec.attached = true;
+    type Frame = { rec: Rec; phase: 0 | 1 };
+    const stack: Frame[] = [{ rec, phase: 0 }];
+    while (stack.length > 0) {
+      const frame = stack.pop()!;
+      const cur = frame.rec;
+      if (frame.phase === 0) {
+        if (!cur.handle) continue;
+        if (this.isParked(cur.node.id)) continue;
+        if (cur.parent !== null) {
+          const p = this.store.must(cur.parent);
+          if (p.handle && !cur.attached) {
+            this.host.insert(p.handle.container, cur.handle.el, null);
+            cur.attached = true;
+          }
+        }
+        stack.push({ rec: cur, phase: 1 });
+        for (let i = cur.children.length - 1; i >= 0; i--) {
+          const child = this.store.get(cur.children[i]!);
+          if (child) stack.push({ rec: child, phase: 0 });
+        }
+        continue;
       }
+      this.renderer.reconcile(cur);
     }
-    for (const cid of rec.children) {
-      const c = this.store.get(cid);
-      if (c) this.attachTree(c);
-    }
-    this.renderer.reconcile(rec);
   }
 
   // ---------- 四种更新 ----------

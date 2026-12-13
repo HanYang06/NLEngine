@@ -736,6 +736,31 @@ describe("深树", () => {
     });
     expect(faults.join("|")).toContain("树太深");
   });
+
+  it("2000 层深树走迭代，不爆栈也不截断", () => {
+    let leaf: Record<string, unknown> = {
+      id: id(9000),
+      kind: "text",
+      order: 10,
+      settings: { text: "底" },
+    };
+    for (let depth = 0; depth < 2000; depth++) {
+      leaf = { id: id(10000 + depth), kind: "column", order: 10, layout: [leaf] };
+    }
+    const faults: string[] = [];
+    const host = new FakeHost();
+    const container = host.create("div") as FakeEl;
+    const engine = new Engine({ host, container, onFault: (e) => faults.push(e.message) });
+    engine.install({ schema: "nlengine.tree/1", version: 1, root: leaf as never });
+
+    expect(faults).toEqual([]);
+    expect(engine.store.nodes.size).toBe(2001);
+    expect(byId(container, id(9000))?.text).toBe("底");
+
+    // 卸载同样走迭代：整棵删掉不留残余
+    engine.remove((leaf as { id: string }).id);
+    expect(engine.store.nodes.size).toBe(0);
+  });
 });
 
 describe("map 形态的集合（以 id 为键的对象）", () => {

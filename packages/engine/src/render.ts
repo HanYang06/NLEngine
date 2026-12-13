@@ -93,9 +93,15 @@ export class Renderer {
 
   /** 建句柄（含整棵子树），不碰父容器。skip 命中时整棵子树都不建。 */
   ensureTree(rec: Rec, skip?: (rec: Rec) => boolean): void {
-    if (skip?.(rec)) return;
-    this.ensureNode(rec);
-    for (const cid of rec.children) this.ensureTree(this.store.must(cid), skip);
+    const stack: Rec[] = [rec];
+    while (stack.length > 0) {
+      const cur = stack.pop()!;
+      if (skip?.(cur)) continue;
+      this.ensureNode(cur);
+      for (let i = cur.children.length - 1; i >= 0; i--) {
+        stack.push(this.store.must(cur.children[i]!));
+      }
+    }
   }
 
   /** 只更新自己这一层（属性、文字） */
@@ -152,27 +158,39 @@ export class Renderer {
     rec.attached = false;
   }
 
-  /** 真销毁：元素和子节点一起扔 */
+  /** 真销毁：元素和子节点一起扔（显式栈，先卸后毁） */
   unmount(rec: Rec): void {
-    const el = rec.handle?.el;
-    if (rec.handle) {
-      try {
-        this.kindOf(rec).destroy?.({ host: this.host, node: rec.node }, rec.handle);
-      } catch (error) {
-        this.onError("组件卸载失败：" + rec.node.kind + "（节点 " + rec.node.id + "）：" + errorText(error));
+    type Frame = { rec: Rec; phase: 0 | 1 };
+    const stack: Frame[] = [{ rec, phase: 0 }];
+    while (stack.length > 0) {
+      const frame = stack.pop()!;
+      const cur = frame.rec;
+      if (frame.phase === 0) {
+        if (cur.handle) {
+          try {
+            this.kindOf(cur).destroy?.({ host: this.host, node: cur.node }, cur.handle);
+          } catch (error) {
+            this.onError(
+              "组件卸载失败：" + cur.node.kind + "（节点 " + cur.node.id + "）：" + errorText(error),
+            );
+          }
+        }
+        const el = cur.handle?.el;
+        if (el && cur.attached) {
+          const p = cur.parent === null ? null : this.store.get(cur.parent);
+          if (p?.handle) this.host.remove(p.handle.container, el);
+        }
+        stack.push({ rec: cur, phase: 1 });
+        for (let i = cur.children.length - 1; i >= 0; i--) {
+          const child = this.store.get(cur.children[i]!);
+          if (child) stack.push({ rec: child, phase: 0 });
+        }
+        continue;
       }
+      if (cur.handle?.el) this.host.destroy(cur.handle.el);
+      this.counts.removed++;
+      cur.handle = null;
+      cur.attached = false;
     }
-    if (el && rec.attached) {
-      const p = rec.parent === null ? null : this.store.get(rec.parent);
-      if (p?.handle) this.host.remove(p.handle.container, el);
-    }
-    for (const cid of rec.children) {
-      const c = this.store.get(cid);
-      if (c) this.unmount(c);
-    }
-    if (el) this.host.destroy(el);
-    this.counts.removed++;
-    rec.handle = null;
-    rec.attached = false;
   }
 }

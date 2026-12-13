@@ -83,14 +83,15 @@ export class Store {
     for (const id of ids) {
       const rec = this.nodes.get(id);
       if (!rec) continue;
-      const walk = (cur: Id) => {
+      const stack: Id[] = [id];
+      while (stack.length > 0) {
+        const cur = stack.pop()!;
         const r = this.nodes.get(cur);
-        if (!r) return;
-        for (const c of [...r.children]) walk(c);
+        if (!r) continue;
+        stack.push(...r.children);
         this.nodes.delete(cur);
         out.push(cur);
-      };
-      walk(id);
+      }
     }
     return out;
   }
@@ -100,14 +101,15 @@ export class Store {
     const rec = this.nodes.get(id);
     if (!rec) return [];
     const out: Id[] = [];
-    const walk = (cur: Id) => {
+    const stack: Id[] = [id];
+    while (stack.length > 0) {
+      const cur = stack.pop()!;
       const r = this.nodes.get(cur);
-      if (!r) return;
-      for (const c of [...r.children]) walk(c);
+      if (!r) continue;
+      stack.push(...r.children);
       this.nodes.delete(cur);
       out.push(cur);
-    };
-    walk(id);
+    }
     if (rec.parent !== null) {
       const p = this.nodes.get(rec.parent);
       if (p) p.children = p.children.filter((c) => c !== id);
@@ -117,10 +119,16 @@ export class Store {
 
   /** 深度优先走一遍（父在子前） */
   walk(id: Id, fn: (rec: Rec, depth: number) => void, depth = 0): void {
-    const rec = this.nodes.get(id);
-    if (!rec) return;
-    fn(rec, depth);
-    for (const c of [...rec.children]) this.walk(c, fn, depth + 1);
+    const stack: Array<{ id: Id; depth: number }> = [{ id, depth }];
+    while (stack.length > 0) {
+      const frame = stack.pop()!;
+      const rec = this.nodes.get(frame.id);
+      if (!rec) continue;
+      fn(rec, frame.depth);
+      for (let i = rec.children.length - 1; i >= 0; i--) {
+        stack.push({ id: rec.children[i]!, depth: frame.depth + 1 });
+      }
+    }
   }
 }
 
