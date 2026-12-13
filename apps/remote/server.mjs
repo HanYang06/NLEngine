@@ -1,8 +1,9 @@
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
-import { extname, join, normalize } from "node:path";
+import { extname } from "node:path";
 import { WebSocketServer } from "ws";
 import { Sdk, attachSdk } from "../../packages/sdk-ts/dist/index.js";
+import { resolveStaticPath } from "../../tools/safe-path.mjs";
 
 /**
  * 一个最小的"服务端"：SDK 跑在这里，引擎跑在浏览器里。
@@ -29,8 +30,8 @@ const http = createServer(async (req, res) => {
     let file = decodeURIComponent(url.pathname);
     if (file === "/") file = "/apps/remote/index.html";
     if (file.endsWith("/")) file += "index.html";
-    const full = normalize(join(ROOT, file));
-    if (!full.startsWith(ROOT)) {
+    const full = resolveStaticPath(ROOT, file);
+    if (!full) {
       res.writeHead(403).end("forbidden");
       return;
     }

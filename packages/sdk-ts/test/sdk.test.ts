@@ -125,7 +125,7 @@ describe("节点顺序", () => {
     const doc = sdk.document(sdk.app({ layout: [list] }));
     const node = doc.root.layout?.[0];
     expect(node?.order).toBe(10);
-    expect(node?.collection?.templates.item.order).toBe(40);
+    expect(node?.collection?.templates["item"]?.order).toBe(40);
   });
 });
 

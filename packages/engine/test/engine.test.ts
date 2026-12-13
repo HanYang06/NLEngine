@@ -71,7 +71,7 @@ function setup(d: TreeDocument = doc(), kinds?: Record<string, Kind>) {
   const engine = new Engine({
     host,
     container,
-    kinds,
+    ...(kinds ? { kinds } : {}),
     newId: () => (n++).toString(16).padStart(16, "0"),
   });
   engine.install(d);
@@ -1431,7 +1431,12 @@ describe("事件扩展", () => {
     const { engine } = setup(richDoc());
     const events: Array<{ type: string; action: string; prevent?: boolean }> = [];
     engine.onOutbound((m) => {
-      if (m.t === "event") events.push({ type: m.type, action: m.action, prevent: m.prevent });
+      if (m.t === "event")
+        events.push({
+          type: m.type,
+          action: m.action,
+          ...(m.prevent !== undefined ? { prevent: m.prevent } : {}),
+        });
     });
     expect(engine.dispatch(id(2), "click", "x")).toBe(true);
     expect(events).toEqual([{ type: "click", action: "action.block", prevent: true }]);

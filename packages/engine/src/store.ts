@@ -77,25 +77,6 @@ export class Store {
     });
   }
 
-  /** 批量删除：一次过，避免每删一个都扫一遍列表 */
-  removeMany(ids: Id[]): Id[] {
-    const out: Id[] = [];
-    for (const id of ids) {
-      const rec = this.nodes.get(id);
-      if (!rec) continue;
-      const stack: Id[] = [id];
-      while (stack.length > 0) {
-        const cur = stack.pop()!;
-        const r = this.nodes.get(cur);
-        if (!r) continue;
-        stack.push(...r.children);
-        this.nodes.delete(cur);
-        out.push(cur);
-      }
-    }
-    return out;
-  }
-
   /** 连根拔掉，返回删掉的所有 id */
   removeSubtree(id: Id): Id[] {
     const rec = this.nodes.get(id);
@@ -178,21 +159,6 @@ export function setPath(obj: Record<string, unknown>, path: string, value: unkno
     cur = cur[k] as Record<string, unknown>;
   }
   cur[segs[segs.length - 1]!] = value;
-}
-
-/** RFC 7386 merge patch：null 表示删除 */
-export function mergePatch(target: unknown, patch: unknown): unknown {
-  if (patch === null || patch === undefined) return patch;
-  if (typeof patch !== "object" || Array.isArray(patch)) return patch;
-  const out: Record<string, unknown> =
-    target && typeof target === "object" && !Array.isArray(target)
-      ? { ...(target as Record<string, unknown>) }
-      : {};
-  for (const [k, v] of Object.entries(patch as Record<string, unknown>)) {
-    if (v === null) delete out[k];
-    else out[k] = mergePatch(out[k], v);
-  }
-  return out;
 }
 
 /**

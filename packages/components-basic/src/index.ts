@@ -10,7 +10,7 @@ const card = defineKind({
   name: "card",
   tag: "article",
   baseClass: "nl-card",
-  fields: BASIC_KIND_FIELDS.card,
+  fields: BASIC_KIND_FIELDS["card"]!,
   create({ host }) {
     const el = host.create("article");
     const head = host.create("header");
@@ -38,7 +38,7 @@ const item = defineKind({
   name: "item",
   tag: "div",
   baseClass: "nl-item",
-  fields: BASIC_KIND_FIELDS.item,
+  fields: BASIC_KIND_FIELDS["item"]!,
   create({ host }) {
     const el = host.create("div");
     const title = host.create("div");
@@ -59,13 +59,13 @@ const panel = defineKind({
   name: "panel",
   tag: "section",
   baseClass: "nl-panel",
-  fields: BASIC_KIND_FIELDS.panel,
+  fields: BASIC_KIND_FIELDS["panel"]!,
 });
 const split = defineKind({
   name: "split",
   tag: "div",
   baseClass: "nl-split",
-  fields: BASIC_KIND_FIELDS.split,
+  fields: BASIC_KIND_FIELDS["split"]!,
 });
 
 export const basicKinds: Record<string, Kind> = { card, item, panel, split };

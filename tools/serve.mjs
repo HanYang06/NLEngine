@@ -1,6 +1,7 @@
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
-import { extname, join, normalize } from "node:path";
+import { extname } from "node:path";
+import { resolveStaticPath } from "./safe-path.mjs";
 
 const ROOT = process.cwd();
 const PORT = Number(process.env.PORT ?? 5180);
@@ -23,8 +24,8 @@ createServer(async (req, res) => {
     }
     let file = decodeURIComponent(url.pathname);
     if (file.endsWith("/")) file += "index.html";
-    const full = normalize(join(ROOT, file));
-    if (!full.startsWith(ROOT)) {
+    const full = resolveStaticPath(ROOT, file);
+    if (!full) {
       res.writeHead(403).end("forbidden");
       return;
     }

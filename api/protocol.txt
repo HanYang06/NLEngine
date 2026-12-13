@@ -1,0 +1,12 @@
+# @nl/protocol 的公共导出（tools/check-api.mjs 生成，不要手改）
+type A11y
+type Collection
+type EventMessage
+type Id
+type InboundMessage
+type Node
+type NodeAction
+type OutboundMessage
+type Page
+type Slot
+type TreeDocument

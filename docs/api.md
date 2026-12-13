@@ -128,6 +128,9 @@ interface Kind {
 - 想省掉样板代码用 `defineKind({ name, tag?, baseClass?, fields?, create?, update?, destroy? })`：
   自动补公共属性、settings 校验表、boolean 的 `data-*`，并提供默认的 `create`
 - 字段契约在 `schema/tree/kinds.json`（核心）或 `defineKind.fields`（业务），跑 `npm run gen` 生成类型和校验表
+- `defaultKinds` 是 13 个核心 kind 的注册表；`KIND_NAMES` / `KIND_FIELDS` 是生成契约（名称表与字段表）
+- `applyCommon(ctx, h, baseClass)` 负责通用属性、class 与 a11y；`fallbackKind` 是未知 kind 的兜底渲染
+- 基础组件包 `@nl/components-basic` 导出 `basicKinds`（card / item / panel / split），和 `defaultKinds` 合并后传给 Engine
 
 ## Sdk（TypeScript，低层）
 
@@ -151,7 +154,7 @@ const sdk = new Sdk({ newId? });
 
 ## 高层应用层（实验）
 
-从 `@nl/sdk` 一并导出，但**没有文档承诺、没有 app 使用、已知缺陷未修**——只在了解 [status.md](status.md) 里标 ⚠️ 的条目后再用。
+从 `@nl/sdk` 一并导出，但**没有稳定承诺**；`apps/notes` 是 dogfood 示例，仍按实验层使用，先看 [status.md](status.md) 里标 ⚠️ 的条目。
 
 | 导出                                                                                                              | 作用                                                                                                         | 已知问题                                                        |
 | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------- |
@@ -162,6 +165,8 @@ const sdk = new Sdk({ newId? });
 | `layoutComponents` / `layoutPackage`（`PageDef` / `SectionDef` / `CardDef` / `StackDef` / `GridDef` / `FormDef`） | 预置布局组件；样式在 `@nl/sdk/styles.css`（layout.css），类名统一 `nl-layout-*` / `nl-page*` / `nl-section*` | —                                                               |
 
 ## 主题（`@nl/theme`）
+
+`ThemeController` 是 `createThemeController` 返回的类；一般直接用工厂 + `defineTheme`。
 
 ```ts
 const theme = createThemeController({

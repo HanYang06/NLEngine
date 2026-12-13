@@ -16,6 +16,8 @@
     "typecheck:tests": "tsc -p packages/engine/tsconfig.test.json && tsc -p packages/components-basic/tsconfig.test.json && tsc -p packages/theme/tsconfig.test.json && tsc -p packages/sdk-ts/tsconfig.test.json",
     "check:themes": "node tools/check-themes.mjs",
     "check:docs": "node tools/check-docs.mjs",
+    "check:api": "node tools/check-api.mjs",
+    "check:packages": "node tools/check-packages.mjs",
     "test": "vitest run",
     "test:unit": "vitest run",
     "test:watch": "vitest",
@@ -35,7 +37,7 @@
     "verify:notes": "node tools/verify-notes.mjs",
     "verify:gallery": "node tools/verify-gallery.mjs",
     "check:generated": "node tools/check-generated.mjs",
-    "check": "npm run build && npm run typecheck && npm run lint && npm run format:check && npm run check:themes && npm run check:docs && npm test",
+    "check": "npm run build && npm run typecheck && npm run lint && npm run format:check && npm run check:themes && npm run check:docs && npm run check:api && npm run check:packages && npm test",
     "check:ci": "npm run clean && npm run gen && npm run check:generated && npm run check"
   },
   "devDependencies": {
