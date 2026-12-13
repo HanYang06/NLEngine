@@ -56,7 +56,7 @@ jobs:
       - run: npm run check:ci
       - run: npm run test:py
       - run: npm audit --audit-level=critical
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: coverage
@@ -91,7 +91,7 @@ jobs:
       - run: npm run check:generated
       - run: npm run build
       - run: npm run verify:all
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: e2e-artifacts-${{ matrix.os }}
