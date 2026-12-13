@@ -66,6 +66,12 @@ wss.on("connection", (ws) => {
               text: "浏览器只负责把 JSON 变成 DOM，一条消息都不用自己造。",
               kind: "muted",
             }),
+            sdk.node("text", {
+              order: 25,
+              text: "",
+              kind: "muted",
+              bind: { text: "vp.label" },
+            }),
             sdk.node("input", { order: 30, placeholder: "过滤…", value: "", on: { input: "action.filter" } }),
             sdk.node("list", {
               order: 40,
@@ -96,7 +102,7 @@ wss.on("connection", (ws) => {
     }),
     pages: [],
     active: "",
-    data: { ideas: { feed: items } },
+    data: { ideas: { feed: items }, vp: { label: "等待浏览器视口…" } },
   });
 
   const send = (m) => {
@@ -137,6 +143,11 @@ wss.on("connection", (ws) => {
       action: "log.geometry",
       value: Math.round(g.y) + "@" + Math.round(g.height),
     });
+  });
+
+  sdk.onViewport((v) => {
+    // 服务端看不到 window：视口是引擎回传的。真实应用通常在这里按宽度换树。
+    sdk.data({ vp: { label: "服务端收到视口 " + v.width + "×" + v.height } });
   });
 
   sdk.install(doc());

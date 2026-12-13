@@ -1,4 +1,10 @@
-import { Engine, DomHost, bindEvents, observeResize } from "../../packages/engine/dist/index.js";
+import {
+  Engine,
+  DomHost,
+  bindEvents,
+  observeResize,
+  observeViewport,
+} from "../../packages/engine/dist/index.js";
 import { basicKinds } from "../../packages/components-basic/dist/index.js";
 import { Sdk, createApp, defineComponent, definePage } from "../../packages/sdk-ts/dist/index.js";
 import { createThemeController, defineTheme } from "../../packages/theme/dist/index.js";
@@ -128,6 +134,7 @@ sdk.onFault((code, message) => {
 sdk.data({ notes: { items, name: "还没起名字" } });
 bindEvents(container, engine, host);
 observeResize(container, engine);
+observeViewport(engine);
 void app.go("notes/inbox");
 void theme.start();
 render();

@@ -98,6 +98,14 @@ export interface EventMessage {
   payload?: unknown;
 }
 
+/** 浏览器视口。SDK 可能跑在 Node 里，服务端只能靠引擎回传这一段。 */
+export interface ViewportInfo {
+  width: number;
+  height: number;
+  dpr: number;
+  orientation: "portrait" | "landscape";
+}
+
 export type InboundMessage =
   | { t: "install"; doc: TreeDocument; base?: number }
   | { t: "replace"; at: Id; node: Node; base?: number }
@@ -110,6 +118,7 @@ export type InboundMessage =
 
 export type OutboundMessage =
   | { t: "version"; v: number }
+  | ({ t: "viewport" } & ViewportInfo)
   | {
       t: "event";
       nodeId: Id;

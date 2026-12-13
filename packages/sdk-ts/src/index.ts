@@ -5,6 +5,7 @@ import type {
   NodeAction,
   OutboundMessage,
   TreeDocument,
+  ViewportInfo,
 } from "@nl/protocol";
 import { BUILDER_NAMES, installBuilders, type SdkBuilders } from "./generated/builders.js";
 import { KIND_FIELDS } from "./generated/kinds.js";
@@ -101,6 +102,7 @@ export class Sdk {
   private geometryHandlers: Array<
     (g: { nodeId: string; x: number; y: number; width: number; height: number }) => void
   > = [];
+  private viewportHandlers: Array<(v: ViewportInfo) => void> = [];
 
   /** 引擎现在的版本号（由引擎推回来） */
   version = 0;
@@ -297,6 +299,10 @@ export class Sdk {
         for (const h of this.geometryHandlers)
           h({ nodeId: m.nodeId, x: m.x, y: m.y, width: m.width, height: m.height });
         break;
+      case "viewport":
+        for (const h of this.viewportHandlers)
+          h({ width: m.width, height: m.height, dpr: m.dpr, orientation: m.orientation });
+        break;
     }
   }
 
@@ -341,6 +347,16 @@ export class Sdk {
   ): void {
     this.geometryHandlers = this.geometryHandlers.filter((h) => h !== cb);
   }
+
+  /** 浏览器视口变化（宽度、高度、dpr、朝向）；服务端用它决定发哪棵树。 */
+  onViewport(cb: (v: ViewportInfo) => void): () => void {
+    this.viewportHandlers.push(cb);
+    return () => this.offViewport(cb);
+  }
+
+  offViewport(cb: (v: ViewportInfo) => void): void {
+    this.viewportHandlers = this.viewportHandlers.filter((h) => h !== cb);
+  }
 }
 
 // 把 per-kind 方法挂上去（生成的接口负责类型）
@@ -348,6 +364,7 @@ installBuilders(Sdk.prototype as unknown as Record<string, unknown>, BUILDER_NAM
 
 export { Handle, type HandleHost, type ComponentIdentity } from "./handle.js";
 export { attachSdk, type SdkSocket, type AttachSdkOptions } from "./transport.js";
+export { BREAKPOINTS, breakpointOf, type Breakpoint } from "./breakpoints.js";
 export { Ui, createUi, type UiOptions, type MountOptions, type PageEntry } from "./ui.js";
 export { defineComponent, type ComponentDefinition, type ComponentFactory } from "./component.js";
 export { ComponentRegistry, type ComponentRegistryEntry } from "./registry.js";

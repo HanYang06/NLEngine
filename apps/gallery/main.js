@@ -4,6 +4,7 @@ import {
   bindEvents,
   defaultKinds,
   observeResize,
+  observeViewport,
 } from "../../packages/engine/dist/index.js";
 import { basicKinds } from "../../packages/components-basic/dist/index.js";
 import { Sdk } from "../../packages/sdk-ts/dist/index.js";
@@ -90,6 +91,7 @@ const engine = new Engine({ host, container, kinds: basicKinds });
 engine.install(doc);
 bindEvents(container, engine, host);
 observeResize(container, engine);
+observeViewport(engine);
 
 const theme = createThemeController({
   themes: [

@@ -1550,3 +1550,39 @@ describe("slot 盒模型", () => {
     expect(el.vars.has("--nl-pad")).toBe(false);
   });
 });
+describe("视口回流", () => {
+  it("reportViewport 发消息、算朝向、不推进版本", () => {
+    const { engine } = setup();
+    const seen: unknown[] = [];
+    engine.onOutbound((m) => {
+      if (m.t === "viewport") seen.push(m);
+    });
+    const version = engine.version;
+    const messages = engine.counters.messages;
+    engine.reportViewport({ width: 1024, height: 768, dpr: 2 });
+    expect(seen).toHaveLength(1);
+    expect(seen[0]).toMatchObject({
+      t: "viewport",
+      width: 1024,
+      height: 768,
+      dpr: 2,
+      orientation: "landscape",
+    });
+    expect(engine.version).toBe(version);
+    expect(engine.counters.messages).toBe(messages);
+  });
+
+  it("非法宽高忽略；dpr 缺失按 1；方形归竖屏", () => {
+    const { engine } = setup();
+    const seen: unknown[] = [];
+    engine.onOutbound((m) => {
+      if (m.t === "viewport") seen.push(m);
+    });
+    engine.reportViewport({ width: 0, height: 800 });
+    engine.reportViewport({ width: Number.NaN, height: 800 });
+    expect(seen).toHaveLength(0);
+    engine.reportViewport({ width: 600, height: 600 });
+    expect(seen).toHaveLength(1);
+    expect(seen[0]).toMatchObject({ dpr: 1, orientation: "portrait" });
+  });
+});
