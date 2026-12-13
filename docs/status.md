@@ -1,0 +1,121 @@
+# 现状：能力、证据与缺口
+
+**最后核对**：2026-12-13，基线 `686f695` + 在途工作区（重构未提交，见 [P3-01](backlog.md)）。
+
+这份表是**唯一的状态来源**：怎么用看 [README](../README.md)，接下来做什么看 [backlog.md](backlog.md)，文档目录见 [docs 索引](README.md)。
+
+## 状态记号
+
+| 记号 | 含义                               | 要求                             |
+| ---- | ---------------------------------- | -------------------------------- |
+| ✅   | 已实现，且有自动化验证             | 证据必须给出测试文件或端到端脚本 |
+| 🟡   | 已实现，但无自动化验证，或验证不足 | 说明缺哪一块                     |
+| ⬜   | 未实现                             | 指向 backlog 条目                |
+| 📐   | 设计稿，未落地                     | 指向设计文档                     |
+| ⚠️   | 已知缺陷：能用，但会以错误方式工作 | 必须带 backlog 编号              |
+
+证据写法：能自动验证的写测试文件或脚本路径；只有设计意图的写设计文档；没有的写 `—`。
+
+## 引擎（`packages/engine`）
+
+| 能力                                                   | 状态 | 证据                                                                          | 缺口                                                        |
+| ------------------------------------------------------ | ---- | ----------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| 整树装载 `install`                                     | ✅   | `packages/engine/test/engine.test.ts`（装载）                                 | —                                                           |
+| 分块装载 `installChunked`                              | ✅   | `packages/engine/test/engine.test.ts`（分块装载）                             | 端到端未覆盖（P3-06）                                       |
+| 单节点 `patch`                                         | ✅   | `packages/engine/test/engine.test.ts`（单节点更新）                           | —                                                           |
+| 局部树 `replace`                                       | ✅   | `packages/engine/test/engine.test.ts`（局部树更新）                           | —                                                           |
+| 数据更新 `applyData`（数组 / map / select / 嵌套集合） | ✅   | `packages/engine/test/engine.test.ts`（数据更新、map 形态、select、嵌套集合） | —                                                           |
+| 换页 `activate`（收起来、上限、焦点、滚动）            | ✅   | `packages/engine/test/engine.test.ts`（路由、换页保住状态）                   | —                                                           |
+| 重排只搬该搬的（LIS）                                  | ✅   | `packages/engine/test/engine.test.ts`（重排只搬该搬的）                       | —                                                           |
+| 事件委托与冒泡                                         | ✅   | `packages/engine/test/protocol.test.ts`（事件冒泡）                           | 事件种类只有 7 个（P2-04）                                  |
+| 静态 `bind`                                            | ✅   | `packages/engine/test/engine.test.ts`（静态 bind）                            | —                                                           |
+| 窗口化 `collection.window`                             | ✅   | `packages/engine/test/engine.test.ts`（窗口化）、`tools/verify.mjs`           | map 形态 + 窗口化不支持（P2-07）                            |
+| 几何回流（滚动）                                       | ✅   | `packages/engine/test/engine.test.ts`（几何回流）、`tools/verify.mjs`         | —                                                           |
+| 几何回流（尺寸变化）                                   | 🟡   | `packages/engine/src/host-dom.ts`（`observeResize`）                          | 无单测，三个 app 都没接（P3-08）                            |
+| 输入法合成期间不写 value                               | 🟡   | `packages/engine/test/engine.test.ts`（输入法）                               | 三个 app 调 `bindEvents` 未传 host，真实页面不生效（P3-08） |
+| 深树上限（默认 1000）                                  | ✅   | `packages/engine/test/engine.test.ts`（深树）                                 | 仍是递归挂载（P2-09）                                       |
+| settings 契约校验                                      | ✅   | `packages/engine/test/engine.test.ts`（组件契约、patch 也要守契约）           | —                                                           |
+| 运行时异常隔离                                         | ⬜   | `—`                                                                           | 业务 kind 抛错会冲出 `receive`（P1-02）                     |
+| 卸载钩子 `destroy`                                     | ⬜   | `—`                                                                           | `install` 清空时不调用（P1-03）                             |
+| 子节点顺序语义                                         | ⚠️   | `packages/engine/test/engine.test.ts`（按 order 排序）                        | 缺省 `order` 时 `replace` 后按 id 重排（P1-01）             |
+| 保留字段 `emit` / `source`                             | ⬜   | `—`                                                                           | 有类型、无行为（P1-09）                                     |
+
+## 组件契约
+
+| 能力                                                               | 状态 | 证据                                                                                         | 缺口                                          |
+| ------------------------------------------------------------------ | ---- | -------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| 7 个核心 kind（app / column / row / list / text / button / input） | ✅   | `tools/gen-kinds.mjs`、`packages/engine/test/engine.test.ts`（注册表与 kinds.json 一一对应） | —                                             |
+| 4 个基础 kind（card / item / panel / split）                       | 🟡   | `packages/components-basic/src/index.ts`                                                     | 字段手写、无单测（P1-04）                     |
+| 业务 kind 在 SDK 侧可达                                            | ⬜   | `—`                                                                                          | `sdk.node("card", …)` 抛错或静默错位（P1-04） |
+| 契约只有一个来源                                                   | ⚠️   | `schema/tree/kinds.json`                                                                     | 基础组件包是第二声明点（P1-04）               |
+
+## 协议与版本
+
+| 能力                                                                                 | 状态 | 证据                                                            | 缺口                                                          |
+| ------------------------------------------------------------------------------------ | ---- | --------------------------------------------------------------- | ------------------------------------------------------------- |
+| 8 条上行消息（install / insert / replace / move / patch / remove / data / activate） | ✅   | `packages/engine/test/protocol.test.ts`                         | —                                                             |
+| 5 条下行消息（version / event / fault / resync / geometry）                          | ✅   | `packages/engine/test/engine.test.ts`（事件从引擎推回去、版本） | —                                                             |
+| `base` 版本校验与 resync                                                             | ✅   | `packages/engine/test/engine.test.ts`（版本对不上就要求重发）   | —                                                             |
+| 客户端基版本推进                                                                     | ⬜   | `—`                                                             | 只在收到引擎 version 后 +1，异步通道连发两条必 stale（P1-05） |
+| 回退可观测性（日志 / 计数 / 告警）                                                   | ⬜   | `docs/update-and-fallback.md`（设计）                           | 未实现（P2-08）                                               |
+
+## SDK 低层（`packages/sdk-ts`）
+
+| 能力                                    | 状态 | 证据                                                                      | 缺口                         |
+| --------------------------------------- | ---- | ------------------------------------------------------------------------- | ---------------------------- |
+| 造节点 / 契约字段平铺 / 越界报错        | ✅   | `packages/sdk-ts/test/sdk.test.ts`                                        | 同名冲突不报错（P1-04）      |
+| `document` / `windowSlice`              | ✅   | `packages/sdk-ts/test/sdk.test.ts`                                        | 缺省 order 需手工补（P1-01） |
+| 8 条消息发送（带 base、move 带 before） | ✅   | `packages/sdk-ts/test/sdk.test.ts`                                        | —                            |
+| 收 event / fault / resync / geometry    | ✅   | `packages/sdk-ts/test/sdk.test.ts`、`packages/sdk-ts/test/handle.test.ts` | —                            |
+| 独立传输通道                            | ⬜   | `—`                                                                       | 同进程直连（P2-10）          |
+
+## 高层应用层（实验，`packages/sdk-ts` 的 `handle/ui/app/layout`）
+
+| 能力                                                                       | 状态 | 证据                                  | 缺口                                                   |
+| -------------------------------------------------------------------------- | ---- | ------------------------------------- | ------------------------------------------------------ |
+| Handle 结构操作（add / insertBefore / remove / moveTo / clone / set / on） | ✅   | `packages/sdk-ts/test/handle.test.ts` | —                                                      |
+| 挂载后结构变化实时同步到引擎                                               | ✅   | `packages/sdk-ts/test/handle.test.ts` | —                                                      |
+| Ui 挂载与 resync 自动重装                                                  | ✅   | `packages/sdk-ts/test/handle.test.ts` | 无 dispose、无注销（P1-08）                            |
+| 组件工厂 / registry / installPackage                                       | ✅   | `packages/sdk-ts/test/layout.test.ts` | registry 的 path/preview 未使用（P1-08）               |
+| App / Router 路由                                                          | ⚠️   | `packages/sdk-ts/test/app.test.ts`    | 共享组件二次导航崩、不走引擎分页（P1-07）              |
+| `Handle.set` 语义                                                          | ⚠️   | `packages/sdk-ts/test/handle.test.ts` | 本地合并、引擎整值替换，且绕过契约（P1-06）            |
+| 生命周期                                                                   | ⬜   | `—`                                   | 无 off / dispose（P1-08）                              |
+| 布局组件的 CSS 契约                                                        | 🟡   | `packages/sdk-ts/styles/layout.css`   | `nl-card` 与基础包撞名、`--nl-gap` 不可主题化（P2-06） |
+| 被真实 app 使用                                                            | ⬜   | `—`                                   | 三个 app 都只用裸 `Sdk`（P1-07 之后补 dogfood）        |
+
+## 样式与主题
+
+| 能力                                | 状态 | 证据                                                  | 缺口                                     |
+| ----------------------------------- | ---- | ----------------------------------------------------- | ---------------------------------------- |
+| 核心 kind 的基础样式                | ✅   | `packages/engine/styles/base.css`、`tools/verify.mjs` | —                                        |
+| 基础组件样式                        | 🟡   | `packages/components-basic/styles/basic.css`          | 无视觉断言（P3-05）                      |
+| 主题切换（link 交换、持久化、防抖） | ✅   | `tools/verify-theme.mjs`                              | 单测只覆盖无 DOM 分支（P3-12）           |
+| 主题 token 一致性                   | ✅   | `tools/check-themes.mjs`                              | 只校验 token 文件，不校验使用侧（P2-06） |
+
+## 跨语言
+
+| 能力                      | 状态 | 证据                        | 缺口                                    |
+| ------------------------- | ---- | --------------------------- | --------------------------------------- |
+| Python 造树 → JS 引擎渲染 | ✅   | `tools/verify-py.mjs`       | —                                       |
+| 两边窗口切片规则一致      | ✅   | `tools/verify-py.mjs`       | —                                       |
+| Python 方法覆盖           | 🟡   | `packages/sdk-py/nl_sdk.py` | 无 `stack`、无 per-kind 构建器（P3-03） |
+
+## 应用与验收
+
+| 能力                                 | 状态 | 证据                      | 缺口                                      |
+| ------------------------------------ | ---- | ------------------------- | ----------------------------------------- |
+| demo（四种更新、换页、数据、窗口化） | ✅   | `tools/verify.mjs`        | 未演示 replace / remove / move（P3-05）   |
+| 远程驱动（Node SDK ↔ 浏览器引擎）    | ✅   | `tools/verify-remote.mjs` | 服务端未处理 resync（P2-10）              |
+| 组件展台 gallery                     | 🟡   | `apps/gallery/main.js`    | 无自动化断言、文档缺 `active`（P3-05）    |
+| 性能基准                             | 🟡   | `tools/bench.mjs`         | 单次冷测、patch 列打的是非法字段（P3-09） |
+
+## 工具链与工程
+
+| 能力                                 | 状态 | 证据                                                  | 缺口                                         |
+| ------------------------------------ | ---- | ----------------------------------------------------- | -------------------------------------------- |
+| 构建 / 类型检查 / 单测 / lint / 格式 | ✅   | `package.json`、`packages/engine/test/engine.test.ts` | —                                            |
+| 契约生成                             | ✅   | `tools/gen-kinds.mjs`                                 | 生成物未做同步检查（P3-04）                  |
+| CI：check（Linux）                   | 🟡   | `.github/workflows/ci.yml`                            | 不跑 build、无 gen diff（P3-04）             |
+| CI：e2e（Windows）                   | 🟡   | `.github/workflows/ci.yml`                            | 依赖 runner 的 Edge，Python 未 pin（P3-03）  |
+| 工作区卫生                           | ⚠️   | `git status`                                          | 35 个文件未提交、`.pyc` 入库（P3-01、P3-02） |
+| 跨平台运行端到端                     | 🟡   | `tools/verify.mjs`                                    | 浏览器路径硬编码 Windows（P3-10）            |

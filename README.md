@@ -2,19 +2,6 @@
 
 一棵树 + 四种更新方式。输入是可序列化的树，输出是 DOM。
 
-## 快速开始
-
-```bash
-npm install
-npm run build      # 生成组件契约 + 编译引擎和 SDK
-npm test           # 引擎单测（假宿主，不需要浏览器）
-npm run demo       # http://127.0.0.1:5180/apps/demo/ 和 /apps/gallery/
-npm run verify     # 用本机 Edge 跑一遍端到端
-npm run remote     # 远程驱动样例（SDK 在 Node，引擎在浏览器）
-npm run verify:remote
-npm run verify:py       # Python 造树 → JS 引擎渲染
-```
-
 ## 现在有什么
 
 **引擎**（`packages/engine`，运行时零依赖）
@@ -22,48 +9,79 @@ npm run verify:py       # Python 造树 → JS 引擎渲染
 - 装一棵树：id 镜像到 `data-nl-id`，元素和节点一一对得上
 - 四种更新：整棵树 / 局部树 / 单节点 / 数据
 - 换页不重建：切走是摘下来收着，切回来是同一批元素
-- 列表由数据展开：数据加一条只建一张卡
+- 列表由数据展开：数组、以 id 为键的 map、窗口化、按字段选模板、嵌套集合
+- 事件委托、几何回流、输入法合成保护、深树上限、`installChunked` 分块装载
 - 输出端口抽象：核心不碰 DOM，单测用假宿主，浏览器适配器是唯一碰 DOM 的文件
 
 **组件契约**（`schema/tree/kinds.json` → 生成）
 
-- 11 个核心组件，引擎和 SDK 共用同一份名单与字段类型；业务组件由应用自己提供
-- settings 里出现契约外字段，引擎当场报错
-- 组件库自带基础样式 `packages/engine/styles/base.css`
+- 引擎带 7 个核心组件：`app` `column` `row` `list` `text` `button` `input`
+- `@nl/components-basic` 带 4 个基础组件：`card` `item` `panel` `split`
+- 引擎和 SDK 共用同一份字段类型；settings 里出现契约外字段，引擎当场报错
+- 业务组件由应用通过 `EngineOptions.kinds` 提供，样式自己带
 
 **SDK**（`packages/sdk-ts`）
 
 - 造节点（id 出生时发）、排 order、组装文档；settings 字段平铺，不用套一层
-- 每种 kind 一个带类型的方法（`sdk.button({ text })`），从 `kinds.json` 生成
-- 消息协议：install / replace / patch / remove / data / activate，每条可带 base 版本
-- 收引擎推回来的 event / fault / resync
+- 每种核心 kind 一个带类型的方法（`sdk.button({ text })`），从 `kinds.json` 生成
+- 消息协议：install / insert / replace / move / patch / remove / data / activate，每条可带 base 版本
+- 收引擎推回来的 event / fault / resync / geometry
 - 不求值：数据怎么变成节点，是引擎的事
+- 另有高层层（`Handle` / `Ui` / `App` / `Router` / 布局组件）：**实验状态**，见 [docs/status.md](docs/status.md)
 
 **远程驱动**
 
 - SDK 在 Node 里，引擎在浏览器里，只交换 JSON：`npm run remote` → http://127.0.0.1:5182/
-- `npm run verify:remote` 用真浏览器验一遍"服务端发树 → 点击回服务端 → 数据回来"
+- `npm run verify:remote` 用真浏览器验一遍「服务端发树 → 点击回服务端 → 数据回来」
 - `packages/sdk-py` 是 Python 版 SDK，`npm run verify:py` 验跨语言
 - 见 [docs/remote.md](docs/remote.md)
 
 **验收**
 
-- 64 个单测：树格式 / 装载 / 排序 / 单节点 / 替换子树 / 数据展开 / 换页 / 事件 / 组件契约
-- 9 项端到端：真浏览器里验「换页不新建元素」「换回来是同一元素」「数据加一条只建 5 个元素」
+- 单测跑在假宿主上，不需要浏览器：`npm test`（具体条数以输出为准）
+- 四个端到端脚本跑真浏览器：`verify`、`verify:remote`、`verify:theme`、`verify:py`
+- 每项能力的实现状态、验证证据与缺口见 [docs/status.md](docs/status.md)
 
-## 前人踩过的坑
+## 快速开始
 
-每一条都是从别的框架身上抄来的教训，逐条对照过：见 [docs/pitfalls.md](docs/pitfalls.md)。
+```bash
+npm install
+npm run build      # 生成组件契约 + 编译 5 个包（必须先跑：apps 直接 import dist）
+npm test           # 单测（假宿主，不需要浏览器）
+npm run demo       # http://127.0.0.1:5180/apps/demo/ 和 /apps/gallery/
+npm run verify     # 真浏览器端到端（需要本机 Edge / Chrome，或用 NL_BROWSER 指定）
+npm run remote     # 远程驱动样例（SDK 在 Node，引擎在浏览器）→ http://127.0.0.1:5182/
+npm run verify:remote
+npm run verify:theme
+npm run verify:py  # Python 造树 → JS 引擎渲染，需要 Python ≥ 3.10
+```
 
-## API
+`verify` 系列依赖 `npm run build` 的产物；找不到浏览器时会以退出码 2 提示设置 `NL_BROWSER`。
 
-引擎、Host、Kind、SDK、协议、错误码都在 [docs/api.md](docs/api.md)。
+## 脚本
+
+| 脚本                                                                   | 做什么                                                           |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `npm run gen`                                                          | 从 `schema/tree/kinds.json` 生成引擎与 SDK 的契约代码            |
+| `npm run build`                                                        | gen + 编译 protocol / engine / components-basic / theme / sdk-ts |
+| `npm run typecheck`                                                    | gen + 全部包（含测试）类型检查                                   |
+| `npm test`                                                             | 单测；`pretest` 会自动 gen 与检查主题                            |
+| `npm run lint` / `npm run format`                                      | ESLint / Prettier                                                |
+| `npm run demo`                                                         | 静态 demo 服务器（demo 与 gallery）                              |
+| `npm run verify`                                                       | 真浏览器端到端（demo 的功能与窗口化）                            |
+| `npm run verify:remote` / `npm run verify:theme` / `npm run verify:py` | 远程驱动 / 主题切换 / 跨语言                                     |
+| `npm run shot`                                                         | 给 gallery 截一张图                                              |
+| `npm run bench`                                                        | 性能基准（装载、更新、窗口化、map）                              |
+| `npm run nl`                                                           | 列组件目录：list / find / tree 三个子命令                        |
+| `npm run check:themes`                                                 | 主题 CSS 与 tokens 一致性                                        |
+| `npm run check:docs`                                                   | 文档防腐：禁用计数、死链、状态表编号                             |
 
 ## 目录
 
 ```
 schema/tree/            树格式：JSON Schema、kinds、合法/非法样本
-packages/engine/        引擎
+packages/protocol/      树格式与消息协议的唯一定义（引擎和 SDK 都从这里取类型）
+packages/engine/        引擎（运行时零依赖）
   src/host.ts           输出端口
   src/kinds.ts          核心组件的 DOM 结构与更新
   src/generated/        从 kinds.json 生成（不要手改）
@@ -71,37 +89,41 @@ packages/engine/        引擎
   src/render.ts         树 → DOM 的唯一一条路
   src/engine.ts         四种更新 + 换页
   src/host-dom.ts       浏览器适配器
-  styles/base.css       组件库基础样式
+  styles/base.css       核心组件的基础样式
   test/                 单测
-packages/sdk-ts/        SDK 骨架（契约类型同样来自 kinds.json）
+packages/components-basic/  4 个基础组件与样式
+packages/theme/         主题控制器、dark/light 与 tokens
+packages/sdk-ts/        SDK（造树 + 8 条消息 + 实验中的高层层）
+packages/sdk-py/        Python 版 SDK
 apps/demo/              功能 demo
 apps/gallery/           组件展台
-docs/                   设计与决策记录
-tools/                  gen-kinds / serve / verify / shot
-.github/workflows/      CI：gen → typecheck → lint → format:check → test
+apps/remote/            远程驱动样例（Node + WebSocket）
+docs/                   状态表、待办账、设计与决策记录
+tools/                  gen-kinds / serve / verify* / shot / bench / nl / check-*
+.github/workflows/      CI：check（Linux）+ e2e（Windows）
 ```
 
-## 还没做
+## 设计要点
 
-**引擎**
+- **一个表示**：只有树和 DOM，不编 HTML、不引 vdom（[docs/one-representation.md](docs/one-representation.md)）
+- **四种更新**：数据最省、单节点、局部树、根树最稳；失败就跳级回退（[docs/update-and-fallback.md](docs/update-and-fallback.md)）
+- **换页是一棵骨架树上换几个位置**，换下来的收着不销毁（[docs/engine-core.md](docs/engine-core.md)）
+- **不引入状态管理**：状态在数据里，引入就是两套真相（[docs/tech-stack.md](docs/tech-stack.md)）
 
-- 窗口化：`collection.window = { itemHeight }`，五万条里只渲染看得见的那几十个（见 [docs/windowing.md](docs/windowing.md)）
-- 集合可以是数组，也可以是 **map 形态**（以 id 为键）：五万条里改一条 0.294ms（见 [docs/data-shape.md](docs/data-shape.md)）
-- 输入法：合成期间不写 value
-- 几何回流：滚动时把位置和尺寸报给外面；窗口尺寸变化用 `observeResize` 重新报
-- 深树有上限（默认 1000 层），超了明确报错，不会递归爆栈
-- `installChunked` 分块挂载大树，每 500 个节点让出一次主线程
-- 帧合并：一帧里来多条消息会提交多次（因为引擎不读布局，浏览器本来就会合并样式/布局，真实收益比预想的小；只浪费了重复写入）
-- `node.emit` / `node.source` 是保留字段，还没有行为
+## 接下来做什么
 
-**SDK**
+- 每项能力的实现状态、证据与缺口：[docs/status.md](docs/status.md)
+- 按 P1（地基）→ P2（功能）→ P3（工程化）排列的待办与验收标准：[docs/backlog.md](docs/backlog.md)
+- 全部文档的入口：[docs/README.md](docs/README.md)
 
-- 没有独立的传输通道实现（现在同进程直连；接 WebSocket 只要换一行）
+## 前人踩过的坑
 
-**还没接的**
+每一条都是从别的框架身上抄来的教训，另外记了我们自己踩的：见 [docs/pitfalls.md](docs/pitfalls.md)。
 
-- resize 还没回流（scroll 已经有了）
+## API
 
-**业务**
+引擎、Host、Kind、SDK、协议、错误码与实验层都在 [docs/api.md](docs/api.md)。
 
-- 业务组件还没定义：引擎只带 11 个核心，等真实界面出来再按需要加
+## 许可与定位
+
+MIT。当前是**内部包**（`private: true`），不发布 npm；版本号统一 `0.0.1`，等 API 稳定后再谈发布。

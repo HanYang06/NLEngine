@@ -49,10 +49,12 @@ PASS 服务端清空数据，浏览器跟着空     items=0
 PASS 全程无 JS 报错
 ```
 
+样例服务端**没有处理 `resync`**：版本对不上时浏览器会重装整棵树，连接期间的状态会丢。要做成可断线的实现见 P2-10。
+
 ## 换语言要改什么
 
-只改服务端那份 `sdk`：把消息按同样的 JSON 形状发出去就行。协议在
-`packages/engine/src/protocol.ts`（引擎侧）和 `packages/sdk-ts/src/index.ts`（SDK 侧）里各有一份结构定义。
+只改服务端那份 `sdk`：把消息按同样的 JSON 形状发出去就行。协议类型只有一份：
+`packages/protocol/src/index.ts`，引擎和 SDK 都从这里取；Python 版是手写镜像。
 
 Python 版最少要实现：
 
@@ -64,7 +66,7 @@ Python 版最少要实现：
 
 ## 仓库里的 Python SDK
 
-`packages/sdk-py/nl_sdk.py` 是同一套东西的 Python 版（最小可用）：
+`packages/sdk-py/nl_sdk.py` 是同一套东西的 Python 版（方法覆盖与差异见 [api.md](api.md#python)）：
 
 ```python
 from nl_sdk import Sdk

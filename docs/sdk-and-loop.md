@@ -34,7 +34,7 @@ sdk.onEvent((e) => {
 });
 ```
 
-**要写的东西只有这些。** 没有 id、没有 order、没有 chain——那些是 SDK 和引擎的事。
+**要写的东西只有这些。** 没有 id、没有 chain——那些是 SDK 的事；`order` 现在仍可能要手写（缺省行为有缺陷，见 P1-01）。
 
 ## 两种写法，一样的东西
 
@@ -71,7 +71,9 @@ sdk.node(someKind, settings);
 // 外面 → 引擎
 type Up =
   | { t: "install"; doc } // 整棵树
+  | { t: "insert"; parent; node; before? } // 在父节点下插入
   | { t: "replace"; at; node } // 局部树 / 单节点
+  | { t: "move"; at; parent; order?; before? } // 换父亲
   | { t: "patch"; at; set; unset } // 改节点自己
   | { t: "remove"; at }
   | { t: "data"; patch } // 只发数据
@@ -103,4 +105,5 @@ type Down =
 
 - SDK **不认识 DOM**
 - SDK **不碰样式**
-- SDK **不持有一份自己的树**：它是"造一次树 → 之后只发数据"
+- 低层 Sdk **不持有一份自己的树**：它是"造一次树 → 之后只发数据"
+- 高层 `Handle` / `Ui` / `App` / `Router` 会持有一棵可变树，属于**实验层**，行为与已知问题见 [api.md](api.md) 的「高层应用层（实验）」

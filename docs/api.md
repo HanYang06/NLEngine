@@ -1,6 +1,8 @@
 # API 参考
 
-按"谁在用"分：应用直接碰的是 `Engine`；要换渲染目标才碰 `Host`；要加组件才碰 `Kind`；发数据的那一半是 `Sdk`。
+按「谁在用」分：应用直接碰的是 `Engine`；要换渲染目标才碰 `Host`；要加组件才碰 `Kind`；发数据的那一半是 `Sdk`；再往上是**实验中的**高层层（`Handle` / `Ui` / `App`）。
+
+状态与缺口见 [status.md](status.md)；待办见 [backlog.md](backlog.md)。
 
 ## Engine
 
@@ -17,16 +19,18 @@ new Engine({
 });
 ```
 
-### 四种更新
+### 更新与结构
 
-| 方法                       | 语义                                                                  |
-| -------------------------- | --------------------------------------------------------------------- |
-| `install(doc)`             | 整棵树。冷启动、重连、状态未知时用                                    |
-| `replace(at, node)`        | 让 `at` 这棵子树等价于 node；**`at` 自己的元素保留**，kind 变了才重建 |
-| `patch(at, set, unset?)`   | 只改节点自己，路径写法 `"settings.text"`；值没变就什么都不做          |
-| `applyData(patch)`         | 只发数据（RFC 7386 merge patch），引擎自己找归属节点重算              |
-| `remove(at)`               | 删子树；删到当前页会把页面状态一起清掉                                |
-| `move(at, parent, order?)` | 换父亲；不能挪进自己的子树                                            |
+| 方法                                             | 语义                                                                                       |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| `install(doc)`                                   | 整棵树。冷启动、重连、状态未知时用                                                         |
+| `installChunked(doc, { chunkSize?, schedule? })` | 同上，但每 `chunkSize`（默认 500）个节点让出一次主线程；返回 `Promise<void>`               |
+| `replace(at, node)`                              | 让 `at` 这棵子树等价于 node；`at` 自己的元素保留，kind 变了才重建；`node.id` 必须等于 `at` |
+| `patch(at, set, unset?)`                         | 只改节点自己，路径写法 `"settings.text"`；值没变就什么都不做                               |
+| `applyData(patch)`                               | 只发数据（RFC 7386 merge patch），引擎自己找归属节点重算                                   |
+| `remove(at)`                                     | 删子树；删到当前页会把页面状态一起清掉                                                     |
+| `insert(parent, node, before?)`                  | 在父节点下插入一棵新子树；指定 `before` 时插在它前面并重排兄弟 `order`                     |
+| `move(at, parent, order?, before?)`              | 换父亲；不能挪进自己的子树                                                                 |
 
 ### 页面
 
@@ -35,21 +39,21 @@ new Engine({
 | `activate(pageId)` | 换页：旧的摘下来收着（不销毁），新的挂上 |
 | `currentPage`      | 当前页面 id，没有就是 `null`             |
 
-切走时会记住**焦点在哪、声明了 `slot.scroll` 的容器滚到哪**，切回来还回去。
+切走时会记住**焦点在哪、声明了 `slot.scroll` 的容器滚到哪**，切回来还回去；收起来的页面超过 `maxParked` 会真销毁。
 
 ### 其它
 
-| 成员                             | 说明                                                          |
-| -------------------------------- | ------------------------------------------------------------- |
-| `receive(msg)`                   | 收一条协议消息（见下），带 `base` 时会校验版本                |
-| `onOutbound(cb)`                 | 订阅引擎发出去的消息，返回取消订阅的函数                      |
-| `version`                        | 当前版本号，每应用一条消息 +1                                 |
-| `stats`                          | 最近一次更新实际动了几个节点：`{ created, patched, removed }` |
-| `node(id)`                       | 按 id 拿节点数据                                              |
-| `dispatch(nodeId, type, value?)` | 手动触发一个事件（宿主做事件委托时用）                        |
-| `reportGeometry(id)`             | 把某个节点的滚动位置和尺寸报出去                              |
-| `reportAllGeometry()`            | 所有滚动节点重报一遍（窗口尺寸变化时用）                      |
-| `store`                          | 平表 `id → 记录`，调试用                                      |
+| 成员                             | 说明                                                                         |
+| -------------------------------- | ---------------------------------------------------------------------------- |
+| `receive(msg)`                   | 收一条协议消息，带 `base` 时会校验版本                                       |
+| `onOutbound(cb)`                 | 订阅引擎发出去的消息，返回取消订阅的函数                                     |
+| `version`                        | 当前版本号，apply 一条消息 +1（`install` 后为 1）                            |
+| `stats`                          | 最近一次更新实际动了几个节点：`{ created, patched, removed }`                |
+| `node(id)`                       | 按 id 拿节点数据                                                             |
+| `dispatch(nodeId, type, value?)` | 手动触发一个事件（宿主做事件委托时用）；会向上找最近的、绑了该类型事件的祖先 |
+| `reportGeometry(id)`             | 把某个节点的滚动位置和尺寸报出去                                             |
+| `reportAllGeometry()`            | 所有滚动节点重报一遍（窗口尺寸变化时用）                                     |
+| `store`                          | 平表 `id → 记录`，调试用                                                     |
 
 ## Host：换一个渲染目标要实现什么
 
@@ -79,7 +83,16 @@ interface Host {
 }
 ```
 
-浏览器实现见 `packages/engine/src/host-dom.ts`，测试用的假宿主见 `packages/engine/test/fake-host.ts`。
+浏览器实现见 `packages/engine/src/host-dom.ts`，测试用的假宿主见 `packages/engine/test/fake-host.ts` 与 `tools/fake-dom.mjs`。
+
+### 浏览器侧的两个辅助函数
+
+```ts
+bindEvents(root, engine, host?);       // 事件委托；host 用于 compositionstart/end 标记
+const stop = observeResize(root, engine); // 容器尺寸变化时 reportAllGeometry；返回取消函数
+```
+
+注意：**不传 `host` 时输入法保护不会生效**。三个 app 目前都没传（P3-08）。
 
 ## Kind：加一个组件
 
@@ -87,43 +100,61 @@ interface Host {
 interface Kind {
   create(ctx: { host; node }): { el; container; parts };
   update(ctx: { host; node }, handle): void;
+  destroy?(ctx: { host; node }, handle): void; // 卸载时释放组件自己的资源
+  readonly fields?: Record<string, SettingType>;
 }
 ```
 
 - `el` 是根元素，`container` 是子节点插进来的地方（卡片这类有内部分区的不等于根）
 - `update` 每次数据变化都会被叫，要做成**幂等**的
-- 字段契约在 `schema/tree/kinds.json`，跑 `npm run gen` 生成类型和校验表
+- 想省掉样板代码用 `defineKind({ name, tag?, baseClass?, fields?, create?, update?, destroy? })`：
+  自动补公共属性、settings 校验表、boolean 的 `data-*`，并提供默认的 `create`
+- 字段契约在 `schema/tree/kinds.json`（核心）或 `defineKind.fields`（业务），跑 `npm run gen` 生成类型和校验表
 
-## Sdk（TypeScript）
+## Sdk（TypeScript，低层）
 
 ```ts
 const sdk = new Sdk({ newId? });
 ```
 
-### 造树
+| 方法                                                                | 说明                                                                                                                   |
+| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `sdk.button({ text })` 等                                           | 每种核心 kind 一个方法，参数带类型（从 kinds.json 生成）；基础 kind（card/item/panel/split）**没有**便捷方法，见 P1-04 |
+| `sdk.node(kind, init)`                                              | 泛型版；settings 字段平铺写，契约外字段当场抛错                                                                        |
+| `sdk.collection({ source, key, templates, select?, window? })`      | 数据驱动的子节点                                                                                                       |
+| `sdk.stack(children)`                                               | 顺手把 order 排成 10、20、30                                                                                           |
+| `sdk.document(root, { pages?, active?, data? })`                    | 组装成可发的文档                                                                                                       |
+| `sdk.windowSlice(all, { offset, viewport, itemHeight, overscan? })` | 窗口化切片                                                                                                             |
+| `sdk.createId()`                                                    | 和 `node()` 共用的 id 出生器                                                                                           |
 
-| 方法                                                                | 说明                                                 |
-| ------------------------------------------------------------------- | ---------------------------------------------------- |
-| `sdk.button({ text })` 等                                           | 每种 kind 一个方法，参数带类型（从 kinds.json 生成） |
-| `sdk.node(kind, init)`                                              | 泛型版，运行时才知道 kind 时用                       |
-| `sdk.collection({ source, key, templates, select?, window? })`      | 数据驱动的子节点                                     |
-| `sdk.stack(children)`                                               | 顺手把 order 排成 10、20、30                         |
-| `sdk.document(root, { pages?, active?, data? })`                    | 组装成可发的文档                                     |
-| `sdk.windowSlice(all, { offset, viewport, itemHeight, overscan? })` | 窗口化切片                                           |
+发消息（`connect(send)` 之后）：`install` / `replace` / `insert` / `patch` / `remove` / `move` / `data` / `activate`，每条自动带 `base`。
 
-### 发消息
+收消息：`receive(msg)` 之后用 `onEvent` / `onFault` / `onResync` / `onGeometry` 注册回调；`version` 是引擎回执的当前版本。
 
-`connect(send)` 之后：`install(doc)` / `replace(at, node)` / `patch(at, set, unset?)` / `remove(at)` / `data(patch)` / `activate(page)`。
+## 高层应用层（实验）
 
-### 收消息
+从 `@nl/sdk` 一并导出，但**没有文档承诺、没有 app 使用、已知缺陷未修**——只在了解 [status.md](status.md) 里标 ⚠️ 的条目后再用。
 
-`receive(msg)` 把引擎推回来的喂进去，然后：
+| 导出                                                                                                              | 作用                                                                                                         | 已知问题                                                                  |
+| ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| `Handle`                                                                                                          | 可变子树：`add` / `insertBefore` / `remove` / `moveTo` / `set` / `on` / `bind` / `find` / `clone` / `toNode` | `set` 与引擎语义分叉（P1-06）；`bind` 挂载后禁用；构造器静默丢弃 `layout` |
+| `Ui` / `createUi(sdk)`                                                                                            | 句柄树 + 组件工厂 + 一次性 `mount()`                                                                         | 无 `dispose`（P1-08）                                                     |
+| `defineComponent` / `ComponentRegistry` / `definePackage`                                                         | 组件定义、登记、打包                                                                                         | 同名重复登记会抛错（P1-07）                                               |
+| `App` / `createApp` / `Router` / `Outlet` / `definePage`                                                          | 壳 + 路由 + 页面加载                                                                                         | 共享组件二次导航崩、不走引擎分页（P1-07）                                 |
+| `layoutComponents` / `layoutPackage`（`PageDef` / `SectionDef` / `CardDef` / `StackDef` / `GridDef` / `FormDef`） | 预置布局组件                                                                                                 | CSS 契约未收尾（P2-06）                                                   |
+
+## 主题（`@nl/theme`）
 
 ```ts
-sdk.onEvent(({ nodeId, action, value }) => {});
-sdk.onFault((code, message) => {});
-sdk.onResync((expect) => {});
-sdk.onGeometry(({ nodeId, x, y, width, height }) => {});
+const theme = createThemeController({
+  themes: [defineTheme({ name: "dark", label: "深色", href: "/themes/dark.css" })],
+  defaultTheme: "dark",
+  preload?: boolean,
+});
+await theme.start();          // 读 localStorage，切到保存的主题
+await theme.set("light");     // 换 link（带 generation 防抖），写 localStorage
+theme.onChange((name) => {}); // 切换后回调
+theme.destroy();
 ```
 
 ## 协议
@@ -132,10 +163,11 @@ sdk.onGeometry(({ nodeId, x, y, width, height }) => {});
 
 ```ts
 { t: "install", doc }
+{ t: "insert", parent, node, before? }
 { t: "replace", at, node }
+{ t: "move", at, parent, order?, before? }
 { t: "patch", at, set, unset? }
 { t: "remove", at }
-{ t: "move", at, parent, order? }
 { t: "data", patch }
 { t: "activate", page }
 // 每条都可以带 base：我以为你停在第几版
@@ -145,26 +177,37 @@ sdk.onGeometry(({ nodeId, x, y, width, height }) => {});
 
 ```ts
 { t: "version", v }
-{ t: "event", nodeId, action, value? }
+{ t: "event", nodeId, targetId?, action, value? }
 { t: "fault", code, message }
 { t: "resync", expect }
 { t: "geometry", nodeId, x, y, width, height }
 ```
 
+类型定义只有一份：`packages/protocol/src/index.ts`（引擎与 SDK 都从这里取）。
+
 ### 错误码
 
-| code            | 什么时候                                       |
-| --------------- | ---------------------------------------------- |
-| `kind`          | 不认识的 kind                                  |
-| `settings`      | 字段不在契约里，或类型不对                     |
-| `collection`    | 集合配置有问题（模板缺失、和 layout 同时存在） |
-| `bind`          | 静态节点上用了 `item.` 作用域                  |
-| `move`          | 挪到自己子树里、节点/父亲不存在                |
-| `page`          | 激活不存在的页面                               |
-| `tree`          | 重复 id、树太深、找不到节点                    |
-| `unimplemented` | 声明了但引擎还没做                             |
-| `stale`         | 版本对不上（同时会发 `resync`）                |
+| code         | 什么时候                                       |
+| ------------ | ---------------------------------------------- |
+| `kind`       | 不认识的 kind                                  |
+| `settings`   | 字段不在契约里，或类型不对                     |
+| `collection` | 集合配置有问题（模板缺失、和 layout 同时存在） |
+| `bind`       | 静态节点上用了 `item.` 作用域                  |
+| `move`       | 挪到自己子树里、节点/父亲不存在                |
+| `page`       | 激活不存在的页面                               |
+| `tree`       | 重复 id、树太深、找不到节点                    |
+| `stale`      | 版本对不上（同时会发 `resync`）                |
+
+运行时异常（业务 kind 抛错）目前**没有**对应错误码——错误会直接冲出 `receive`，见 P1-02。
 
 ## Python
 
-`packages/sdk-py/nl_sdk.py`，同名方法都有；差异只有一个：`node(kind, ...)` 的第一个参数是位置参数专用（因为 text 有个 settings 字段就叫 `kind`）。见 [remote.md](remote.md)。
+`packages/sdk-py/nl_sdk.py`，覆盖：`node` / `collection` / `document` / `window_slice` / 8 条消息 / `receive` / `on_event` / `on_fault` / `on_resync` / `on_geometry` / `version`。
+
+与 TS 版的差异：
+
+- 没有 `stack`，没有 per-kind 构建器（P3-03）
+- `node(kind, ...)` 的 kind 是**位置参数专用**（因为 text 有个 settings 字段就叫 `kind`）
+- 不校验 settings 契约：未知字段会原样进 settings（TS 版会抛错）
+
+见 [remote.md](remote.md)。
