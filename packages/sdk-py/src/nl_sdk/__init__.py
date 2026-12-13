@@ -43,7 +43,10 @@ class Sdk:
 
         _kind 是「位置参数专用」——因为某些 kind 自己有一个叫 kind 的 settings 字段。
         """
-        node: dict[str, Any] = {"id": self._new_id(), "kind": _kind, "order": init.pop("order", 0)}
+        node: dict[str, Any] = {"id": self._new_id(), "kind": _kind}
+        order = init.pop("order", None)
+        if order is not None:
+            node["order"] = order
         settings: dict[str, Any] = dict(init.pop("settings", {}) or {})
         for key, value in list(init.items()):
             if key in _NODE_KEYS:
@@ -82,11 +85,28 @@ class Sdk:
         return {
             "schema": "nlengine.tree/1",
             "version": 1,
-            "root": root,
+            "root": self._with_order(root, 0),
             "pages": pages or [],
             "active": active,
             "data": data or {},
         }
+
+    def _with_order(self, node: dict, index: int) -> dict:
+        """和 TS 的 document() 一样：没写 order 就按 layout 位置补 10 / 20 / 30…"""
+        out = dict(node)
+        if "order" not in out:
+            out["order"] = (index + 1) * 10
+        layout = node.get("layout")
+        if layout:
+            out["layout"] = [self._with_order(child, i) for i, child in enumerate(layout)]
+        collection = node.get("collection")
+        if collection:
+            templates = collection.get("templates") or {}
+            out["collection"] = {
+                **collection,
+                "templates": {name: self._with_order(tpl, 0) for name, tpl in templates.items()},
+            }
+        return out
 
     def window_slice(
         self,

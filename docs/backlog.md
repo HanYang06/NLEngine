@@ -73,3 +73,15 @@
 | P4-09 | 真机与可访问性没有自动化：pointer: coarse 在 headless 里不可靠，没有 axe                                           | —                                                                          | `docs/responsive.md` 记录 iOS Safari / Android Chrome 走查结论；axe 脚本输出 0 critical                                                           | 未做 |
 | P4-10 | Python SDK 只有裸文件：没有 pyproject / README / 包布局，导入靠 sys.path                                           | `packages/sdk-py/pyproject.toml`、`packages/sdk-py/src/nl_sdk/__init__.py` | `uv build` 产出 `nl_sdk-0.0.1` wheel；`npm run verify:py` 新增「包按 src 布局可导入」                                                             | 完成 |
 | P4-11 | 两个 SDK 还没到可发布状态：TS 的 package.json 是 private，Python 的 README 仍写内部包；包名/版本/许可证/发布物未定 | `packages/sdk-ts/package.json`、`packages/sdk-py/pyproject.toml`           | 两个包页 README 可直接读；`npm pack --dry-run` 与 `uv build` 的产物装得上；发布策略在 README 里写清                                               | 未做 |
+
+## P5 工程基础加固
+
+这一轮不加框架功能，只把「记得先跑」变成机器保证。每条都可以单独回滚。
+
+| 编号  | 问题                                                                 | 证据                                                        | 验收                                                                                                | 状态 |
+| ----- | -------------------------------------------------------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ---- |
+| P5-01 | 单测隐式依赖 `dist/`；构建顺序、清理与生成物漂移检查散在脚本里       | `vitest.config.ts`、`package.json`                          | 删掉 `dist` 后 `npm test` 全绿；`clean + check` 一条命令；`check:generated` 能抓未跟踪生成物        | 完成 |
+| P5-02 | 严格 TS 选项、type-aware lint、公共 API 快照、包清单与质量门自测缺位 | `tsconfig.base.json`、`docs/api.md`、`tools/check-docs.mjs` | 收紧编译与 lint；API 快照漂移失败；新增包漏登记失败；坏文档/坏 token 必须让门禁失败                 | 完成 |
+| P5-03 | schema 反例样本无入口且已过期；覆盖率无门槛；页面非法状态静默接受    | `schema/tree/invalid/`、`packages/sdk-ts/src/ui.ts`         | 样本由 manifest 驱动；覆盖率有阈值与产物；`mergeData` 有测试；非法 pages/active 记 `fault(page)`    | 完成 |
+| P5-04 | e2e 脚本各写一套启动/重试/收尾；端口写死；Python SDK 无单测          | `tools/verify*.mjs`、`packages/sdk-py/`                     | 抽公共 harness 与失败截图；端口不冲突；`test:py` 全绿；TS/Python 的 order 规则一致                  | 完成 |
+| P5-05 | CI 重复跑测试、无覆盖率/产物/矩阵；依赖有 critical 告警              | `.github/workflows/ci.yml`、`package-lock.json`             | unit/check/e2e 三类 job 与矩阵；失败有产物；`npm audit --audit-level=critical` 通过；文档与状态同步 | 完成 |

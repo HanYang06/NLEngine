@@ -243,7 +243,7 @@ export class Sdk {
   }
 
   insert(parent: string, node: SdkNode, before?: string): void {
-    this.sendWithBase({ t: "insert", parent, node, before });
+    this.sendWithBase({ t: "insert", parent, node, ...(before === undefined ? {} : { before }) });
   }
 
   patch(at: string, set: Record<string, unknown>, unset: string[] = []): void {
@@ -255,7 +255,13 @@ export class Sdk {
   }
 
   move(at: string, parent: string, order?: number, before?: string): void {
-    this.sendWithBase({ t: "move", at, parent, order, before });
+    this.sendWithBase({
+      t: "move",
+      at,
+      parent,
+      ...(order === undefined ? {} : { order }),
+      ...(before === undefined ? {} : { before }),
+    });
   }
 
   data(patch: Record<string, unknown>): void {
@@ -279,11 +285,11 @@ export class Sdk {
         for (const h of this.eventHandlers)
           h({
             nodeId: m.nodeId,
-            targetId: m.targetId,
+            ...(m.targetId !== undefined ? { targetId: m.targetId } : {}),
             type: m.type,
             action: m.action,
-            value: m.value,
-            prevent: m.prevent,
+            ...(m.value !== undefined ? { value: m.value } : {}),
+            ...(m.prevent !== undefined ? { prevent: m.prevent } : {}),
           });
         break;
       case "fault":

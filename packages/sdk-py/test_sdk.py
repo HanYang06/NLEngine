@@ -1,0 +1,145 @@
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "src"))
+
+from nl_sdk import Sdk  # noqa: E402
+
+
+class SdkNodeTest(unittest.TestCase):
+    def setUp(self):
+        self.sdk = Sdk(new_id=lambda: "0000000000000001")
+
+    def test_settings_are_flattened(self):
+        node = self.sdk.node("button", text="保存", order=20)
+        self.assertEqual(node["settings"], {"text": "保存"})
+        self.assertEqual(node["order"], 20)
+
+    def test_node_does_not_guess_order(self):
+        node = self.sdk.node("text", text="x")
+        self.assertNotIn("order", node)
+
+    def test_node_scope_fields_are_not_settings(self):
+        node = self.sdk.node(
+            "app",
+            layout=[],
+            bind={"text": "a.b"},
+            on={"click": "action.x"},
+            slot={"gap": 4},
+            a11y={"label": "x"},
+            title="root",
+            **{"class": "nl-app"},
+        )
+        self.assertEqual(node["layout"], [])
+        self.assertEqual(node["bind"], {"text": "a.b"})
+        self.assertEqual(node["title"], "root")
+        self.assertNotIn("settings", node)
+
+    def test_kind_can_be_a_settings_field(self):
+        node = self.sdk.node("text", kind="title")
+        self.assertEqual(node["settings"], {"kind": "title"})
+
+
+class DocumentTest(unittest.TestCase):
+    def setUp(self):
+        self.sdk = Sdk()
+
+    def test_document_fills_order_like_typescript(self):
+        leaf = self.sdk.node("text", text="x")
+        column = self.sdk.node("column", layout=[leaf])
+        root = self.sdk.node("app", layout=[column])
+        doc = self.sdk.document(root)
+        self.assertEqual(doc["root"]["order"], 10)
+        self.assertEqual(doc["root"]["layout"][0]["order"], 10)
+        self.assertEqual(doc["root"]["layout"][0]["layout"][0]["order"], 10)
+
+    def test_explicit_order_survives(self):
+        leaf = self.sdk.node("text", text="x", order=40)
+        root = self.sdk.node("app", layout=[leaf], order=0)
+        doc = self.sdk.document(root)
+        self.assertEqual(doc["root"]["order"], 0)
+        self.assertEqual(doc["root"]["layout"][0]["order"], 40)
+
+    def test_collection_template_order_is_filled(self):
+        template = self.sdk.node("item", bind={"title": "item.title"})
+        list_node = self.sdk.node(
+            "list",
+            collection=self.sdk.collection(source="feed", key="id", templates={"item": template}),
+        )
+        doc = self.sdk.document(self.sdk.node("app", layout=[list_node]))
+        tpl = doc["root"]["layout"][0]["collection"]["templates"]["item"]
+        self.assertEqual(tpl["order"], 10)
+
+    def test_collection_omits_unset_options(self):
+        coll = self.sdk.collection(source="s", key="id", templates={})
+        self.assertNotIn("select", coll)
+        self.assertNotIn("window", coll)
+        coll = self.sdk.collection(source="s", key="id", templates={}, select="t", window={"itemHeight": 20})
+        self.assertEqual(coll["select"], "t")
+        self.assertEqual(coll["window"], {"itemHeight": 20})
+
+
+class WindowSliceTest(unittest.TestCase):
+    def setUp(self):
+        self.sdk = Sdk()
+
+    def test_middle_window(self):
+        items = list(range(100))
+        window = self.sdk.window_slice(items, offset=400, viewport=200, item_height=20, overscan=0)
+        self.assertEqual((window["total"], window["offset"], len(window["items"])), (100, 20, 10))
+
+    def test_top_window_is_clamped(self):
+        items = list(range(100))
+        window = self.sdk.window_slice(items, offset=0, viewport=200, item_height=20)
+        self.assertEqual(window["offset"], 0)
+        self.assertEqual(len(window["items"]), 16)
+
+    def test_bottom_window_is_clamped(self):
+        items = list(range(100))
+        window = self.sdk.window_slice(items, offset=1000, viewport=200, item_height=20)
+        self.assertEqual(window["offset"], 47)
+        self.assertEqual(len(window["items"]), 16)
+
+
+class MessageTest(unittest.TestCase):
+    def setUp(self):
+        self.sdk = Sdk()
+
+    def test_base_is_current_version(self):
+        self.assertEqual(self.sdk.install({})["base"], 0)
+        self.sdk.receive({"t": "version", "v": 3})
+        self.assertEqual(self.sdk.patch("a", {"settings.text": "x"})["base"], 3)
+
+    def test_optional_fields_are_omitted(self):
+        insert = self.sdk.insert("p", {"id": "n"})
+        self.assertNotIn("before", insert)
+        self.assertEqual(self.sdk.insert("p", {"id": "n"}, before="b")["before"], "b")
+        move = self.sdk.move("a", "b")
+        self.assertNotIn("order", move)
+        self.assertNotIn("before", move)
+
+    def test_patch_defaults_unset(self):
+        self.assertEqual(self.sdk.patch("a", {})["unset"], [])
+
+    def test_receive_dispatches_handlers(self):
+        events = []
+        faults = []
+        resyncs = []
+        geometry = []
+        self.sdk.on_event(events.append)
+        self.sdk.on_fault(lambda code, message: faults.append((code, message)))
+        self.sdk.on_resync(resyncs.append)
+        self.sdk.on_geometry(geometry.append)
+        self.sdk.receive({"t": "event", "nodeId": "n", "action": "action.x"})
+        self.sdk.receive({"t": "fault", "code": "tree", "message": "bad"})
+        self.sdk.receive({"t": "resync", "expect": 7})
+        self.sdk.receive({"t": "geometry", "nodeId": "n", "value": {}})
+        self.assertEqual(len(events), 1)
+        self.assertEqual(faults, [("tree", "bad")])
+        self.assertEqual(resyncs, [7])
+        self.assertEqual(len(geometry), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

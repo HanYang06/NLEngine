@@ -68,7 +68,7 @@ export class Ui implements HandleHost {
       if (!this._mounted) return;
       this.sdk.version = expect;
       this._mounted = false;
-      this.mount({ active: this.activePage ?? undefined });
+      this.mount(this.activePage ? { active: this.activePage } : {});
     });
   }
 

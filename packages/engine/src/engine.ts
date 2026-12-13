@@ -125,6 +125,7 @@ export class Engine {
   // ---------- 装载 ----------
 
   install(doc: TreeDocument): void {
+    if (!this.validatePages(doc)) return;
     this.teardownCurrent();
     this.store.clear();
     this.collState.clear();
@@ -156,6 +157,7 @@ export class Engine {
     doc: TreeDocument,
     opts: { chunkSize?: number; schedule?: () => Promise<void> } = {},
   ): Promise<void> {
+    if (!this.validatePages(doc)) return;
     const chunk = opts.chunkSize ?? 500;
     const yieldNow = opts.schedule ?? (() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
 
@@ -202,6 +204,35 @@ export class Engine {
       if (rec.handle) this.renderer.reconcile(rec);
     });
     this.expandAllUnder(doc.root.id);
+  }
+
+  /** pages 必须都能在树里找到，active 必须属于 pages；非法文档在改树前就拒绝。 */
+  private validatePages(doc: TreeDocument): boolean {
+    const ids = new Set<Id>();
+    const stack: Node[] = [doc.root];
+    while (stack.length > 0) {
+      const node = stack.pop()!;
+      ids.add(node.id);
+      for (const child of node.layout ?? []) stack.push(child);
+    }
+
+    const seen = new Set<Id>();
+    for (const page of doc.pages ?? []) {
+      if (seen.has(page.id)) {
+        this.fault("page", "重复的页面 id：" + page.id);
+        return false;
+      }
+      seen.add(page.id);
+      if (!ids.has(page.id)) {
+        this.fault("page", "页面不在树里：" + page.id);
+        return false;
+      }
+    }
+    if (doc.active && !seen.has(doc.active)) {
+      this.fault("page", "active 不在 pages 里：" + doc.active);
+      return false;
+    }
+    return true;
   }
 
   private isParked(id: Id): boolean {
@@ -423,11 +454,12 @@ export class Engine {
 
     this.unregisterBinds(at);
     // layout 留下来：以后 buildDeeper（惰性挂载）还要靠它
+    const nextWithoutBind = { ...next };
+    delete nextWithoutBind.bind;
     rec.node = {
-      ...next,
+      ...nextWithoutBind,
       order: this.normalizeOrder(next, index),
       layout: next.layout ? [...next.layout] : [],
-      bind: undefined,
     };
     this.registerBinds(rec);
     if (!kindChanged) this.renderer.patchNode(rec);
@@ -707,22 +739,18 @@ export class Engine {
       if (raw) {
         const spec = typeof raw === "string" ? { action: raw, prevent: undefined } : raw;
         const handlerId = cur.node.id;
-        this.opts.onEvent?.({
+        const event: EventMessage = {
           nodeId: handlerId,
           targetId,
           type,
           action: spec.action,
-          value,
-          prevent: spec.prevent,
-        });
+          ...(value !== undefined ? { value } : {}),
+          ...(spec.prevent !== undefined ? { prevent: spec.prevent } : {}),
+        };
+        this.opts.onEvent?.(event);
         this.emit({
           t: "event",
-          nodeId: handlerId,
-          targetId,
-          type,
-          action: spec.action,
-          value,
-          prevent: spec.prevent,
+          ...event,
         });
         return spec.prevent === true;
       }
@@ -1118,7 +1146,7 @@ export class Engine {
         setSegs(node.settings as Record<string, unknown>, segsOf(field), getSegs(item, pathSegs));
         bound.push({ nodeId: id, fieldSegs: segsOf(field), pathSegs });
       }
-      node.bind = undefined;
+      delete node.bind;
     }
     return node;
   }

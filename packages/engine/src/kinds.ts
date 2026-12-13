@@ -477,8 +477,8 @@ export interface KindDefinition {
 export function defineKind(def: KindDefinition): Kind {
   if (!def.name) throw new Error("kind 必须有 name");
   return {
-    fields: def.fields,
-    destroy: def.destroy,
+    ...(def.fields ? { fields: def.fields } : {}),
+    ...(def.destroy ? { destroy: def.destroy } : {}),
     create(ctx) {
       if (def.create) return def.create(ctx);
       const el = ctx.host.create(def.tag ?? "div");

@@ -32,6 +32,8 @@ new Engine({
 | `insert(parent, node, before?)`                  | 在父节点下插入一棵新子树；指定 `before` 时插在它前面并重排兄弟 `order`                     |
 | `move(at, parent, order?, before?)`              | 换父亲；不能挪进自己的子树                                                                 |
 
+`order` 只决定兄弟顺序：重复或缺失都不报错，最终按 layout 位置兜底（稳定排序）；要显式排序就写 10 / 20 / 30。
+
 ### 页面
 
 | 方法               | 说明                                     |
@@ -146,6 +148,9 @@ interface Kind {
 - 想省掉样板代码用 `defineKind({ name, tag?, baseClass?, fields?, create?, update?, destroy? })`：
   自动补公共属性、settings 校验表、boolean 的 `data-*`，并提供默认的 `create`
 - 字段契约在 `schema/tree/kinds.json`（核心）或 `defineKind.fields`（业务），跑 `npm run gen` 生成类型和校验表
+- `defaultKinds` 是 17 个核心 kind 的注册表；`KIND_NAMES` / `KIND_FIELDS` 是生成契约（名称表与字段表）
+- `applyCommon(ctx, h, baseClass)` 负责通用属性、class 与 a11y；`fallbackKind` 是未知 kind 的兜底渲染
+- 基础组件包 `@nl/components-basic` 导出 `basicKinds`（card / item / panel / split），和 `defaultKinds` 合并后传给 Engine
 
 ## Sdk（TypeScript，低层）
 
@@ -182,6 +187,8 @@ const sdk = new Sdk({ newId? });
 | `layoutComponents` / `layoutPackage`（`PageDef` / `SectionDef` / `CardDef` / `StackDef` / `GridDef` / `FormDef`） | 预置布局组件；样式在 `@nl/sdk/styles.css`（layout.css），类名统一 `nl-layout-*` / `nl-page*` / `nl-section*` | —                                                               |
 
 ## 主题（`@nl/theme`）
+
+`ThemeController` 是 `createThemeController` 返回的类；一般直接用工厂 + `defineTheme`。
 
 ```ts
 const theme = createThemeController({

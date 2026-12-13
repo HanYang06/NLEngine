@@ -8,133 +8,156 @@
  * 4. README 不许再维护状态清单（只留链接）
  * 5. 状态表里的 backlog 编号必须真实存在；backlog 每条必须有验收标准
  * 6. 每篇 docs/*.md 都要在 docs/README.md 里登记
+ * 7. package.json 里的 verify* 脚本必须在 README 出现
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 
-const ROOT = process.cwd();
-const errors = [];
-const fail = (file, message) => errors.push(file + "：" + message);
+export function checkDocs(root) {
+  const errors = [];
+  const fail = (file, message) => errors.push(file + "：" + message);
 
-const walkDocs = (dir) =>
-  readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) return walkDocs(full);
-    return entry.name.endsWith(".md") ? [full] : [];
-  });
+  const walkDocs = (dir) =>
+    existsSync(dir)
+      ? readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+          const full = join(dir, entry.name);
+          if (entry.isDirectory()) return walkDocs(full);
+          return entry.name.endsWith(".md") ? [full] : [];
+        })
+      : [];
 
-const files = [join(ROOT, "README.md"), ...walkDocs(join(ROOT, "docs"))];
+  const files = [join(root, "README.md"), ...walkDocs(join(root, "docs"))];
 
-/** 去掉围栏代码块，避免把示例里的路径当成真路径 */
-function prose(text) {
-  const out = [];
-  let fenced = false;
-  for (const line of text.split(/\r?\n/)) {
-    if (/^\s*```/.test(line)) {
-      fenced = !fenced;
-      out.push("");
-      continue;
+  /** 去掉围栏代码块，避免把示例里的路径当成真路径 */
+  function prose(text) {
+    const out = [];
+    let fenced = false;
+    for (const line of text.split(/\r?\n/)) {
+      if (/^\s*\x60\x60\x60/.test(line)) {
+        fenced = !fenced;
+        out.push("");
+        continue;
+      }
+      out.push(fenced ? "" : line);
     }
-    out.push(fenced ? "" : line);
-  }
-  return out.join("\n");
-}
-
-const existsFrom = (file, spec) => {
-  const cleaned = spec.split("#")[0].split("?")[0];
-  if (!cleaned) return true;
-  const candidates = [resolve(ROOT, cleaned), resolve(dirname(file), cleaned)];
-  return candidates.some((p) => existsSync(p));
-};
-
-// ---- 1. 硬编码计数 ----
-const COUNTERS = [/\d+\s*个单测/, /\d+\s*项端到端/, /\d+\s*个用例/];
-
-// ---- 2. 链接 ----
-const LINK = /\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
-
-// ---- 3. 反引号里的路径 ----
-const CODE = /`([^`\n]+)`/g;
-// 只查「带目录的、带已知扩展名的」路径：裸文件名（kinds.json）和目录（packages/x/test）不算。
-const PATHLIKE = /^[\w.@-]+(?:\/[\w.@-]+)*\/[\w.-]+\.(?:ts|mjs|js|md|css|json|py|yml)$/;
-
-for (const file of files) {
-  const raw = readFileSync(file, "utf8");
-  const text = prose(raw);
-  const rel = relative(ROOT, file).replace(/\\/g, "/");
-
-  for (const re of COUNTERS) {
-    const hit = text.match(re);
-    if (hit) fail(rel, "不要写死计数（" + hit[0] + "），改成命令或链接");
+    return out.join("\n");
   }
 
-  for (const m of text.matchAll(LINK)) {
-    const target = m[1];
-    if (/^(?:[a-z]+:|#)/i.test(target)) continue;
-    if (!existsFrom(file, target)) fail(rel, "链接指向不存在的文件：" + target);
+  const existsFrom = (file, spec) => {
+    const cleaned = spec.split("#")[0].split("?")[0];
+    if (!cleaned) return true;
+    const candidates = [resolve(root, cleaned), resolve(dirname(file), cleaned)];
+    return candidates.some((p) => existsSync(p));
+  };
+
+  // ---- 1. 硬编码计数 ----
+  const COUNTERS = [/\d+\s*个单测/, /\d+\s*项端到端/, /\d+\s*个用例/];
+  // ---- 2. 链接 ----
+  const LINK = /\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
+  // ---- 3. 反引号里的路径 ----
+  const CODE = /\x60([^\x60\n]+)\x60/g;
+  // 只查「带目录的、带已知扩展名的」路径：裸文件名（kinds.json）和目录（packages/x/test）不算。
+  const PATHLIKE = /^[\w.@-]+(?:\/[\w.@-]+)*\/[\w.-]+\.(?:ts|mjs|js|md|css|json|py|yml)$/;
+
+  let readmeRaw = "";
+  for (const file of files) {
+    const raw = readFileSync(file, "utf8");
+    const text = prose(raw);
+    const rel = relative(root, file).replace(/\\/g, "/");
+    if (rel === "README.md") {
+      readmeRaw = raw;
+    }
+
+    for (const re of COUNTERS) {
+      const hit = text.match(re);
+      if (hit) fail(rel, "不要写死计数（" + hit[0] + "），改成命令或链接");
+    }
+
+    for (const m of text.matchAll(LINK)) {
+      const target = m[1];
+      if (/^(?:[a-z]+:|#)/i.test(target)) continue;
+      if (!existsFrom(file, target)) fail(rel, "链接指向不存在的文件：" + target);
+    }
+
+    for (const m of text.matchAll(CODE)) {
+      const token = m[1].trim();
+      if (!PATHLIKE.test(token) || token.includes("*") || token.includes(" ")) continue;
+      if (token.startsWith("@") || token.startsWith("npm ")) continue;
+      if (!existsFrom(file, token)) fail(rel, "反引号里的路径不存在：" + token);
+    }
+
+    if (rel === "README.md" && /^##\s*还没做\s*$/m.test(text)) {
+      fail(rel, "不要再维护「还没做」清单，状态只在 docs/status.md");
+    }
   }
 
-  for (const m of text.matchAll(CODE)) {
-    const token = m[1].trim();
-    if (!PATHLIKE.test(token) || token.includes("*") || token.includes(" ")) continue;
-    if (token.startsWith("@") || token.startsWith("npm ")) continue;
-    if (!existsFrom(file, token)) fail(rel, "反引号里的路径不存在：" + token);
+  // ---- 5. backlog / status 互相引用 ----
+  const backlogText = readFileSync(join(root, "docs/backlog.md"), "utf8");
+  const ids = new Set([...backlogText.matchAll(/\bP[0-9]-\d\d\b/g)].map((m) => m[0]));
+
+  const backlogRows = backlogText
+    .split(/\r?\n/)
+    .filter((line) => line.startsWith("| P") && line.split("|").length >= 7);
+
+  for (const row of backlogRows) {
+    const cells = row.split("|").map((c) => c.trim());
+    const id = cells[1];
+    const acceptance = cells[4] ?? "";
+    const state = cells[5] ?? "";
+    if (!acceptance || acceptance === "—") fail("docs/backlog.md", id + " 缺少验收标准");
+    if (!["未做", "进行", "完成", "受阻"].includes(state))
+      fail("docs/backlog.md", id + " 状态不合法：" + state);
+  }
+  if (backlogRows.length === 0) fail("docs/backlog.md", "没解析到任何待办行（表格格式变了？）");
+
+  const statusRows = readFileSync(join(root, "docs/status.md"), "utf8")
+    .split(/\r?\n/)
+    .filter((line) => line.startsWith("|"))
+    .filter((line) => {
+      const cells = line.split("|").map((c) => c.trim());
+      return cells[2]?.includes("⚠️");
+    });
+  for (const row of statusRows) {
+    const refs = row.match(/\bP[0-9]-\d\d\b/g) ?? [];
+    const name = row.split("|")[1].trim();
+    if (refs.length === 0) fail("docs/status.md", "⚠️ 行必须带 backlog 编号：" + name);
+    for (const id of refs) {
+      if (!ids.has(id)) fail("docs/status.md", "引用了不存在的待办：" + id);
+    }
   }
 
-  if (rel === "README.md" && /^##\s*还没做\s*$/m.test(text)) {
-    fail(rel, "不要再维护「还没做」清单，状态只在 docs/status.md");
+  // ---- 6. docs 索引 ----
+  const indexText = readFileSync(join(root, "docs/README.md"), "utf8");
+  const docsFiles = walkDocs(join(root, "docs"))
+    .map((p) => relative(join(root, "docs"), p).replace(/\\/g, "/"))
+    .filter((name) => name !== "README.md");
+  for (const name of docsFiles) {
+    if (!indexText.includes("](" + name + ")")) fail("docs/README.md", "文档没有登记进索引：" + name);
   }
-}
 
-// ---- 5. backlog / status 互相引用 ----
-const backlogPath = join(ROOT, "docs/backlog.md");
-const statusPath = join(ROOT, "docs/status.md");
-const backlogText = readFileSync(backlogPath, "utf8");
-const ids = new Set([...backlogText.matchAll(/\bP[0-9]-\d\d\b/g)].map((m) => m[0]));
-
-const backlogRows = backlogText
-  .split(/\r?\n/)
-  .filter((line) => line.startsWith("| P") && line.split("|").length >= 7);
-
-for (const row of backlogRows) {
-  const cells = row.split("|").map((c) => c.trim());
-  const id = cells[1];
-  const acceptance = cells[4] ?? "";
-  const state = cells[5] ?? "";
-  if (!acceptance || acceptance === "—") fail("docs/backlog.md", id + " 缺少验收标准");
-  if (!["未做", "进行", "完成", "受阻"].includes(state))
-    fail("docs/backlog.md", id + " 状态不合法：" + state);
-}
-if (backlogRows.length === 0) fail("docs/backlog.md", "没解析到任何待办行（表格格式变了？）");
-
-const statusRows = readFileSync(statusPath, "utf8")
-  .split(/\r?\n/)
-  .filter((line) => line.startsWith("|"))
-  .filter((line) => {
-    const cells = line.split("|").map((c) => c.trim());
-    return cells[2]?.includes("⚠️");
-  });
-for (const row of statusRows) {
-  const refs = row.match(/\bP[0-9]-\d\d\b/g) ?? [];
-  const name = row.split("|")[1].trim();
-  if (refs.length === 0) fail("docs/status.md", "⚠️ 行必须带 backlog 编号：" + name);
-  for (const id of refs) {
-    if (!ids.has(id)) fail("docs/status.md", "引用了不存在的待办：" + id);
+  // ---- 7. 验收脚本与 README 同步 ----
+  const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+  const verifyScripts = Object.keys(pkg.scripts ?? {}).filter(
+    (name) => name === "verify" || name.startsWith("verify:"),
+  );
+  for (const name of verifyScripts) {
+    if (!readmeRaw.includes("npm run " + name)) {
+      fail("README.md", "验收脚本没有在 README 出现：npm run " + name);
+    }
   }
+
+  return { errors, files: files.length, backlog: ids.size };
 }
 
-// ---- 6. docs 索引 ----
-const indexText = readFileSync(join(ROOT, "docs/README.md"), "utf8");
-const docsFiles = walkDocs(join(ROOT, "docs"))
-  .map((p) => relative(join(ROOT, "docs"), p).replace(/\\/g, "/"))
-  .filter((name) => name !== "README.md");
-for (const name of docsFiles) {
-  if (!indexText.includes("](" + name + ")")) fail("docs/README.md", "文档没有登记进索引：" + name);
+function main() {
+  const result = checkDocs(process.cwd());
+  if (result.errors.length > 0) {
+    console.error("文档检查 FAIL");
+    for (const error of result.errors) console.error("  - " + error);
+    process.exit(1);
+  }
+  console.log("文档检查 PASS（" + result.files + " 篇，待办 " + result.backlog + " 条）");
 }
 
-if (errors.length > 0) {
-  console.error("文档检查 FAIL");
-  for (const error of errors) console.error("  - " + error);
-  process.exit(1);
-}
-console.log("文档检查 PASS（" + files.length + " 篇，待办 " + ids.size + " 条）");
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();

@@ -101,7 +101,8 @@ export class Router {
       this.slots.set(page, { page, slot, content: null, params: {} });
     }
     const first = active ?? this.pages[0];
-    this.ui.mount({ active: first ? this.slots.get(first)?.slot : undefined });
+    const slot = first ? this.slots.get(first)?.slot : undefined;
+    this.ui.mount(slot ? { active: slot } : {});
   }
 
   onChange(cb: (state: RouteState | null) => void): void {

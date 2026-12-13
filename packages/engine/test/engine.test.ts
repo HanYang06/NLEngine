@@ -71,7 +71,7 @@ function setup(d: TreeDocument = doc(), kinds?: Record<string, Kind>) {
   const engine = new Engine({
     host,
     container,
-    kinds,
+    ...(kinds ? { kinds } : {}),
     newId: () => (n++).toString(16).padStart(16, "0"),
   });
   engine.install(d);
@@ -94,6 +94,16 @@ describe("装载", () => {
     const root = container.children[0]!;
     expect(root.children.map((c) => c.attrs.get("data-nl-id"))).toEqual([id(2), id(5)]);
   });
+});
+
+it("order 重复不报错，按 layout 位置兜底", () => {
+  const d = doc();
+  const layout = d.root.layout!;
+  layout[0]!.order = 10;
+  layout[1]!.order = 10;
+  const { container } = setup(d);
+  const root = container.children[0]!;
+  expect(root.children.map((c) => c.attrs.get("data-nl-id"))).toEqual([id(2), id(5)]);
 });
 
 describe("单节点更新", () => {
@@ -567,6 +577,88 @@ describe("前人踩过的坑", () => {
     engine.install(d);
     expect(faults.join("|")).toContain("tree");
     expect(faults.join("|")).toContain("重复的节点 id");
+  });
+
+  it("pages 指向不存在的节点：fault(page)，且不动旧树", () => {
+    const faults: string[] = [];
+    const host = new FakeHost();
+    const container = host.create("div") as FakeEl;
+    let n = 100;
+    const engine = new Engine({
+      host,
+      container,
+      newId: () => (n++).toString(16).padStart(16, "0"),
+      onFault: (e) => faults.push(e.name + ":" + e.message),
+    });
+    engine.install(doc());
+    const before = engine.version;
+    const d = doc();
+    d.pages = [{ id: id(99), title: "幽灵页", route: "/ghost" }];
+    d.active = id(99);
+    engine.install(d);
+    expect(faults.join("|")).toContain("page");
+    expect(faults.join("|")).toContain("页面不在树里");
+    expect(engine.version).toBe(before);
+    expect(engine.node(id(1))).not.toBeNull();
+  });
+
+  it("active 不在 pages 里：fault(page)", () => {
+    const faults: string[] = [];
+    const host = new FakeHost();
+    const container = host.create("div") as FakeEl;
+    let n = 100;
+    const engine = new Engine({
+      host,
+      container,
+      newId: () => (n++).toString(16).padStart(16, "0"),
+      onFault: (e) => faults.push(e.name + ":" + e.message),
+    });
+    const d = doc();
+    d.pages = [{ id: id(2), title: "导航", route: "/nav" }];
+    d.active = id(3);
+    engine.install(d);
+    expect(faults.join("|")).toContain("page");
+    expect(faults.join("|")).toContain("active 不在 pages 里");
+  });
+
+  it("重复页面 id：fault(page)", () => {
+    const faults: string[] = [];
+    const host = new FakeHost();
+    const container = host.create("div") as FakeEl;
+    let n = 100;
+    const engine = new Engine({
+      host,
+      container,
+      newId: () => (n++).toString(16).padStart(16, "0"),
+      onFault: (e) => faults.push(e.name + ":" + e.message),
+    });
+    const d = doc();
+    d.pages = [
+      { id: id(2), title: "导航", route: "/nav" },
+      { id: id(2), title: "重复", route: "/dup" },
+    ];
+    d.active = id(2);
+    engine.install(d);
+    expect(faults.join("|")).toContain("重复的页面 id");
+  });
+
+  it("合法 pages / active 正常装载", () => {
+    const faults: string[] = [];
+    const host = new FakeHost();
+    const container = host.create("div") as FakeEl;
+    let n = 100;
+    const engine = new Engine({
+      host,
+      container,
+      newId: () => (n++).toString(16).padStart(16, "0"),
+      onFault: (e) => faults.push(e.name + ":" + e.message),
+    });
+    const d = doc();
+    d.pages = [{ id: id(2), title: "导航", route: "/nav" }];
+    d.active = id(2);
+    engine.install(d);
+    expect(faults).toEqual([]);
+    expect(engine.currentPage).toBe(id(2));
   });
 
   it("kind 变了必须换元素，不能拿 span 当 button", () => {
@@ -1431,7 +1523,12 @@ describe("事件扩展", () => {
     const { engine } = setup(richDoc());
     const events: Array<{ type: string; action: string; prevent?: boolean }> = [];
     engine.onOutbound((m) => {
-      if (m.t === "event") events.push({ type: m.type, action: m.action, prevent: m.prevent });
+      if (m.t === "event")
+        events.push({
+          type: m.type,
+          action: m.action,
+          ...(m.prevent !== undefined ? { prevent: m.prevent } : {}),
+        });
     });
     expect(engine.dispatch(id(2), "click", "x")).toBe(true);
     expect(events).toEqual([{ type: "click", action: "action.block", prevent: true }]);

@@ -129,12 +129,13 @@
 | 两边窗口切片规则一致      | ✅   | `tools/verify-py.mjs`                                                                                      | —                                                        |
 | Python 方法覆盖           | 🟡   | `packages/sdk-py/src/nl_sdk/__init__.py`                                                                   | 无 `stack`、无 per-kind 构建器；暂缓，等单独的针对性设计 |
 | Python 包结构             | ✅   | `packages/sdk-py/pyproject.toml`、`packages/sdk-py/README.md`、`tools/verify-py.mjs`（包可导入、版本一致） | —                                                        |
+| Python SDK 单测           | ✅   | `packages/sdk-py/test_sdk.py`、`tools/test-py.mjs`                                                         | 仍无 `stack` / per-kind 构建器                           |
 
 ## 应用与验收
 
-| 能力                                   | 状态 | 证据                                             | 缺口 |
-| -------------------------------------- | ---- | ------------------------------------------------ | ---- |
-| e2e 稳定性（条件等待，不靠固定 sleep） | ✅   | `tools/verify.mjs`（`waitUntil`）、连跑 5 次全绿 | —    |
+| 能力                                   | 状态 | 证据                                                                 | 缺口                 |
+| -------------------------------------- | ---- | -------------------------------------------------------------------- | -------------------- |
+| e2e 稳定性（条件等待，不靠固定 sleep） | ✅   | `tools/e2e.mjs`（统一 harness）、`npm run verify:all`、连跑 5 次全绿 | CI 矩阵在 P4-05 收口 |
 
 | 能力                                                      | 状态 | 证据                                                                              | 缺口                           |
 | --------------------------------------------------------- | ---- | --------------------------------------------------------------------------------- | ------------------------------ |
@@ -146,11 +147,22 @@
 
 ## 工具链与工程
 
-| 能力                                 | 状态 | 证据                                                        | 缺口                               |
-| ------------------------------------ | ---- | ----------------------------------------------------------- | ---------------------------------- |
-| 构建 / 类型检查 / 单测 / lint / 格式 | ✅   | `package.json`、`packages/engine/test/engine.test.ts`       | —                                  |
-| 契约生成                             | ✅   | `tools/gen-kinds.mjs`、CI 里的 `git diff --exit-code`       | —                                  |
-| CI：check（Linux）                   | ✅   | `.github/workflows/ci.yml`（gen diff + build + check:docs） | —                                  |
-| CI：e2e（Windows）                   | ✅   | `.github/workflows/ci.yml`（setup-python 3.12）             | 仍依赖 runner 预装的 Edge          |
-| 工作区卫生                           | ✅   | `.gitignore`、`git status`                                  | —                                  |
-| 跨平台运行端到端                     | ✅   | `tools/browser.mjs`（NL_BROWSER + Win/macOS/Linux 路径）    | CI 的 e2e 仍只在 Windows runner 跑 |
+| 能力                                 | 状态 | 证据                                                                          | 缺口                               |
+| ------------------------------------ | ---- | ----------------------------------------------------------------------------- | ---------------------------------- |
+| 构建 / 类型检查 / 单测 / lint / 格式 | ✅   | `package.json`（`tsc -b`、`clean`、`check`）                                  | —                                  |
+| 单测与构建解耦                       | ✅   | `vitest.config.ts`、`tsconfig.test.base.json`                                 | —                                  |
+| 严格类型与异步 lint                  | ✅   | `tsconfig.base.json`、`eslint.config.js`                                      | —                                  |
+| 公共 API 快照                        | ✅   | `api/*.txt`、`tools/check-api.mjs`、`docs/api.md`                             | 只锁导出名，不锁签名               |
+| 包清单与静态路径                     | ✅   | `tools/check-packages.mjs`、`tools/safe-path.mjs`                             | —                                  |
+| 质量门自测                           | ✅   | `tools/test/check-docs.test.mjs`、`check-themes.test.mjs`                     | —                                  |
+| 覆盖率门槛                           | ✅   | `vitest.config.ts`、`npm run test:coverage`                                   | `host-dom` 单测未覆盖，靠 e2e 证明 |
+| schema 样本清单                      | ✅   | `packages/engine/test/samples.test.ts`、`schema/tree/invalid/manifest.json`   | —                                  |
+| 页面非法状态校验                     | ✅   | `packages/engine/src/engine.ts`、`packages/engine/test/engine.test.ts`        | —                                  |
+| 契约生成                             | ✅   | `tools/gen-kinds.mjs`、`tools/check-generated.mjs`                            | —                                  |
+| CI：unit（Linux/Windows）            | ✅   | `.github/workflows/ci.yml`（Node 22/24 矩阵，不 build）                       | —                                  |
+| CI：check（Linux）                   | ✅   | `.github/workflows/ci.yml`（check:ci + Python + audit critical + 覆盖率）     | —                                  |
+| CI：e2e（Windows + Linux）           | ✅   | `.github/workflows/ci.yml`（Edge / Chrome，verify:all）                       | —                                  |
+| CI 失败产物                          | ✅   | `.github/workflows/ci.yml`（coverage、截图、test-results）                    | —                                  |
+| 依赖卫生                             | ✅   | `vitest` 4.1.11、`.github/dependabot.yml`、`npm audit --audit-level=critical` | 仍有 dev 依赖的 moderate 告警      |
+| 工作区卫生                           | ✅   | `.gitignore`、`git status`                                                    | —                                  |
+| 跨平台运行端到端                     | ✅   | `tools/browser.mjs`（NL_BROWSER + Win/macOS/Linux 路径）                      | CI 的 e2e 仍只在 Windows runner 跑 |

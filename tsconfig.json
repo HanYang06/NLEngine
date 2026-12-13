@@ -1,0 +1,10 @@
+{
+  "files": [],
+  "references": [
+    { "path": "./packages/protocol" },
+    { "path": "./packages/engine" },
+    { "path": "./packages/components-basic" },
+    { "path": "./packages/theme" },
+    { "path": "./packages/sdk-ts" }
+  ]
+}

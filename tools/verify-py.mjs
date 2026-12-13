@@ -1,81 +1,16 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync } from "node:fs";
-import { homedir } from "node:os";
-import { join } from "node:path";
 import { basicKinds } from "../packages/components-basic/dist/index.js";
 import { Engine } from "../packages/engine/dist/index.js";
 import { Sdk } from "../packages/sdk-ts/dist/index.js";
 import { makeHost, byId, texts } from "./fake-dom.mjs";
+import { requirePython } from "./python.mjs";
 
 /**
  * 跨语言验证：树由 Python 造，引擎是 JS 的。
  * 这条通过，就说明协议真的可移植 —— 换语言只要照形状发 JSON。
  */
 
-// 本机装了 DSH 时，它带在 dsh-runtimes 里的 Python 也能直接用。
-// 先看 DSH_HOME，再退回 ~/.dsh；不写死用户名，也不指定某个具体运行时目录。
-function runtimePythons() {
-  const roots = [];
-  if (process.env.DSH_HOME) roots.push(join(process.env.DSH_HOME, "dsh-runtimes"));
-  roots.push(join(homedir(), ".dsh", "dsh-runtimes"));
-  const found = [];
-  for (const root of roots) {
-    let entries;
-    try {
-      entries = readdirSync(root);
-    } catch {
-      continue;
-    }
-    for (const entry of entries) {
-      const candidate = join(root, entry, "dependencies", "python", "python.exe");
-      if (existsSync(candidate)) found.push(candidate);
-    }
-  }
-  return found;
-}
-
-const CANDIDATES = [process.env.NL_PYTHON, ...runtimePythons(), "python", "python3", "py"].filter(Boolean);
-
-let py = null;
-let pyVersion = "";
-for (const c of CANDIDATES) {
-  if (c.includes("\\") || c.includes("/")) {
-    if (existsSync(c)) {
-      py = c;
-      break;
-    }
-    continue;
-  }
-  try {
-    pyVersion = String(execFileSync(c, ["--version"], { encoding: "utf8" })).trim();
-    py = c;
-    break;
-  } catch {
-    /* 试下一个 */
-  }
-}
-if (!py) {
-  console.error("找不到 Python（设置 NL_PYTHON）");
-  process.exit(2);
-}
-
-// SDK 用了 3.10+ 的语法（X | None、list[...]）；版本不对时给一句人话，别抛语法错
-if (!pyVersion) {
-  try {
-    pyVersion = String(execFileSync(py, ["--version"], { encoding: "utf8" })).trim();
-  } catch {
-    pyVersion = "";
-  }
-}
-const versionMatch = pyVersion.match(/(\d+)\.(\d+)/);
-if (
-  !versionMatch ||
-  Number(versionMatch[1]) < 3 ||
-  (Number(versionMatch[1]) === 3 && Number(versionMatch[2]) < 10)
-) {
-  console.error("需要 Python >= 3.10，当前是 " + (pyVersion || "未知版本") + "（设置 NL_PYTHON 指定解释器）");
-  process.exit(2);
-}
+const py = requirePython();
 
 const results = [];
 const check = (name, ok, detail = "") => {

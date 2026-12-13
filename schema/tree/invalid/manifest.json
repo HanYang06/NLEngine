@@ -2,55 +2,44 @@
   {
     "file": "duplicate-id.json",
     "type": "document",
-    "scope": "semantic",
-    "code": "E-TREE-DUP-ID"
-  },
-  {
-    "file": "order-duplicate.json",
-    "type": "document",
-    "scope": "semantic",
-    "code": "E-TREE-ORDER"
+    "scope": "engine",
+    "fault": "tree",
+    "match": "重复的节点 id"
   },
   {
     "file": "page-not-in-tree.json",
     "type": "document",
-    "scope": "semantic",
-    "code": "E-TREE-PAGE"
+    "scope": "engine",
+    "fault": "page",
+    "match": "页面不在树里"
   },
   {
     "file": "active-missing.json",
     "type": "document",
-    "scope": "semantic",
-    "code": "E-TREE-PAGE"
+    "scope": "engine",
+    "fault": "page",
+    "match": "active 不在 pages 里"
   },
   {
     "file": "node-in-settings.json",
     "type": "document",
-    "scope": "semantic",
-    "code": "E-TREE-NEST"
+    "scope": "engine",
+    "fault": "settings",
+    "match": "settings 字段不在契约里"
   },
   {
     "file": "unknown-field.json",
     "type": "node",
-    "scope": "shape",
-    "code": "E-TREE-PAYLOAD"
+    "scope": "schema"
   },
   {
     "file": "collection-empty-templates.json",
     "type": "node",
-    "scope": "shape",
-    "code": "E-TREE-PAYLOAD"
-  },
-  {
-    "file": "collection-duplicate-id.json",
-    "type": "node",
-    "scope": "semantic",
-    "code": "E-TREE-DUP-ID"
+    "scope": "schema"
   },
   {
     "file": "slot-span.json",
     "type": "node",
-    "scope": "shape",
-    "code": "E-TREE-PAYLOAD"
+    "scope": "schema"
   }
 ]

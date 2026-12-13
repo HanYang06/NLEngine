@@ -1,6 +1,7 @@
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
-import { extname, join, normalize } from "node:path";
+import { extname } from "node:path";
+import { resolveStaticPath } from "./safe-path.mjs";
 
 const ROOT = process.cwd();
 const PORT = Number(process.env.PORT ?? 5180);
@@ -14,7 +15,7 @@ const TYPES = {
   ".svg": "image/svg+xml",
 };
 
-createServer(async (req, res) => {
+const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url ?? "/", "http://localhost");
     if (url.pathname === "/favicon.ico") {
@@ -23,8 +24,8 @@ createServer(async (req, res) => {
     }
     let file = decodeURIComponent(url.pathname);
     if (file.endsWith("/")) file += "index.html";
-    const full = normalize(join(ROOT, file));
-    if (!full.startsWith(ROOT)) {
+    const full = resolveStaticPath(ROOT, file);
+    if (!full) {
       res.writeHead(403).end("forbidden");
       return;
     }
@@ -34,6 +35,8 @@ createServer(async (req, res) => {
   } catch {
     res.writeHead(404).end("not found");
   }
-}).listen(PORT, "127.0.0.1", () => {
-  console.log("http://127.0.0.1:" + PORT + "/apps/demo/");
+});
+server.listen(PORT, "127.0.0.1", () => {
+  const port = server.address().port;
+  console.log("READY http://127.0.0.1:" + port);
 });

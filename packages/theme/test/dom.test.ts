@@ -87,7 +87,7 @@ function setup(opts: { withExisting?: boolean; preload?: boolean } = {}) {
     themes,
     defaultTheme: "dark",
     document: doc as unknown as Document,
-    preload: opts.preload,
+    ...(opts.preload === undefined ? {} : { preload: opts.preload }),
   });
   return { doc, controller };
 }
