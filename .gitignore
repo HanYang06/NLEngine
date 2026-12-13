@@ -3,6 +3,8 @@ dist/
 *.tsbuildinfo
 __pycache__/
 *.pyc
+.venv/
+*.egg-info/
 apps/demo/shot-*.png
 apps/gallery/shot*.png
 apps/remote/shot*.png

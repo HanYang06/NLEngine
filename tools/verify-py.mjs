@@ -86,6 +86,18 @@ const check = (name, ok, detail = "") => {
 const raw = execFileSync(py, ["packages/sdk-py/example.py"], { encoding: "utf8" });
 const { doc, window, messages, version, events } = JSON.parse(raw);
 
+// 包结构：src 布局能被正常导入，版本和 pyproject 对齐
+let pkgVersion = "";
+try {
+  pkgVersion = execFileSync(py, ["-c", "import nl_sdk; print(nl_sdk.__version__)"], {
+    encoding: "utf8",
+    env: { ...process.env, PYTHONPATH: "packages/sdk-py/src" },
+  }).trim();
+} catch (error) {
+  pkgVersion = "ERR " + String(error instanceof Error ? error.message : error);
+}
+check("Python 包按 src 布局可导入", pkgVersion === "0.0.1", "v=" + pkgVersion);
+
 check("Python 造出的文档符合 schema 形状", doc.schema === "nlengine.tree/1" && doc.root.kind === "app");
 
 const host = makeHost();

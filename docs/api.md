@@ -261,11 +261,11 @@ attachSdk(sdk, { send, onMessage }, { reinstall: () => sdk.install(doc) });
 
 ## Python
 
-`packages/sdk-py/nl_sdk.py`，覆盖：`node` / `collection` / `document` / `window_slice` / 8 条消息 / `receive` / `on_event` / `on_fault` / `on_resync` / `on_geometry` / `version`。
+`packages/sdk-py/src/nl_sdk/__init__.py`（按 `src` 布局的包），覆盖：`node` / `collection` / `document` / `window_slice` / 8 条消息 / `receive` / `on_event` / `on_fault` / `on_resync` / `on_geometry` / `version`。
 
 与 TS 版的差异：
 
-- 没有 `stack`，没有 per-kind 构建器（P3-03）
+- 没有 `stack`，没有 per-kind 构建器（缺口见 [status.md](status.md) 的「Python 方法覆盖」）
 - `node(kind, ...)` 的 kind 是**位置参数专用**（因为 text 有个 settings 字段就叫 `kind`）
 - 不校验 settings 契约：未知字段会原样进 settings（TS 版会抛错）
 

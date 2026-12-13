@@ -10,6 +10,8 @@ import math
 import secrets
 from typing import Any, Callable
 
+__version__ = "0.0.1"
+
 _NODE_KEYS = {
     "order",
     "layout",
