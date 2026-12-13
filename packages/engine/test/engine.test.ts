@@ -657,6 +657,32 @@ describe("窗口化", () => {
     expect(list.vars.get("--nl-pad-top")).toBe("4000px");
     expect(engine.store.nodes.size).toBeLessThan(40);
   });
+
+  it("source 给数组会当场报 fault，而不是静默空白", () => {
+    const faults: string[] = [];
+    const d = windowDoc();
+    d.data = { feed: [{ id: "a", title: "一" }] };
+    const host = new FakeHost();
+    const container = host.create("div") as FakeEl;
+    const engine = new Engine({ host, container, onFault: (e) => faults.push(e.message) });
+    engine.install(d);
+
+    expect(faults.join("|")).toContain("不能是数组");
+    expect(byId(container, id(7))!.children.length).toBe(0);
+  });
+
+  it("source 给 map 会当场报 fault（map + window 不支持）", () => {
+    const faults: string[] = [];
+    const d = windowDoc();
+    d.data = { feed: { a: { title: "一" }, b: { title: "二" } } };
+    const host = new FakeHost();
+    const container = host.create("div") as FakeEl;
+    const engine = new Engine({ host, container, onFault: (e) => faults.push(e.message) });
+    engine.install(d);
+
+    expect(faults.join("|")).toContain("不支持 map 形态");
+    expect(byId(container, id(7))!.children.length).toBe(0);
+  });
 });
 
 describe("深树", () => {

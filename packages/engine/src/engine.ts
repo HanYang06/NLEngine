@@ -864,6 +864,31 @@ export class Engine {
     // 窗口化：source 是 { total, offset, items }，只展开 items 这一段
     let items: Record<string, unknown>[];
     if (coll.window) {
+      // 数组 / map 形态喂给窗口化集合都是配错：明确报 fault，而不是静默渲染空白
+      if (Array.isArray(raw)) {
+        this.fault(
+          "collection",
+          "窗口化集合的 source 必须是 { total, offset, items }，不能是数组：" +
+            coll.source +
+            "（节点 " +
+            collRec.node.id +
+            "）",
+        );
+      } else if (
+        raw !== null &&
+        typeof raw === "object" &&
+        !Array.isArray(raw) &&
+        !Array.isArray((raw as { items?: unknown }).items)
+      ) {
+        this.fault(
+          "collection",
+          "窗口化集合不支持 map 形态：source 应该是 { total, offset, items }，现在是对象但没有 items 数组：" +
+            coll.source +
+            "（节点 " +
+            collRec.node.id +
+            "）",
+        );
+      }
       const w = raw as { total?: number; offset?: number; items?: Record<string, unknown>[] } | undefined;
       items = Array.isArray(w?.items) ? w!.items! : [];
       this.applyWindow(
