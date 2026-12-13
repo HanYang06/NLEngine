@@ -54,15 +54,17 @@ export class Ui implements HandleHost {
   readonly registry = new ComponentRegistry();
 
   private _mounted = false;
+  private _disposed = false;
   private initialData: Record<string, unknown>;
   private activePage: Handle | null = null;
   private readonly factories = new Map<ComponentDefinition, ComponentFactory<never, Handle>>();
+  private readonly unsubscribeResync: () => void;
 
   constructor(sdk: Sdk, opts: UiOptions = {}) {
     this.sdk = sdk;
     this.initialData = opts.data ?? {};
     this.root = this.make("app", { order: 0 });
-    this.sdk.onResync((expect) => {
+    this.unsubscribeResync = this.sdk.onResync((expect) => {
       if (!this._mounted) return;
       this.sdk.version = expect;
       this._mounted = false;
@@ -72,6 +74,18 @@ export class Ui implements HandleHost {
 
   get mounted(): boolean {
     return this._mounted;
+  }
+
+  get disposed(): boolean {
+    return this._disposed;
+  }
+
+  /** 解绑 resync 回调并停用：同一个 Sdk 上换一个新 Ui 之前先调它 */
+  dispose(): void {
+    if (this._disposed) return;
+    this._disposed = true;
+    this._mounted = false;
+    this.unsubscribeResync();
   }
 
   newId(): string {
@@ -132,6 +146,7 @@ export class Ui implements HandleHost {
 
   /** 离线构建完成后一次性 install。 */
   mount(opts: MountOptions = {}): void {
+    this.assertAlive();
     if (this._mounted) throw new Error("已经 mount；resync 会自动重装");
     for (const page of this.pages) {
       if (!this.root.contains(page.handle)) throw new Error("页面没有挂到 root：" + page.title);
@@ -151,11 +166,13 @@ export class Ui implements HandleHost {
   }
 
   data(patch: Record<string, unknown>): void {
+    this.assertAlive();
     mergeData(this.initialData, patch);
     if (this._mounted) this.sdk.data(patch);
   }
 
   activate(page: Handle): void {
+    this.assertAlive();
     this.activePage = page;
     this.sdk.activate(page.id);
   }
@@ -216,8 +233,13 @@ export class Ui implements HandleHost {
   }
 
   private make<K extends KindName>(kind: K, init?: NodeInit<K>): Handle {
+    this.assertAlive();
     const node: SdkNode = this.sdk.node(kind, init ?? ({} as NodeInit<K>));
     return new Handle(node, this);
+  }
+
+  private assertAlive(): void {
+    if (this._disposed) throw new Error("Ui 已 dispose，不能再创建或操作句柄");
   }
 }
 

@@ -92,6 +92,7 @@
 | ✅ 契约有两个声明点（已修）             | 核心在 `kinds.json`，基础组件手写 `defineKind.fields`，没有交叉校验                         | `kinds.json` 分 core / basic，四份产物同源，两条一一对应测试兜住（P1-04）             |
 | ✅ 高层路由会崩（已修）                 | 两个页面共享同一个组件定义时，第二次导航抛「组件名重复」                                    | registry 对同一定义幂等、Ui 按定义缓存工厂；Router 用页面槽 + `activate`（P1-07）     |
 | ✅ App 与引擎分页脱节（已修）           | Router 不发 `activate`、换页 `clear` + `add` 把 DOM 真删掉重建                              | 页面槽常驻、换页只 `activate`，焦点/滚动由引擎恢复（P1-07）                           |
+| ✅ 回调只进不出（已修）                 | `Sdk.onEvent` 等没有退订口，`Ui` 的 resync 回调永久注册，同 Sdk 换 Ui 会互相重装            | `onX` 返回退订函数 + `offX`；`Ui.dispose()` 解绑 resync（P1-08）                      |
 | ✅ 本地与远端会分叉（已修）             | `Handle.set({settings})` 本地合并、引擎整值替换，`variant` 在远端丢失，下次 resync 又装回来 | `set` 把对象字段展开成 `settings.text` 这类点号 patch，本地与引擎逐子键替换（P1-06）  |
 | ✅ 异步通道必 stale（已修）             | 客户端只在收到 version 后推进 `base`，连发两条写操作第二条被丢并触发全树重装                | `base` = 已确认版本 + 在途条数；回执晚到只清在途、不回拨，resync 以引擎为准（P1-05）  |
 | ⚠️ 输入法在真实页面从未生效             | 三个 app 都 `bindEvents(container, engine)`，没传 host                                      | P3-08                                                                                 |

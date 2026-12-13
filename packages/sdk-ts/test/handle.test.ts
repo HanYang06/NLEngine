@@ -209,6 +209,50 @@ describe("Handle", () => {
     expect(text.toNode().settings).toEqual({ text: "b" });
   });
 
+  it("dispose 之后不再响应 resync，也不能继续操作", () => {
+    const { sdk, ui } = setup();
+    const sent: Up[] = [];
+    sdk.connect((m) => sent.push(m));
+    const page = ui.page({ title: "首页", route: "/" });
+    ui.root.add(page);
+    ui.mount();
+
+    const installs = () => sent.filter((m) => m.t === "install").length;
+    expect(installs()).toBe(1);
+
+    sdk.receive({ t: "resync", expect: 1 });
+    expect(installs()).toBe(2); // 没 dispose 时会自动重装
+
+    ui.dispose();
+    expect(ui.disposed).toBe(true);
+    sdk.receive({ t: "resync", expect: 1 });
+    expect(installs()).toBe(2); // 已 dispose：不再重装
+    expect(() => ui.activate(page)).toThrow(/dispose/);
+  });
+
+  it("同一个 Sdk 上换 Ui：dispose 旧的，新的 resync 照常重装", () => {
+    const sdk = new Sdk({ newId: counter() });
+    const sent: Up[] = [];
+    sdk.connect((m) => sent.push(m));
+
+    const oldUi = createUi(sdk);
+    const oldPage = oldUi.page({ title: "旧", route: "/old" });
+    oldUi.root.add(oldPage);
+    oldUi.mount();
+    oldUi.dispose();
+
+    const ui = createUi(sdk);
+    const page = ui.page({ title: "新", route: "/new" });
+    ui.root.add(page);
+    ui.mount();
+
+    const installs = () => sent.filter((m) => m.t === "install").length;
+    const before = installs();
+    sdk.receive({ t: "resync", expect: 1 });
+    expect(installs()).toBe(before + 1); // 只有新 Ui 重装
+    expect(ui.mounted).toBe(true);
+  });
+
   it("resync 默认用当前 Handle 树重装", () => {
     const { sdk, ui } = setup();
     const host = new FakeHost();

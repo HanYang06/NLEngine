@@ -71,17 +71,17 @@
 
 ## 高层应用层（实验，`packages/sdk-ts` 的 `handle/ui/app/layout`）
 
-| 能力                                                                       | 状态 | 证据                                                                                   | 缺口                                                   |
-| -------------------------------------------------------------------------- | ---- | -------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| Handle 结构操作（add / insertBefore / remove / moveTo / clone / set / on） | ✅   | `packages/sdk-ts/test/handle.test.ts`                                                  | —                                                      |
-| 挂载后结构变化实时同步到引擎                                               | ✅   | `packages/sdk-ts/test/handle.test.ts`                                                  | —                                                      |
-| Ui 挂载与 resync 自动重装                                                  | ✅   | `packages/sdk-ts/test/handle.test.ts`                                                  | 无 dispose、无注销（P1-08）                            |
-| 组件工厂 / registry / installPackage                                       | ✅   | `packages/sdk-ts/test/layout.test.ts`                                                  | registry 的 path/preview 未使用（P1-08）               |
-| App / Router 路由                                                          | ✅   | `packages/sdk-ts/test/app.test.ts`（换页走引擎分页、共享组件连续导航、元素复用与焦点） | —                                                      |
-| `Handle.set` 语义                                                          | ✅   | `packages/sdk-ts/test/handle.test.ts`（set 展开成点号 patch、非法字段 fault）          | —                                                      |
-| 生命周期                                                                   | ⬜   | `—`                                                                                    | 无 off / dispose（P1-08）                              |
-| 布局组件的 CSS 契约                                                        | 🟡   | `packages/sdk-ts/styles/layout.css`                                                    | `nl-card` 与基础包撞名、`--nl-gap` 不可主题化（P2-06） |
-| 被真实 app 使用                                                            | ⬜   | `—`                                                                                    | 三个 app 都只用裸 `Sdk`（P2-12 补 dogfood）            |
+| 能力                                                                       | 状态 | 证据                                                                                                    | 缺口                                                   |
+| -------------------------------------------------------------------------- | ---- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| Handle 结构操作（add / insertBefore / remove / moveTo / clone / set / on） | ✅   | `packages/sdk-ts/test/handle.test.ts`                                                                   | —                                                      |
+| 挂载后结构变化实时同步到引擎                                               | ✅   | `packages/sdk-ts/test/handle.test.ts`                                                                   | —                                                      |
+| Ui 挂载与 resync 自动重装                                                  | ✅   | `packages/sdk-ts/test/handle.test.ts`（dispose 后不再响应 resync）                                      | —                                                      |
+| 组件工厂 / registry / installPackage                                       | ✅   | `packages/sdk-ts/test/layout.test.ts`                                                                   | registry 的 path/preview 未使用（P1-09）               |
+| App / Router 路由                                                          | ✅   | `packages/sdk-ts/test/app.test.ts`（换页走引擎分页、共享组件连续导航、元素复用与焦点）                  | —                                                      |
+| `Handle.set` 语义                                                          | ✅   | `packages/sdk-ts/test/handle.test.ts`（set 展开成点号 patch、非法字段 fault）                           | —                                                      |
+| 生命周期                                                                   | ✅   | `packages/sdk-ts/test/handle.test.ts`、`packages/sdk-ts/test/sdk.test.ts`（onX 退订、offX、Ui.dispose） | —                                                      |
+| 布局组件的 CSS 契约                                                        | 🟡   | `packages/sdk-ts/styles/layout.css`                                                                     | `nl-card` 与基础包撞名、`--nl-gap` 不可主题化（P2-06） |
+| 被真实 app 使用                                                            | ⬜   | `—`                                                                                                     | 三个 app 都只用裸 `Sdk`（P2-12 补 dogfood）            |
 
 ## 样式与主题
 

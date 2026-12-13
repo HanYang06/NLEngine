@@ -129,7 +129,7 @@ const sdk = new Sdk({ newId? });
 
 发消息（`connect(send)` 之后）：`install` / `replace` / `insert` / `patch` / `remove` / `move` / `data` / `activate`，每条自动带 `base = 已确认版本 + 在途条数`——同步直连和异步通道连发都不会 stale；收到 `resync` 时以引擎的版本为准。
 
-收消息：`receive(msg)` 之后用 `onEvent` / `onFault` / `onResync` / `onGeometry` 注册回调；`version` 是引擎回执的当前版本。
+收消息：`receive(msg)` 之后用 `onEvent` / `onFault` / `onResync` / `onGeometry` 注册回调（各自返回退订函数，另有 `offEvent` / `offFault` / `offResync` / `offGeometry`）；`version` 是引擎回执的当前版本。
 
 ## 高层应用层（实验）
 
@@ -138,7 +138,7 @@ const sdk = new Sdk({ newId? });
 | 导出                                                                                                              | 作用                                                                                                         | 已知问题                                   |
 | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------ |
 | `Handle`                                                                                                          | 可变子树：`add` / `insertBefore` / `remove` / `moveTo` / `set` / `on` / `bind` / `find` / `clone` / `toNode` | `bind` 挂载后禁用；构造器静默丢弃 `layout` |
-| `Ui` / `createUi(sdk)`                                                                                            | 句柄树 + 组件工厂 + 一次性 `mount()`                                                                         | 无 `dispose`（P1-08）                      |
+| `Ui` / `createUi(sdk)`                                                                                            | 句柄树 + 组件工厂 + 一次性 `mount()`；`dispose()` 解绑 resync 并停用                                         | —                                          |
 | `defineComponent` / `ComponentRegistry` / `definePackage`                                                         | 组件定义、登记、打包                                                                                         | 同名重复登记会抛错（P1-07）                |
 | `App` / `createApp` / `Router` / `Outlet` / `definePage`                                                          | 壳 + 路由 + 页面加载；页面槽常驻，换页只走引擎 `activate`                                                    | —                                          |
 | `layoutComponents` / `layoutPackage`（`PageDef` / `SectionDef` / `CardDef` / `StackDef` / `GridDef` / `FormDef`） | 预置布局组件                                                                                                 | CSS 契约未收尾（P2-06）                    |

@@ -279,21 +279,48 @@ export class Sdk {
     }
   }
 
-  onEvent(cb: (e: { nodeId: string; targetId?: string; action: string; value?: string }) => void): void {
+  /** 订阅引擎推回来的事件；返回退订函数 */
+  onEvent(
+    cb: (e: { nodeId: string; targetId?: string; action: string; value?: string }) => void,
+  ): () => void {
     this.eventHandlers.push(cb);
+    return () => this.offEvent(cb);
   }
 
-  onFault(cb: (code: string, message: string) => void): void {
+  offEvent(cb: (e: { nodeId: string; targetId?: string; action: string; value?: string }) => void): void {
+    this.eventHandlers = this.eventHandlers.filter((h) => h !== cb);
+  }
+
+  onFault(cb: (code: string, message: string) => void): () => void {
     this.faultHandlers.push(cb);
+    return () => this.offFault(cb);
   }
 
-  onResync(cb: (expect: number) => void): void {
+  offFault(cb: (code: string, message: string) => void): void {
+    this.faultHandlers = this.faultHandlers.filter((h) => h !== cb);
+  }
+
+  onResync(cb: (expect: number) => void): () => void {
     this.resyncHandlers.push(cb);
+    return () => this.offResync(cb);
+  }
+
+  offResync(cb: (expect: number) => void): void {
+    this.resyncHandlers = this.resyncHandlers.filter((h) => h !== cb);
   }
 
   /** 滚动/尺寸变化：窗口化靠它算可见区间 */
-  onGeometry(cb: (g: { nodeId: string; x: number; y: number; width: number; height: number }) => void): void {
+  onGeometry(
+    cb: (g: { nodeId: string; x: number; y: number; width: number; height: number }) => void,
+  ): () => void {
     this.geometryHandlers.push(cb);
+    return () => this.offGeometry(cb);
+  }
+
+  offGeometry(
+    cb: (g: { nodeId: string; x: number; y: number; width: number; height: number }) => void,
+  ): void {
+    this.geometryHandlers = this.geometryHandlers.filter((h) => h !== cb);
   }
 }
 

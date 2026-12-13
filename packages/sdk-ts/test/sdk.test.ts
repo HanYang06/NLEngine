@@ -147,3 +147,23 @@ describe("窗口切片", () => {
     expect(w.offset + w.items.length).toBeLessThanOrEqual(10);
   });
 });
+
+describe("订阅", () => {
+  it("onX 返回退订函数，offX 也能退订", () => {
+    const sdk = new Sdk();
+    const seen: string[] = [];
+    const onEvent = (e: { nodeId: string; targetId?: string; action: string; value?: string }) =>
+      seen.push("event:" + e.nodeId);
+    const off = sdk.onEvent(onEvent);
+    sdk.receive({ t: "event", nodeId: "a", action: "x" });
+    off();
+    sdk.receive({ t: "event", nodeId: "b", action: "x" });
+    expect(seen).toEqual(["event:a"]);
+
+    const onFault = (code: string) => seen.push("fault:" + code);
+    sdk.onFault(onFault);
+    sdk.offFault(onFault);
+    sdk.receive({ t: "fault", code: "boom", message: "m" });
+    expect(seen).toEqual(["event:a"]);
+  });
+});
