@@ -46,11 +46,5 @@
     "type": "node",
     "scope": "semantic",
     "code": "E-TREE-DUP-ID"
-  },
-  {
-    "file": "partial-mode.json",
-    "type": "partial",
-    "scope": "shape",
-    "code": "E-TREE-MOUNT"
   }
 ]

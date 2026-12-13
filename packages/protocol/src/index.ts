@@ -39,13 +39,11 @@ export interface Node {
   settings?: Record<string, unknown>;
   bind?: Record<string, string>;
   on?: Record<string, string>;
-  emit?: Record<string, unknown>;
   slot?: Slot;
   collection?: Collection;
   a11y?: A11y;
   class?: string;
   title?: string;
-  source?: string;
 }
 
 export interface Page {
@@ -61,7 +59,6 @@ export interface TreeDocument {
   pages?: Page[];
   active?: string;
   data?: Record<string, unknown>;
-  ledger?: Record<string, unknown>;
 }
 
 export interface EventMessage {

@@ -2,13 +2,10 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://nlengine.dev/schema/tree/1",
   "title": "NLEngine Tree V1",
-  "description": "一棵树只有一个基础单元：节点。节点靠 id 认身份（出生即定、永不重算），靠 layout 嵌套成树。chain 这种结构地址是派生的，不进线格式；ledger 这种归属表由节点的 source 派生，也不进线格式。",
+  "description": "一棵树只有一个基础单元：节点。节点靠 id 认身份（出生即定、永不重算），靠 layout 嵌套成树；结构地址与归属表都是派生数据，不进线格式。",
   "oneOf": [
     {
       "$ref": "#/$defs/document"
-    },
-    {
-      "$ref": "#/$defs/partial"
     },
     {
       "$ref": "#/$defs/node"
@@ -173,10 +170,6 @@
         "title": {
           "type": "string"
         },
-        "source": {
-          "type": "string",
-          "description": "这条子树归哪个数据源管；归属表由它派生，不单独存"
-        },
         "order": {
           "type": "integer",
           "minimum": 0,
@@ -207,9 +200,6 @@
           "additionalProperties": {
             "type": "string"
           }
-        },
-        "emit": {
-          "type": "object"
         },
         "collection": {
           "$ref": "#/$defs/collection"
@@ -251,8 +241,7 @@
       "required": [
         "schema",
         "version",
-        "root",
-        "active"
+        "root"
       ],
       "properties": {
         "schema": {
@@ -276,45 +265,6 @@
         },
         "data": {
           "type": "object"
-        }
-      }
-    },
-    "partial": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "schema",
-        "mount",
-        "root"
-      ],
-      "properties": {
-        "schema": {
-          "const": "nlengine.tree/1"
-        },
-        "source": {
-          "type": "string",
-          "minLength": 1
-        },
-        "mount": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "parent"
-          ],
-          "properties": {
-            "parent": {
-              "$ref": "#/$defs/id"
-            },
-            "mode": {
-              "enum": [
-                "append",
-                "replace"
-              ]
-            }
-          }
-        },
-        "root": {
-          "$ref": "#/$defs/node"
         }
       }
     }

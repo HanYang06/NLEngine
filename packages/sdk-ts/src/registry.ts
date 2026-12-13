@@ -4,15 +4,13 @@ export interface ComponentRegistryEntry {
   readonly name: string;
   readonly definition: ComponentDefinition;
   readonly slots: readonly string[];
-  readonly path?: string;
-  readonly preview?: unknown;
 }
 
-/** 组件清单：name -> 定义 / slots / 文件路径 / preview。 */
+/** 组件清单：name -> 定义 / slots。 */
 export class ComponentRegistry {
   private readonly entries = new Map<string, ComponentRegistryEntry>();
 
-  add(def: ComponentDefinition, path?: string): ComponentRegistryEntry {
+  add(def: ComponentDefinition): ComponentRegistryEntry {
     const existing = this.entries.get(def.name);
     if (existing) {
       // 同一个定义重复登记是幂等的（多个页面共用同一组件）；不同定义同名才是冲突
@@ -23,8 +21,6 @@ export class ComponentRegistry {
       name: def.name,
       definition: def,
       slots: [...(def.slots ?? [])],
-      path,
-      preview: def.preview,
     };
     this.entries.set(def.name, entry);
     return entry;

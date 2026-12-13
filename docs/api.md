@@ -135,13 +135,13 @@ const sdk = new Sdk({ newId? });
 
 从 `@nl/sdk` 一并导出，但**没有文档承诺、没有 app 使用、已知缺陷未修**——只在了解 [status.md](status.md) 里标 ⚠️ 的条目后再用。
 
-| 导出                                                                                                              | 作用                                                                                                         | 已知问题                                   |
-| ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------ |
-| `Handle`                                                                                                          | 可变子树：`add` / `insertBefore` / `remove` / `moveTo` / `set` / `on` / `bind` / `find` / `clone` / `toNode` | `bind` 挂载后禁用；构造器静默丢弃 `layout` |
-| `Ui` / `createUi(sdk)`                                                                                            | 句柄树 + 组件工厂 + 一次性 `mount()`；`dispose()` 解绑 resync 并停用                                         | —                                          |
-| `defineComponent` / `ComponentRegistry` / `definePackage`                                                         | 组件定义、登记、打包                                                                                         | 同名重复登记会抛错（P1-07）                |
-| `App` / `createApp` / `Router` / `Outlet` / `definePage`                                                          | 壳 + 路由 + 页面加载；页面槽常驻，换页只走引擎 `activate`                                                    | —                                          |
-| `layoutComponents` / `layoutPackage`（`PageDef` / `SectionDef` / `CardDef` / `StackDef` / `GridDef` / `FormDef`） | 预置布局组件                                                                                                 | CSS 契约未收尾（P2-06）                    |
+| 导出                                                                                                              | 作用                                                                                                         | 已知问题                                                        |
+| ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------- |
+| `Handle`                                                                                                          | 可变子树：`add` / `insertBefore` / `remove` / `moveTo` / `set` / `on` / `bind` / `find` / `clone` / `toNode` | `bind` 挂载后禁用；构造器收到 `layout` 会直接报错（用 `add()`） |
+| `Ui` / `createUi(sdk)`                                                                                            | 句柄树 + 组件工厂 + 一次性 `mount()`；`dispose()` 解绑 resync 并停用                                         | —                                                               |
+| `defineComponent` / `ComponentRegistry` / `definePackage`                                                         | 组件定义、登记、打包                                                                                         | 同名重复登记会抛错（P1-07）                                     |
+| `App` / `createApp` / `Router` / `Outlet` / `definePage`                                                          | 壳 + 路由 + 页面加载；页面槽常驻，换页只走引擎 `activate`                                                    | —                                                               |
+| `layoutComponents` / `layoutPackage`（`PageDef` / `SectionDef` / `CardDef` / `StackDef` / `GridDef` / `FormDef`） | 预置布局组件                                                                                                 | CSS 契约未收尾（P2-06）                                         |
 
 ## 主题（`@nl/theme`）
 

@@ -15,13 +15,11 @@ _NODE_KEYS = {
     "layout",
     "bind",
     "on",
-    "emit",
     "slot",
     "collection",
     "a11y",
     "class",
     "title",
-    "source",
 }
 
 

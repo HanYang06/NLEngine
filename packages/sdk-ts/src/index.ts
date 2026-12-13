@@ -27,13 +27,11 @@ export interface SdkNode {
   settings?: Record<string, unknown>;
   bind?: Record<string, string>;
   on?: Record<string, string>;
-  emit?: Record<string, unknown>;
   slot?: Record<string, unknown>;
   collection?: Collection;
   a11y?: Record<string, unknown>;
   class?: string;
   title?: string;
-  source?: string;
 }
 
 const NODE_KEYS = new Set([
@@ -41,13 +39,11 @@ const NODE_KEYS = new Set([
   "layout",
   "bind",
   "on",
-  "emit",
   "slot",
   "collection",
   "a11y",
   "class",
   "title",
-  "source",
   "settings",
 ]);
 

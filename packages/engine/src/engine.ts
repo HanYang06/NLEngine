@@ -18,16 +18,7 @@ import type { InboundMessage, OutboundMessage } from "./protocol.js";
 
 /** 出错分类：外面可以按这个做重试/降级策略 */
 export type FaultCode =
-  | "kind"
-  | "settings"
-  | "collection"
-  | "bind"
-  | "move"
-  | "page"
-  | "tree"
-  | "runtime"
-  | "unimplemented"
-  | "stale";
+  "kind" | "settings" | "collection" | "bind" | "move" | "page" | "tree" | "runtime" | "stale";
 
 export interface EngineOptions {
   host: Host;
@@ -956,12 +947,6 @@ export class Engine {
       node.bind = undefined;
     }
     return node;
-  }
-
-  private resolve(path: string, item: Record<string, unknown>): unknown {
-    if (path === "item") return item;
-    if (path.startsWith("item.")) return getPath(item, path.slice(5));
-    return getPath(this.data, path);
   }
 
   private removeSubtree(id: Id): void {

@@ -7,7 +7,6 @@ import type { Ui } from "./ui.js";
  */
 export interface ComponentDefinition<P = unknown, H extends Handle = Handle> extends ComponentIdentity {
   readonly props?: unknown;
-  readonly preview?: unknown;
   /** 对外暴露的子句柄名字；用于 registry / 文档 / 校验。 */
   readonly slots?: readonly string[];
   create(ui: Ui, props: P): H;

@@ -78,8 +78,8 @@ const card = defineKind({
 ## 树格式的重置
 
 - `chain`（结构地址）和 `ledger`（归属表）是派生数据，已从线格式删掉；父链由树本身表达。
-- `partial` 文档（`mount.mode: append | replace`）只留在 schema 里，引擎没有实现，
-  schema 侧的去留见 P1-09。
+- `partial` 文档（`mount.mode: append | replace`）已从 schema 与样本里删掉——引擎从没实现过它；
+  节点上的 `emit` / `source` 也一并删除，不再有「有类型、没行为」的字段（P1-09）。
 
 ## 兜住它的测试
 

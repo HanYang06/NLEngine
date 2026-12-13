@@ -15,7 +15,7 @@ export interface HandleHost {
   patch?(handle: Handle, patch: Record<string, unknown>): void;
 }
 
-const OBJECT_FIELDS = ["settings", "bind", "on", "emit", "slot", "collection", "a11y"] as const;
+const OBJECT_FIELDS = ["settings", "bind", "on", "slot", "collection", "a11y"] as const;
 
 /** 本地按路径写，和引擎 setPath 同一套语义 */
 function setPathOn(target: Record<string, unknown>, segs: string[], value: unknown): void {
@@ -56,8 +56,10 @@ export class Handle {
   private _alive = true;
 
   constructor(node: SdkNode, host: HandleHost | null = null) {
+    if (node.layout && node.layout.length > 0) {
+      throw new Error("Handle 不接受 layout，请用 add() / insertBefore() 挂子节点");
+    }
     this.node = { ...node };
-    delete this.node.layout;
     this.host = host;
   }
 

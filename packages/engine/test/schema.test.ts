@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { describe, expect, it } from "vitest";
+import { Sdk } from "../../sdk-ts/src/index.ts";
 
 // 重置后的树格式必须自洽：例子全部合法，否则 schema 和样本各说各话。
 const SCHEMA = JSON.parse(readFileSync("schema/tree/tree.schema.json", "utf8"));
@@ -28,5 +29,16 @@ describe("树格式", () => {
   it("id 必须是 16 位小写十六进制", () => {
     expect(validate({ id: "ABC", kind: "column" })).toBe(false);
     expect(validate({ id: "a".repeat(16), kind: "column" })).toBe(true);
+  });
+
+  it("SDK 生成的文档能通过 schema（TS 类型与线格式不矛盾）", () => {
+    let n = 0;
+    const sdk = new Sdk({ newId: () => (++n).toString(16).padStart(16, "0") });
+    const doc = sdk.document(sdk.app({ layout: [sdk.column({ layout: [sdk.text({ text: "hi" })] })] }), {
+      pages: [],
+      active: "",
+      data: {},
+    });
+    expect(validate(doc), JSON.stringify(validate.errors ?? [])).toBe(true);
   });
 });
