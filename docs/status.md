@@ -95,12 +95,12 @@
 
 ## 样式与主题
 
-| 能力                                | 状态 | 证据                                                                                | 缺口                           |
-| ----------------------------------- | ---- | ----------------------------------------------------------------------------------- | ------------------------------ |
-| 核心 kind 的基础样式                | ✅   | `packages/engine/styles/base.css`、`tools/verify.mjs`                               | —                              |
-| 基础组件样式                        | 🟡   | `packages/components-basic/styles/basic.css`                                        | 无视觉断言（P3-05）            |
-| 主题切换（link 交换、持久化、防抖） | ✅   | `tools/verify-theme.mjs`                                                            | 单测只覆盖无 DOM 分支（P3-12） |
-| 主题 token 一致性                   | ✅   | `tools/check-themes.mjs`、`packages/sdk-ts/test/layout.test.ts`（布局包使用侧断言） | 其它样式包仍靠约定             |
+| 能力                                      | 状态 | 证据                                                                                                  | 缺口                                                   |
+| ----------------------------------------- | ---- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| 核心 kind 的基础样式                      | ✅   | `packages/engine/styles/base.css`、`tools/verify.mjs`                                                 | —                                                      |
+| 基础组件样式                              | 🟡   | `packages/components-basic/styles/basic.css`                                                          | 无视觉断言（P3-05）                                    |
+| 主题切换（link 交换、持久化、防抖、竞态） | ✅   | `packages/theme/test/dom.test.ts`（假 document 驱动加载/失败/竞态/preload）、`tools/verify-theme.mjs` | 假 document 而不是 jsdom，只覆盖 controller 用到的 API |
+| 主题 token 一致性                         | ✅   | `tools/check-themes.mjs`、`packages/sdk-ts/test/layout.test.ts`（布局包使用侧断言）                   | 其它样式包仍靠约定                                     |
 
 ## 跨语言
 

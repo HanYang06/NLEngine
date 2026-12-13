@@ -76,6 +76,8 @@ export class ThemeController {
 
     const existing = this.link ?? (doc.getElementById("nl-theme") as HTMLLinkElement | null);
     if (existing && existing.href === new URL(theme.href, doc.baseURI).href) {
+      // 已经就是这个主题：也要推进 generation，让还在路上的旧请求作废
+      this.generation++;
       this.link = existing;
       this.applyState(name);
       return;
