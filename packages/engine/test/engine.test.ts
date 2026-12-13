@@ -382,6 +382,36 @@ describe("协议", () => {
   });
 });
 
+describe("计数与回退可观测性", () => {
+  it("messages / faults / resyncs / byCode 各就各位", () => {
+    const host = new FakeHost();
+    const container = host.create("div") as FakeEl;
+    const faults: string[] = [];
+    const engine = new Engine({ host, container, onFault: (e) => faults.push(e.name ?? "") });
+
+    engine.receive({ t: "install", doc: doc() });
+    expect(engine.counters.messages).toBe(1);
+    expect(engine.counters.faults).toBe(0);
+
+    // 版本对不上：记一次 resync + 一个 stale fault，消息本身不应用
+    engine.receive({ t: "data", patch: { feed: [] }, base: 99 });
+    expect(engine.counters.messages).toBe(2);
+    expect(engine.counters.resyncs).toBe(1);
+    expect(engine.counters.faults).toBe(1);
+    expect(engine.counters.byCode.stale).toBe(1);
+
+    // 契约错误按码计数
+    engine.receive({ t: "patch", at: id(6), set: { "settings.nope": 1 } });
+    expect(engine.counters.faults).toBe(2);
+    expect(engine.counters.byCode.settings).toBe(1);
+
+    // 找不到节点是 tree
+    engine.receive({ t: "patch", at: "?".repeat(0) || "f".repeat(16), set: { class: "x" } });
+    expect(engine.counters.byCode.tree).toBeGreaterThanOrEqual(1);
+    expect(faults.length).toBeGreaterThanOrEqual(3);
+  });
+});
+
 describe("静态 bind", () => {
   it("装载时就按数据填好", () => {
     const d = doc();

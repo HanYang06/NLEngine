@@ -54,7 +54,7 @@
 - 计数，能看见
 - 回退率超阈值要能报警
 
-**现状：三条都没有。** 引擎只发 `fault` / `resync` 消息，没有内置计数与告警（P2-08）。
+**现状：计数有了，日志与告警阈值留给应用。** 引擎累计 `counters.messages / faults / resyncs / byCode`（不随 install 清零），回退率就是 `resyncs / messages`；demo 状态栏直接把它们显示出来。
 
 ## 6. 判断效率的指标
 

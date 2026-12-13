@@ -61,13 +61,13 @@
 
 ## 协议与版本
 
-| 能力                                                                                 | 状态 | 证据                                                                                | 缺口            |
-| ------------------------------------------------------------------------------------ | ---- | ----------------------------------------------------------------------------------- | --------------- |
-| 8 条上行消息（install / insert / replace / move / patch / remove / data / activate） | ✅   | `packages/engine/test/protocol.test.ts`                                             | —               |
-| 5 条下行消息（version / event / fault / resync / geometry）                          | ✅   | `packages/engine/test/engine.test.ts`（事件从引擎推回去、版本）                     | —               |
-| `base` 版本校验与 resync                                                             | ✅   | `packages/engine/test/engine.test.ts`（版本对不上就要求重发）                       | —               |
-| 客户端基版本推进                                                                     | ✅   | `packages/sdk-ts/test/sdk.test.ts`（异步通道连发多条不会 stale、resync 以引擎为准） | —               |
-| 回退可观测性（日志 / 计数 / 告警）                                                   | ⬜   | `docs/update-and-fallback.md`（设计）                                               | 未实现（P2-08） |
+| 能力                                                                                 | 状态 | 证据                                                                                          | 缺口             |
+| ------------------------------------------------------------------------------------ | ---- | --------------------------------------------------------------------------------------------- | ---------------- |
+| 8 条上行消息（install / insert / replace / move / patch / remove / data / activate） | ✅   | `packages/engine/test/protocol.test.ts`                                                       | —                |
+| 5 条下行消息（version / event / fault / resync / geometry）                          | ✅   | `packages/engine/test/engine.test.ts`（事件从引擎推回去、版本）                               | —                |
+| `base` 版本校验与 resync                                                             | ✅   | `packages/engine/test/engine.test.ts`（版本对不上就要求重发）                                 | —                |
+| 客户端基版本推进                                                                     | ✅   | `packages/sdk-ts/test/sdk.test.ts`（异步通道连发多条不会 stale、resync 以引擎为准）           | —                |
+| 回退与错误计数                                                                       | ✅   | `packages/engine/test/engine.test.ts`（计数与回退可观测性）、`tools/verify.mjs`（状态栏显示） | 告警阈值留给应用 |
 
 ## SDK 低层（`packages/sdk-ts`）
 

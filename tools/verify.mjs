@@ -57,6 +57,8 @@ try {
 
   check("页面加载无报错", errors.length === 0, errors.join(" | "));
   check("首屏按数据展开列表", (await page.locator(".nl-card").count()) === 3);
+  const statusText = (await page.locator("#status").textContent()) ?? "";
+  check("可观测性：状态栏显示 fault / resync 计数", /fault \d+ · resync \d+/.test(statusText), statusText);
 
   const created0 = await readCreated(page);
   await page.evaluate(() => {

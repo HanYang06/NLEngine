@@ -54,6 +54,7 @@ new Engine({
 | `reportGeometry(id)`             | 把某个节点的滚动位置和尺寸报出去                                                                                                                                                                     |
 | `reportAllGeometry()`            | 所有滚动节点重报一遍（窗口尺寸变化时用）                                                                                                                                                             |
 | `store`                          | 平表 `id → 记录`，调试用                                                                                                                                                                             |
+| `counters`                       | 累计计数：`messages` / `faults` / `resyncs` / `byCode`；回退率 = `resyncs / messages`                                                                                                                |
 
 ## Host：换一个渲染目标要实现什么
 

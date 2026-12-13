@@ -767,6 +767,17 @@ export class Engine {
   /** 当前版本号：每收到并应用一条消息 +1 */
   version = 0;
 
+  /**
+   * 累计计数：不随 install 清零。
+   * 回退率 = resyncs / messages；faults.byCode 能看出是哪一类错误在涨。
+   */
+  readonly counters: {
+    messages: number;
+    faults: number;
+    resyncs: number;
+    byCode: Partial<Record<FaultCode, number>>;
+  } = { messages: 0, faults: 0, resyncs: 0, byCode: {} };
+
   private outbound: Array<(m: OutboundMessage) => void> = [];
 
   /** 订阅引擎发出去的消息（版本/事件/出错/要求重来） */
@@ -786,13 +797,11 @@ export class Engine {
    * 版本对不上就不应用——让外面按「我现在是第几版」重发（回退阶梯的第一级）。
    */
   receive(msg: InboundMessage): void {
+    this.counters.messages++;
     if ("base" in msg && typeof msg.base === "number" && msg.base !== this.version) {
+      this.counters.resyncs++;
       this.emit({ t: "resync", expect: this.version });
-      this.emit({
-        t: "fault",
-        code: "stale",
-        message: "版本对不上：消息基于 " + msg.base + "，引擎在 " + this.version,
-      });
+      this.fault("stale", "版本对不上：消息基于 " + msg.base + "，引擎在 " + this.version);
       return;
     }
     this.renderer.resetCounts();
@@ -1063,6 +1072,8 @@ export class Engine {
   }
 
   private fault(code: FaultCode, message: string): void {
+    this.counters.faults++;
+    this.counters.byCode[code] = (this.counters.byCode[code] ?? 0) + 1;
     const err = new Error(message);
     err.name = code;
     this.opts.onFault?.(err);

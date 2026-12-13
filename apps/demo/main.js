@@ -306,6 +306,16 @@ void theme.start();
 render();
 
 function render() {
+  const counters = engine.counters;
   status.textContent =
-    "v" + sdk.version + " · 已创建元素 " + host.created + " · 树里节点 " + engine.store.nodes.size;
+    "v" +
+    sdk.version +
+    " · 已创建元素 " +
+    host.created +
+    " · 树里节点 " +
+    engine.store.nodes.size +
+    " · fault " +
+    counters.faults +
+    " · resync " +
+    counters.resyncs;
 }
