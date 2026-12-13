@@ -66,7 +66,7 @@ const card = defineKind({
 
 1. `defineKind({ name, fields, create?, update? })`
 2. `new Engine({ host, container, kinds: { ...basicKinds, ...myKinds } })`
-3. 自己的 CSS；类名建议加前缀，别和 `nl-card` 这类通用名撞（见 P2-06）
+3. 自己的 CSS；类名建议加前缀，别和 `nl-card` 这类通用名撞（布局包自己的卡片已经改叫 `nl-layout-card`）
 
 ## order：权威顺序是 order，不是 layout
 

@@ -36,15 +36,15 @@ export const SectionDef = defineComponent<unknown, SectionHandle>({
   },
 });
 
-/** 卡片：header / body / actions；复用 base.css 的 nl-card 类。 */
+/** 卡片：header / body / actions；类名用 nl-layout-card，避免和基础组件包的业务卡片撞。 */
 export const CardDef = defineComponent<unknown, CardHandle>({
   name: "nl/card",
   slots: ["header", "body", "actions"],
   create(ui: Ui) {
-    const root = ui.column({ class: "nl-card" });
-    const header = ui.row({ class: "nl-card__head" }).addTo(root);
-    const body = ui.column({ class: "nl-card__body" }).addTo(root);
-    const actions = ui.row({ class: "nl-card__actions" }).addTo(root);
+    const root = ui.column({ class: "nl-layout-card" });
+    const header = ui.row({ class: "nl-layout-card__head" }).addTo(root);
+    const body = ui.column({ class: "nl-layout-card__body" }).addTo(root);
+    const actions = ui.row({ class: "nl-layout-card__actions" }).addTo(root);
     return Object.assign(root, { header, body, actions });
   },
 });
@@ -63,6 +63,7 @@ export const GridDef = defineComponent({
   name: "nl/grid",
   slots: [],
   create(ui: Ui) {
+    // 换行只由 slot.flow 决定（data-flow 负责），CSS 不再重复声明 flex-wrap
     return ui.row({ class: "nl-grid", slot: { flow: "row-wrap", gap: 8 } });
   },
 });

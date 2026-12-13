@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 import {
   CardDef,
   PageDef,
@@ -87,5 +88,25 @@ describe("布局组件", () => {
       },
     });
     expect(() => ui.defineComponent(Other)).toThrow(/重复/);
+  });
+
+  it("布局卡片的类名与基础组件的业务卡片不冲突", () => {
+    const { ui } = setup();
+    const Card = ui.defineComponent(CardDef);
+    const card = Card();
+    expect(card.toNode().class).toBe("nl-layout-card");
+    expect(card.header.toNode().class).toBe("nl-layout-card__head");
+  });
+
+  it("布局 CSS 走主题 token，且不再定义 .nl-card", () => {
+    const css = readFileSync("packages/sdk-ts/styles/layout.css", "utf8");
+    expect(css).not.toMatch(/\.nl-card\b/);
+    expect(css).toMatch(/--nl-gap/);
+
+    const tokens = JSON.parse(readFileSync("packages/theme/styles/tokens.json", "utf8")) as {
+      tokens: Record<string, unknown>;
+    };
+    expect(tokens.tokens["--nl-gap"]).toBeDefined();
+    expect(tokens.tokens["--nl-gap-lg"]).toBeDefined();
   });
 });

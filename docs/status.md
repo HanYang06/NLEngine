@@ -81,26 +81,26 @@
 
 ## 高层应用层（实验，`packages/sdk-ts` 的 `handle/ui/app/layout`）
 
-| 能力                                                                       | 状态 | 证据                                                                                                    | 缺口                                                   |
-| -------------------------------------------------------------------------- | ---- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| Handle 结构操作（add / insertBefore / remove / moveTo / clone / set / on） | ✅   | `packages/sdk-ts/test/handle.test.ts`                                                                   | —                                                      |
-| 挂载后结构变化实时同步到引擎                                               | ✅   | `packages/sdk-ts/test/handle.test.ts`                                                                   | —                                                      |
-| Ui 挂载与 resync 自动重装                                                  | ✅   | `packages/sdk-ts/test/handle.test.ts`（dispose 后不再响应 resync）                                      | —                                                      |
-| 组件工厂 / registry / installPackage                                       | ✅   | `packages/sdk-ts/test/layout.test.ts`                                                                   | registry 的 path/preview 未使用（P1-09）               |
-| App / Router 路由                                                          | ✅   | `packages/sdk-ts/test/app.test.ts`（换页走引擎分页、共享组件连续导航、元素复用与焦点）                  | —                                                      |
-| `Handle.set` 语义                                                          | ✅   | `packages/sdk-ts/test/handle.test.ts`（set 展开成点号 patch、非法字段 fault）                           | —                                                      |
-| 生命周期                                                                   | ✅   | `packages/sdk-ts/test/handle.test.ts`、`packages/sdk-ts/test/sdk.test.ts`（onX 退订、offX、Ui.dispose） | —                                                      |
-| 布局组件的 CSS 契约                                                        | 🟡   | `packages/sdk-ts/styles/layout.css`                                                                     | `nl-card` 与基础包撞名、`--nl-gap` 不可主题化（P2-06） |
-| 被真实 app 使用                                                            | ⬜   | `—`                                                                                                     | 三个 app 都只用裸 `Sdk`（P2-12 补 dogfood）            |
+| 能力                                                                       | 状态 | 证据                                                                                                    | 缺口                                        |
+| -------------------------------------------------------------------------- | ---- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| Handle 结构操作（add / insertBefore / remove / moveTo / clone / set / on） | ✅   | `packages/sdk-ts/test/handle.test.ts`                                                                   | —                                           |
+| 挂载后结构变化实时同步到引擎                                               | ✅   | `packages/sdk-ts/test/handle.test.ts`                                                                   | —                                           |
+| Ui 挂载与 resync 自动重装                                                  | ✅   | `packages/sdk-ts/test/handle.test.ts`（dispose 后不再响应 resync）                                      | —                                           |
+| 组件工厂 / registry / installPackage                                       | ✅   | `packages/sdk-ts/test/layout.test.ts`                                                                   | registry 的 path/preview 未使用（P1-09）    |
+| App / Router 路由                                                          | ✅   | `packages/sdk-ts/test/app.test.ts`（换页走引擎分页、共享组件连续导航、元素复用与焦点）                  | —                                           |
+| `Handle.set` 语义                                                          | ✅   | `packages/sdk-ts/test/handle.test.ts`（set 展开成点号 patch、非法字段 fault）                           | —                                           |
+| 生命周期                                                                   | ✅   | `packages/sdk-ts/test/handle.test.ts`、`packages/sdk-ts/test/sdk.test.ts`（onX 退订、offX、Ui.dispose） | —                                           |
+| 布局组件的 CSS 契约                                                        | ✅   | `packages/sdk-ts/test/layout.test.ts`（类名不撞、走 token）                                             | —                                           |
+| 被真实 app 使用                                                            | ⬜   | `—`                                                                                                     | 三个 app 都只用裸 `Sdk`（P2-12 补 dogfood） |
 
 ## 样式与主题
 
-| 能力                                | 状态 | 证据                                                  | 缺口                                     |
-| ----------------------------------- | ---- | ----------------------------------------------------- | ---------------------------------------- |
-| 核心 kind 的基础样式                | ✅   | `packages/engine/styles/base.css`、`tools/verify.mjs` | —                                        |
-| 基础组件样式                        | 🟡   | `packages/components-basic/styles/basic.css`          | 无视觉断言（P3-05）                      |
-| 主题切换（link 交换、持久化、防抖） | ✅   | `tools/verify-theme.mjs`                              | 单测只覆盖无 DOM 分支（P3-12）           |
-| 主题 token 一致性                   | ✅   | `tools/check-themes.mjs`                              | 只校验 token 文件，不校验使用侧（P2-06） |
+| 能力                                | 状态 | 证据                                                                                | 缺口                           |
+| ----------------------------------- | ---- | ----------------------------------------------------------------------------------- | ------------------------------ |
+| 核心 kind 的基础样式                | ✅   | `packages/engine/styles/base.css`、`tools/verify.mjs`                               | —                              |
+| 基础组件样式                        | 🟡   | `packages/components-basic/styles/basic.css`                                        | 无视觉断言（P3-05）            |
+| 主题切换（link 交换、持久化、防抖） | ✅   | `tools/verify-theme.mjs`                                                            | 单测只覆盖无 DOM 分支（P3-12） |
+| 主题 token 一致性                   | ✅   | `tools/check-themes.mjs`、`packages/sdk-ts/test/layout.test.ts`（布局包使用侧断言） | 其它样式包仍靠约定             |
 
 ## 跨语言
 

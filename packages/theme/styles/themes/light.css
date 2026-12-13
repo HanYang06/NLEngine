@@ -11,5 +11,7 @@
   --nl-accent: #2563eb;
   --nl-radius: 10px;
   --nl-radius-sm: 8px;
+  --nl-gap: 8px;
+  --nl-gap-lg: 12px;
   --nl-font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
 }

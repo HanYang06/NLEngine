@@ -1,18 +1,18 @@
-/* 布局组件的结构样式；颜色全部走 @nl/theme 的 token。 */
+/* 布局组件的结构样式；间距与颜色全部走 @nl/theme 的 token。 */
 
 .nl-page {
   display: flex;
   flex-direction: column;
   min-height: 0;
   height: 100%;
-  gap: var(--nl-gap, 12px);
+  gap: var(--nl-gap-lg, 12px);
 }
 .nl-page__header,
 .nl-page__footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--nl-gap, 12px);
+  gap: var(--nl-gap-lg, 12px);
   flex: none;
 }
 .nl-page__body {
@@ -20,7 +20,7 @@
   flex: 1 1 auto;
   min-height: 0;
   min-width: 0;
-  gap: var(--nl-gap, 12px);
+  gap: var(--nl-gap-lg, 12px);
 }
 .nl-page__main {
   display: flex;
@@ -28,21 +28,25 @@
   flex: 1 1 auto;
   min-width: 0;
   min-height: 0;
-  gap: var(--nl-gap, 12px);
+  gap: var(--nl-gap-lg, 12px);
 }
 .nl-page__aside {
   display: flex;
   flex-direction: column;
-  flex: none;
-  width: 240px;
+  flex: 0 0 240px;
+  max-width: 40%;
   min-height: 0;
-  gap: var(--nl-gap, 12px);
+  gap: var(--nl-gap-lg, 12px);
+}
+/* 没往里放东西的侧栏不占位 */
+.nl-page__aside:empty {
+  display: none;
 }
 
 .nl-section {
   display: flex;
   flex-direction: column;
-  gap: var(--nl-gap, 12px);
+  gap: var(--nl-gap, 8px);
   min-width: 0;
 }
 .nl-section__header,
@@ -59,15 +63,40 @@
   min-width: 0;
 }
 
+/* 布局卡片：和基础组件包里的业务卡片是两种东西，类名刻意不同 */
+.nl-layout-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nl-gap, 8px);
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--nl-border);
+  border-radius: var(--nl-radius);
+  background: var(--nl-surface);
+}
+.nl-layout-card__head,
+.nl-layout-card__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nl-gap, 8px);
+}
+.nl-layout-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nl-gap, 8px);
+  min-width: 0;
+}
+
 .nl-stack {
   display: flex;
   flex-direction: column;
   gap: var(--nl-gap, 8px);
   min-width: 0;
 }
+/* 换行由 slot.flow=row-wrap（data-flow）负责，这里只管网格的排布特性 */
 .nl-grid {
   display: flex;
-  flex-wrap: wrap;
   align-content: flex-start;
   gap: var(--nl-gap, 8px);
   min-width: 0;
@@ -75,7 +104,7 @@
 .nl-form {
   display: flex;
   flex-direction: column;
-  gap: var(--nl-gap, 12px);
+  gap: var(--nl-gap-lg, 12px);
 }
 .nl-form__fields {
   display: flex;

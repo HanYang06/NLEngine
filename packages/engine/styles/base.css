@@ -18,6 +18,9 @@
   --nl-accent: #3b82f6;
   --nl-radius: 10px;
   --nl-radius-sm: 8px;
+  /* 布局组件用的间距；主题里也会定义，这里是没装主题时的兜底 */
+  --nl-gap: 8px;
+  --nl-gap-lg: 12px;
   --nl-font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
