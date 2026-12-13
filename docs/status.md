@@ -1,6 +1,6 @@
 # 现状：能力、证据与缺口
 
-**最后核对**：2026-12-13，基线 `686f695` + 在途工作区（重构未提交，见 [P3-01](backlog.md)）。
+**最后核对**：2026-12-13；状态随每项 backlog 提交更新。
 
 这份表是**唯一的状态来源**：怎么用看 [README](../README.md)，接下来做什么看 [backlog.md](backlog.md)，文档目录见 [docs 索引](README.md)。
 
@@ -18,27 +18,27 @@
 
 ## 引擎（`packages/engine`）
 
-| 能力                                                   | 状态 | 证据                                                                          | 缺口                                                        |
-| ------------------------------------------------------ | ---- | ----------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| 整树装载 `install`                                     | ✅   | `packages/engine/test/engine.test.ts`（装载）                                 | —                                                           |
-| 分块装载 `installChunked`                              | ✅   | `packages/engine/test/engine.test.ts`（分块装载）                             | 端到端未覆盖（P3-06）                                       |
-| 单节点 `patch`                                         | ✅   | `packages/engine/test/engine.test.ts`（单节点更新）                           | —                                                           |
-| 局部树 `replace`                                       | ✅   | `packages/engine/test/engine.test.ts`（局部树更新）                           | —                                                           |
-| 数据更新 `applyData`（数组 / map / select / 嵌套集合） | ✅   | `packages/engine/test/engine.test.ts`（数据更新、map 形态、select、嵌套集合） | —                                                           |
-| 换页 `activate`（收起来、上限、焦点、滚动）            | ✅   | `packages/engine/test/engine.test.ts`（路由、换页保住状态）                   | —                                                           |
-| 重排只搬该搬的（LIS）                                  | ✅   | `packages/engine/test/engine.test.ts`（重排只搬该搬的）                       | —                                                           |
-| 事件委托与冒泡                                         | ✅   | `packages/engine/test/protocol.test.ts`（事件冒泡）                           | 事件种类只有 7 个（P2-04）                                  |
-| 静态 `bind`                                            | ✅   | `packages/engine/test/engine.test.ts`（静态 bind）                            | —                                                           |
-| 窗口化 `collection.window`                             | ✅   | `packages/engine/test/engine.test.ts`（窗口化）、`tools/verify.mjs`           | map 形态 + 窗口化不支持（P2-07）                            |
-| 几何回流（滚动）                                       | ✅   | `packages/engine/test/engine.test.ts`（几何回流）、`tools/verify.mjs`         | —                                                           |
-| 几何回流（尺寸变化）                                   | 🟡   | `packages/engine/src/host-dom.ts`（`observeResize`）                          | 无单测，三个 app 都没接（P3-08）                            |
-| 输入法合成期间不写 value                               | 🟡   | `packages/engine/test/engine.test.ts`（输入法）                               | 三个 app 调 `bindEvents` 未传 host，真实页面不生效（P3-08） |
-| 深树上限（默认 1000）                                  | ✅   | `packages/engine/test/engine.test.ts`（深树）                                 | 仍是递归挂载（P2-09）                                       |
-| settings 契约校验                                      | ✅   | `packages/engine/test/engine.test.ts`（组件契约、patch 也要守契约）           | —                                                           |
-| 运行时异常隔离                                         | ⬜   | `—`                                                                           | 业务 kind 抛错会冲出 `receive`（P1-02）                     |
-| 卸载钩子 `destroy`                                     | ⬜   | `—`                                                                           | `install` 清空时不调用（P1-03）                             |
-| 子节点顺序语义                                         | ⚠️   | `packages/engine/test/engine.test.ts`（按 order 排序）                        | 缺省 `order` 时 `replace` 后按 id 重排（P1-01）             |
-| 保留字段 `emit` / `source`                             | ⬜   | `—`                                                                           | 有类型、无行为（P1-09）                                     |
+| 能力                                                   | 状态 | 证据                                                                                              | 缺口                                                        |
+| ------------------------------------------------------ | ---- | ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| 整树装载 `install`                                     | ✅   | `packages/engine/test/engine.test.ts`（装载）                                                     | —                                                           |
+| 分块装载 `installChunked`                              | ✅   | `packages/engine/test/engine.test.ts`（分块装载）                                                 | 端到端未覆盖（P3-06）                                       |
+| 单节点 `patch`                                         | ✅   | `packages/engine/test/engine.test.ts`（单节点更新）                                               | —                                                           |
+| 局部树 `replace`                                       | ✅   | `packages/engine/test/engine.test.ts`（局部树更新）                                               | —                                                           |
+| 数据更新 `applyData`（数组 / map / select / 嵌套集合） | ✅   | `packages/engine/test/engine.test.ts`（数据更新、map 形态、select、嵌套集合）                     | —                                                           |
+| 换页 `activate`（收起来、上限、焦点、滚动）            | ✅   | `packages/engine/test/engine.test.ts`（路由、换页保住状态）                                       | —                                                           |
+| 重排只搬该搬的（LIS）                                  | ✅   | `packages/engine/test/engine.test.ts`（重排只搬该搬的）                                           | —                                                           |
+| 事件委托与冒泡                                         | ✅   | `packages/engine/test/protocol.test.ts`（事件冒泡）                                               | 事件种类只有 7 个（P2-04）                                  |
+| 静态 `bind`                                            | ✅   | `packages/engine/test/engine.test.ts`（静态 bind）                                                | —                                                           |
+| 窗口化 `collection.window`                             | ✅   | `packages/engine/test/engine.test.ts`（窗口化）、`tools/verify.mjs`                               | map 形态 + 窗口化不支持（P2-07）                            |
+| 几何回流（滚动）                                       | ✅   | `packages/engine/test/engine.test.ts`（几何回流）、`tools/verify.mjs`                             | —                                                           |
+| 几何回流（尺寸变化）                                   | 🟡   | `packages/engine/src/host-dom.ts`（`observeResize`）                                              | 无单测，三个 app 都没接（P3-08）                            |
+| 输入法合成期间不写 value                               | 🟡   | `packages/engine/test/engine.test.ts`（输入法）                                                   | 三个 app 调 `bindEvents` 未传 host，真实页面不生效（P3-08） |
+| 深树上限（默认 1000）                                  | ✅   | `packages/engine/test/engine.test.ts`（深树）                                                     | 仍是递归挂载（P2-09）                                       |
+| settings 契约校验                                      | ✅   | `packages/engine/test/engine.test.ts`（组件契约、patch 也要守契约）                               | —                                                           |
+| 运行时异常隔离                                         | ⬜   | `—`                                                                                               | 业务 kind 抛错会冲出 `receive`（P1-02）                     |
+| 卸载钩子 `destroy`                                     | ⬜   | `—`                                                                                               | `install` 清空时不调用（P1-03）                             |
+| 子节点顺序语义                                         | ✅   | `packages/engine/test/engine.test.ts`（顺序语义）、`packages/sdk-ts/test/sdk.test.ts`（节点顺序） | —                                                           |
+| 保留字段 `emit` / `source`                             | ⬜   | `—`                                                                                               | 有类型、无行为（P1-09）                                     |
 
 ## 组件契约
 

@@ -1,4 +1,8 @@
 import { Engine, DomHost, bindEvents, defaultKinds } from "../../packages/engine/dist/index.js";
+import { basicKinds } from "../../packages/components-basic/dist/index.js";
+import { createThemeController, defineTheme } from "../../packages/theme/dist/index.js";
+
+const ALL_KINDS = { ...defaultKinds, ...basicKinds };
 
 const host = new DomHost();
 const container = document.getElementById("app");
@@ -25,7 +29,7 @@ function build() {
   const rootId = nid();
   const cells = [];
 
-  for (const kind of Object.keys(defaultKinds)) {
+  for (const kind of Object.keys(ALL_KINDS)) {
     if (kind === "app") continue;
     const name = nid();
     const cell = nid();
@@ -48,7 +52,7 @@ function build() {
   }
 
   return {
-    schema: "dendro.tree/1",
+    schema: "nlengine.tree/1",
     version: 1,
     root: {
       id: rootId,
@@ -67,7 +71,7 @@ function build() {
               kind: "text",
               order: 0,
               settings: {
-                text: "组件展台 · " + Object.keys(defaultKinds).length + " 个 kind",
+                text: "组件展台 · " + Object.keys(ALL_KINDS).length + " 个 kind",
                 kind: "title",
               },
             },
@@ -81,9 +85,25 @@ function build() {
 }
 
 const doc = build();
-const engine = new Engine({ host, container });
+const engine = new Engine({ host, container, kinds: basicKinds });
 engine.install(doc);
 bindEvents(container, engine);
+
+const theme = createThemeController({
+  themes: [
+    defineTheme({ name: "dark", label: "深色", href: "/packages/theme/styles/themes/dark.css" }),
+    defineTheme({ name: "light", label: "浅色", href: "/packages/theme/styles/themes/light.css" }),
+  ],
+  defaultTheme: "dark",
+});
+const themeToggle = document.getElementById("theme-toggle");
+theme.onChange((name) => {
+  if (themeToggle) themeToggle.textContent = name === "dark" ? "浅色" : "深色";
+});
+themeToggle?.addEventListener("click", () => {
+  void theme.set(theme.current === "dark" ? "light" : "dark");
+});
+void theme.start();
 
 // 滚动容器
 const scroll = container.querySelector(".gallery-scroll");

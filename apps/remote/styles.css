@@ -1,4 +1,5 @@
 @import "../../packages/engine/styles/base.css";
+@import "../../packages/components-basic/styles/basic.css";
 
 * {
   box-sizing: border-box;

@@ -4,11 +4,28 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>NLEngine demo</title>
+    <link id="nl-theme" rel="stylesheet" href="/packages/theme/styles/themes/dark.css" />
+    <script>
+      (() => {
+        try {
+          const name = localStorage.getItem("nlengine.theme") || "dark";
+          document.documentElement.dataset.nlTheme = name;
+          if (name !== "dark") {
+            document.getElementById("nl-theme").href = "/packages/theme/styles/themes/" + name + ".css";
+          }
+        } catch {
+          /* localStorage 不可用时保持默认主题 */
+        }
+      })();
+    </script>
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
     <div id="app"></div>
     <div id="status">—</div>
+    <script type="importmap">
+      { "imports": { "@nl/engine": "/packages/engine/dist/index.js" } }
+    </script>
     <script type="module" src="./main.js"></script>
   </body>
 </html>

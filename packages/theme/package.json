@@ -1,0 +1,17 @@
+{
+  "name": "@nl/theme",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./themes/dark.css": "./styles/themes/dark.css",
+    "./themes/light.css": "./styles/themes/light.css",
+    "./tokens.json": "./styles/tokens.json"
+  }
+}

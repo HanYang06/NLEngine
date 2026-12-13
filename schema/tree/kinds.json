@@ -1,6 +1,6 @@
 {
   "format": "nlengine.kinds/1",
-  "note": "这是引擎自带的核心组件。业务组件不放这里，由应用自己通过 EngineOptions.kinds 提供。",
+  "note": "引擎只带把树摆出来的核心原语；业务 / 样式组件放在 @nl/components-basic 或应用自己的包。",
   "kinds": {
     "app": {
       "name": "string",
@@ -10,9 +10,7 @@
     "row": {
       "spread": "boolean"
     },
-    "panel": {},
     "list": {},
-    "split": {},
     "text": {
       "text": "string",
       "kind": "string"
@@ -24,15 +22,6 @@
     "input": {
       "placeholder": "string",
       "value": "string"
-    },
-    "card": {
-      "title": "string",
-      "meta": "string",
-      "text": "string"
-    },
-    "item": {
-      "title": "string",
-      "meta": "string"
     }
   }
 }

@@ -1,7 +1,7 @@
 export type { A11y, Collection, EventMessage, Id, Node, Page, Slot, TreeDocument } from "./types.js";
 export type { El, Host } from "./host.js";
-export type { Handle, Kind, KindCtx } from "./kinds.js";
-export { defaultKinds, fallbackKind } from "./kinds.js";
+export type { Handle, Kind, KindCtx, KindDefinition } from "./kinds.js";
+export { applyCommon, defaultKinds, defineKind, fallbackKind } from "./kinds.js";
 export type { Rec } from "./store.js";
 export { Store, getPath, setPath, mergePatch, collectPaths } from "./store.js";
 export { Engine, type EngineOptions, type FaultCode } from "./engine.js";

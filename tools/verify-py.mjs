@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
+import { basicKinds } from "../packages/components-basic/dist/index.js";
 import { Engine } from "../packages/engine/dist/index.js";
 import { Sdk } from "../packages/sdk-ts/dist/index.js";
 import { makeHost, byId, texts } from "./fake-dom.mjs";
@@ -46,13 +47,13 @@ const check = (name, ok, detail = "") => {
 };
 
 const raw = execFileSync(py, ["packages/sdk-py/example.py"], { encoding: "utf8" });
-const { doc, window } = JSON.parse(raw);
+const { doc, window, messages, version, events } = JSON.parse(raw);
 
 check("Python 造出的文档符合 schema 形状", doc.schema === "nlengine.tree/1" && doc.root.kind === "app");
 
 const host = makeHost();
 const container = host.create("div");
-const engine = new Engine({ host, container });
+const engine = new Engine({ host, container, kinds: basicKinds });
 engine.install(doc);
 
 const list = byId(container, doc.root.layout[0].layout[2].id);
@@ -78,6 +79,20 @@ check(
   "窗口切片规则两边一致",
   window.offset === tsWindow.offset && window.count === tsWindow.items.length,
   "py=" + window.offset + "/" + window.count + " ts=" + tsWindow.offset + "/" + tsWindow.items.length,
+);
+
+check(
+  "Python 消息带 base / insert / move",
+  messages.insert.base === 0 &&
+    messages.insert.before === "sibling" &&
+    messages.move.base === 0 &&
+    messages.move.before === "c",
+  JSON.stringify(messages),
+);
+check(
+  "Python receive 更新 version / event",
+  version === 7 && events.length === 1 && events[0].action === "action.x",
+  "v=" + version + " events=" + events.length,
 );
 
 // 发一条 patch 消息过去

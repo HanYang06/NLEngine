@@ -45,7 +45,7 @@ for (const n of names) {
   const fields = kinds[n];
   const entries = Object.entries(fields);
   if (entries.length === 0) {
-    lines.push("  " + n + ": Record<string, never>;");
+    lines.push("  " + n + ": Record<never, never>;");
     continue;
   }
   lines.push("  " + n + ": {");

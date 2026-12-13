@@ -1,5 +1,5 @@
 import type { El, Host } from "./host.js";
-import { KIND_FIELDS } from "./generated/kinds.js";
+import { KIND_FIELDS, type SettingType } from "./generated/kinds.js";
 import { defaultKinds, type Kind } from "./kinds.js";
 import { Renderer } from "./render.js";
 import {
@@ -74,6 +74,7 @@ export class Engine {
   private opts: EngineOptions;
 
   private kinds: Record<string, Kind>;
+  private kindFields = new Map<string, Record<string, SettingType>>();
   private data: Record<string, unknown> = {};
   private pageIds = new Set<Id>();
   private activePage: Id | null = null;
@@ -95,6 +96,10 @@ export class Engine {
     this.maxParked = opts.maxParked ?? 5;
     this.maxDepth = opts.maxDepth ?? 1000;
     this.kinds = { ...defaultKinds, ...(opts.kinds ?? {}) };
+    for (const [name, kind] of Object.entries(this.kinds)) {
+      const fields = kind.fields ?? KIND_FIELDS[name as keyof typeof KIND_FIELDS];
+      if (fields) this.kindFields.set(name, fields);
+    }
     this.renderer = new Renderer(this.store, opts.host, this.kinds, (rec) => !this.isParked(rec.node.id));
   }
 
@@ -182,11 +187,17 @@ export class Engine {
     return this.pageIds.has(id) && id !== this.activePage;
   }
 
-  private build(node: Node, parent: Id | null, depth = 0): Rec {
+  /** 没写 order 的节点，按它在 layout 里的位置当 10 / 20 / 30… */
+  private normalizeOrder(node: Node, layoutIndex: number): number {
+    return typeof node.order === "number" ? node.order : (layoutIndex + 1) * 10;
+  }
+
+  private build(node: Node, parent: Id | null, depth = 0, layoutIndex = 0): Rec {
+    const order = this.normalizeOrder(node, layoutIndex);
     if (depth > this.maxDepth) {
       this.fault("tree", "树太深了（超过 " + this.maxDepth + " 层），节点 " + node.id + " 下面的不再展开");
       // 自己还是挂上去，只是不再往下走
-      return this.store.add({ ...node, layout: [] }, parent);
+      return this.store.add({ ...node, order, layout: [] }, parent, layoutIndex);
     }
     const dup = this.store.get(node.id);
     if (dup) {
@@ -194,7 +205,7 @@ export class Engine {
       return dup;
     }
     if (!this.kinds[node.kind]) this.fault("kind", "未知 kind：" + node.kind + "（节点 " + node.id + "）");
-    const fields = KIND_FIELDS[node.kind as keyof typeof KIND_FIELDS];
+    const fields = this.kindFields.get(node.kind);
     if (fields) {
       for (const [key, value] of Object.entries(node.settings ?? {})) {
         if (value === undefined || value === null) continue;
@@ -221,16 +232,19 @@ export class Engine {
     const rec = this.store.add(
       {
         ...node,
+        order,
         layout: node.layout ? [...node.layout] : [],
       },
       parent,
+      layoutIndex,
     );
     this.registerBinds(rec);
     if (node.collection) {
       this.collections.add(node.id);
       return rec;
     }
-    for (const child of node.layout ?? []) this.build(child, node.id, depth + 1);
+    const children = node.layout ?? [];
+    for (let i = 0; i < children.length; i++) this.build(children[i]!, node.id, depth + 1, i);
     return rec;
   }
 
@@ -290,8 +304,10 @@ export class Engine {
 
   /** 把某个节点下面还没建的子树补建出来（惰性挂载用） */
   private buildDeeper(rec: Rec): void {
-    for (const child of rec.node.layout ?? []) {
-      if (!this.store.get(child.id)) this.build(child, rec.node.id, this.depthOf(rec.node.id));
+    const children = rec.node.layout ?? [];
+    for (let i = 0; i < children.length; i++) {
+      const child = children[i]!;
+      if (!this.store.get(child.id)) this.build(child, rec.node.id, this.depthOf(rec.node.id), i);
     }
   }
 
@@ -316,10 +332,12 @@ export class Engine {
   // ---------- 四种更新 ----------
 
   /** 局部树 / 单节点：让 at 这棵子树等价于 next，但 at 自己的身份和元素保留 */
-  replace(at: Id, next: Node): void {
+  replace(at: Id, next: Node, layoutIndex?: number): void {
     const rec = this.store.get(at);
     if (!rec) return this.fault("tree", "replace 失败：找不到节点 " + at);
     if (next.id !== at) return this.fault("tree", "replace 失败：with.id 必须等于 at");
+    const index = layoutIndex ?? rec.layoutIndex;
+    rec.layoutIndex = index;
 
     // kind 一变，元素就得重造——不能拿 span 去当 button 用
     const kindChanged = rec.node.kind !== next.kind;
@@ -327,7 +345,12 @@ export class Engine {
 
     this.unregisterBinds(at);
     // layout 留下来：以后 buildDeeper（惰性挂载）还要靠它
-    rec.node = { ...next, layout: next.layout ? [...next.layout] : [], bind: undefined };
+    rec.node = {
+      ...next,
+      order: this.normalizeOrder(next, index),
+      layout: next.layout ? [...next.layout] : [],
+      bind: undefined,
+    };
     this.registerBinds(rec);
     if (!kindChanged) this.renderer.patchNode(rec);
 
@@ -335,12 +358,13 @@ export class Engine {
     const before = rec.children.slice();
     const keep = new Set<Id>();
 
-    for (const child of desired) {
+    for (let i = 0; i < desired.length; i++) {
+      const child = desired[i]!;
       if (this.store.get(child.id)) {
         keep.add(child.id);
-        this.replace(child.id, child);
+        this.replace(child.id, child, i);
       } else {
-        const r = this.build(child, at);
+        const r = this.build(child, at, 0, i);
         keep.add(child.id);
         this.renderer.ensureTree(r);
         this.attachTree(r);
@@ -357,12 +381,51 @@ export class Engine {
     if (rec.node.collection) this.expand(rec);
   }
 
+  /**
+   * 在 parent 下插入一棵新子树；before 指定插在哪个兄弟前面。
+   * 用于挂载后的 Handle.add / insertBefore。
+   */
+  insert(parent: Id, node: Node, before?: Id): void {
+    const parentRec = this.store.get(parent);
+    if (!parentRec) return this.fault("tree", "insert 失败：找不到父节点 " + parent);
+    if (parentRec.node.collection) {
+      return this.fault("collection", "insert 失败：集合节点不能手动插入子节点（" + parent + "）");
+    }
+    if (this.store.get(node.id)) {
+      return this.fault("tree", "insert 失败：节点已存在 " + node.id);
+    }
+    if (before !== undefined) {
+      const beforeRec = this.store.get(before);
+      if (!beforeRec || beforeRec.parent !== parent) {
+        return this.fault("tree", "insert 失败：before 不是父节点的孩子 " + before);
+      }
+    }
+    const index =
+      before !== undefined ? Math.max(0, parentRec.children.indexOf(before)) : parentRec.children.length;
+    const entry = before !== undefined ? 0 : this.nextOrder(parentRec);
+    const rec = this.build({ ...node, order: entry }, parent, 0, index);
+    this.renderer.ensureTree(rec);
+    this.attachTree(rec);
+    this.store.sort(parentRec);
+    if (before !== undefined) {
+      const rest = parentRec.children.filter((id) => id !== rec.node.id);
+      const at = rest.indexOf(before);
+      rest.splice(at < 0 ? rest.length : at, 0, rec.node.id);
+      parentRec.children = rest;
+      parentRec.children.forEach((id, index) => {
+        this.store.must(id).node.order = (index + 1) * 10;
+      });
+    }
+    this.renderer.reconcile(parentRec);
+    this.expandAllUnder(rec.node.id);
+  }
+
   /** 改节点自己：settings/class/a11y/slot 这些 */
   patch(at: Id, set: Record<string, unknown>, unset: string[] = []): void {
     const rec = this.store.get(at);
     if (!rec) return this.fault("tree", "patch 失败：找不到节点 " + at);
     const target = rec.node as unknown as Record<string, unknown>;
-    const fields = KIND_FIELDS[rec.node.kind as keyof typeof KIND_FIELDS];
+    const fields = this.kindFields.get(rec.node.kind);
     let changed = false;
     for (const [p, v] of Object.entries(set)) {
       // patch 也得守契约，不能绕过 build 时的校验
@@ -394,20 +457,36 @@ export class Engine {
   }
 
   /** 把节点挪到另一个父亲下面（浏览器是搬元素，不是重建） */
-  move(at: Id, parent: Id, order?: number): void {
+  move(at: Id, parent: Id, order?: number, before?: Id): void {
     const rec = this.store.get(at);
     const next = this.store.get(parent);
     if (!rec) return this.fault("move", "move 失败：找不到节点 " + at);
     if (!next) return this.fault("move", "move 失败：找不到新的父亲 " + parent);
     if (this.isUnder(parent, at)) return this.fault("move", "move 失败：不能把节点挪进自己的子树");
+    if (before !== undefined && before !== at) {
+      const beforeRec = this.store.get(before);
+      if (!beforeRec || beforeRec.parent !== parent) {
+        return this.fault("move", "move 失败：before 不是目标父亲的孩子 " + before);
+      }
+    }
 
     const oldParent = rec.parent === null ? null : this.store.get(rec.parent);
     if (oldParent) oldParent.children = oldParent.children.filter((c) => c !== at);
 
     rec.parent = parent;
     rec.node.order = order ?? this.nextOrder(next);
+    rec.layoutIndex = next.children.length;
     next.children.push(at);
     this.store.sort(next);
+    if (before !== undefined && before !== at) {
+      const rest = next.children.filter((id) => id !== at);
+      const index = rest.indexOf(before);
+      rest.splice(index < 0 ? rest.length : index, 0, at);
+      next.children = rest;
+      next.children.forEach((id, i) => {
+        this.store.must(id).node.order = (i + 1) * 10;
+      });
+    }
     if (oldParent) this.store.sort(oldParent);
 
     this.renderer.ensureTree(rec);
@@ -428,7 +507,7 @@ export class Engine {
 
   private nextOrder(parent: Rec): number {
     let max = 0;
-    for (const cid of parent.children) max = Math.max(max, this.store.must(cid).node.order);
+    for (const cid of parent.children) max = Math.max(max, this.store.must(cid).node.order ?? 0);
     return max + 10;
   }
 
@@ -534,11 +613,18 @@ export class Engine {
   // ---------- 事件 ----------
 
   dispatch(nodeId: Id, type: string, value?: string): void {
-    const rec = this.store.get(nodeId);
-    const action = rec?.node.on?.[type];
-    if (!action) return;
-    this.opts.onEvent?.({ nodeId, type, action, value });
-    this.emit({ t: "event", nodeId, action, value });
+    const targetId = nodeId;
+    let cur = this.store.get(nodeId);
+    while (cur) {
+      const action = cur.node.on?.[type];
+      if (action) {
+        const handlerId = cur.node.id;
+        this.opts.onEvent?.({ nodeId: handlerId, targetId, type, action, value });
+        this.emit({ t: "event", nodeId: handlerId, targetId, action, value });
+        return;
+      }
+      cur = cur.parent ? this.store.get(cur.parent) : undefined;
+    }
   }
 
   /** 窗口大小变了：把所有滚动节点重新报一遍 */
@@ -624,6 +710,10 @@ export class Engine {
         this.replace(msg.at, msg.node);
         this.version++;
         break;
+      case "insert":
+        this.insert(msg.parent, msg.node, msg.before);
+        this.version++;
+        break;
       case "patch":
         this.patch(msg.at, msg.set, msg.unset ?? []);
         this.version++;
@@ -633,7 +723,7 @@ export class Engine {
         this.version++;
         break;
       case "move":
-        this.move(msg.at, msg.parent, msg.order);
+        this.move(msg.at, msg.parent, msg.order, msg.before);
         this.version++;
         break;
       case "data":
@@ -733,7 +823,11 @@ export class Engine {
     let i = 0;
     for (const inst of next.values()) {
       const rec = this.store.get(inst.rootId);
-      if (rec) rec.node.order = i++;
+      if (rec) {
+        rec.node.order = (i + 1) * 10;
+        rec.layoutIndex = i;
+      }
+      i++;
     }
     this.store.sort(collRec);
 

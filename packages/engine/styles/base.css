@@ -5,7 +5,8 @@
  * 业务组件的样式由应用自己带，不要往这里堆。
  */
 
-:root {
+/* 没有主题文件时的 fallback；:where 的 0 specificity 让 themes/*.css 的 :root 始终覆盖。 */
+:where(:root) {
   --nl-bg: #111214;
   --nl-surface: #17191c;
   --nl-surface-hover: #1a1d21;
@@ -48,26 +49,10 @@
 .nl-row[data-spread="true"] {
   justify-content: space-between;
 }
-.nl-panel {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nl-gap, 8px);
-  padding: 12px;
-  background: var(--nl-surface);
-  border: 1px solid var(--nl-border);
-  border-radius: var(--nl-radius);
-}
 .nl-list {
   display: flex;
   flex-direction: column;
   gap: 8px;
-}
-.nl-split {
-  display: flex;
-  flex: 1 1 auto;
-  min-height: 0;
-  min-width: 0;
-  gap: var(--nl-gap, 0px);
 }
 
 [data-flow="row"] {
@@ -195,60 +180,6 @@
 .nl-input:focus {
   outline: 2px solid var(--nl-accent);
   outline-offset: -1px;
-}
-
-/* 卡片 / 条目 */
-.nl-card {
-  border: 1px solid var(--nl-border);
-  background: var(--nl-surface);
-  border-radius: var(--nl-radius);
-  padding: 10px 12px;
-  cursor: pointer;
-}
-.nl-card:hover {
-  border-color: var(--nl-border-strong);
-  background: var(--nl-surface-hover);
-}
-.nl-card__head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 10px;
-}
-.nl-card__title {
-  font-weight: 600;
-}
-.nl-card__meta {
-  color: var(--nl-muted);
-  font-size: 12px;
-  flex: none;
-}
-.nl-card__body {
-  color: var(--nl-muted);
-  font-size: 13px;
-  margin-top: 4px;
-}
-.nl-card__body:empty {
-  display: none;
-}
-
-.nl-item {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 8px 10px;
-  border-radius: var(--nl-radius-sm);
-}
-.nl-item:hover {
-  background: var(--nl-surface-hover);
-}
-.nl-item__title {
-  font-weight: 500;
-}
-.nl-item__meta {
-  color: var(--nl-muted);
-  font-size: 12px;
-  flex: none;
 }
 
 /* 窗口化：只渲染看得见的那段，上下留白撑出总高度 */

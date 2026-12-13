@@ -1,0 +1,89 @@
+/* 布局组件的结构样式；颜色全部走 @nl/theme 的 token。 */
+
+.nl-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  gap: var(--nl-gap, 12px);
+}
+.nl-page__header,
+.nl-page__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nl-gap, 12px);
+  flex: none;
+}
+.nl-page__body {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  gap: var(--nl-gap, 12px);
+}
+.nl-page__main {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  gap: var(--nl-gap, 12px);
+}
+.nl-page__aside {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: 240px;
+  min-height: 0;
+  gap: var(--nl-gap, 12px);
+}
+
+.nl-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nl-gap, 12px);
+  min-width: 0;
+}
+.nl-section__header,
+.nl-section__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nl-gap, 8px);
+}
+.nl-section__content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nl-gap, 8px);
+  min-width: 0;
+}
+
+.nl-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nl-gap, 8px);
+  min-width: 0;
+}
+.nl-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: var(--nl-gap, 8px);
+  min-width: 0;
+}
+.nl-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nl-gap, 12px);
+}
+.nl-form__fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nl-gap, 8px);
+}
+.nl-form__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--nl-gap, 8px);
+}

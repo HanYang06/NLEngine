@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Sdk } from "../src/index.ts";
+import { Sdk, type Up } from "../src/index.ts";
 
 const counter = () => {
   let n = 0;
@@ -38,6 +38,49 @@ describe("SDK 构建器", () => {
     const sdk = new Sdk({ newId: counter() });
     const c = sdk.collection({ source: "feed", key: "id", templates: {}, window: { itemHeight: 20 } });
     expect((c as { window: { itemHeight: number } }).window.itemHeight).toBe(20);
+  });
+});
+
+describe("消息", () => {
+  it("自动带 base，move 支持 before", () => {
+    const sdk = new Sdk();
+    const sent: Up[] = [];
+    sdk.connect((m) => sent.push(m));
+
+    sdk.install(sdk.document(sdk.app()));
+    expect(sent[0]).toMatchObject({ t: "install", base: 0 });
+
+    sdk.receive({ t: "version", v: 7 });
+    sdk.patch("a", { class: "x" });
+    expect(sent.at(-1)).toMatchObject({ t: "patch", at: "a", base: 7 });
+
+    sdk.move("a", "b", undefined, "c");
+    expect(sent.at(-1)).toMatchObject({ t: "move", at: "a", parent: "b", before: "c", base: 7 });
+  });
+});
+
+describe("节点顺序", () => {
+  it("node() 不再默认 order，document() 按 layout 补 10/20/30", () => {
+    const sdk = new Sdk({ newId: counter() });
+    const a = sdk.text({ text: "a" });
+    const b = sdk.text({ text: "b" });
+    expect(a.order).toBeUndefined();
+
+    const doc = sdk.document(sdk.column({ layout: [a, b] }));
+    expect(doc.root.order).toBe(10);
+    expect(doc.root.layout?.map((n) => n.order)).toEqual([10, 20]);
+  });
+
+  it("写出来的 order 保持不变，集合模板也补", () => {
+    const sdk = new Sdk({ newId: counter() });
+    const template = sdk.text({ order: 40, bind: { text: "item.title" } });
+    const list = sdk.list({
+      collection: sdk.collection({ source: "feed", key: "id", templates: { item: template } }),
+    });
+    const doc = sdk.document(sdk.app({ layout: [list] }));
+    const node = doc.root.layout?.[0];
+    expect(node?.order).toBe(10);
+    expect(node?.collection?.templates.item.order).toBe(40);
   });
 });
 

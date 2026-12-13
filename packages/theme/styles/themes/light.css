@@ -1,0 +1,15 @@
+/* 浅色主题：token 名称必须与 tokens.json 完全一致。 */
+:root {
+  --nl-bg: #f7f7f8;
+  --nl-surface: #ffffff;
+  --nl-surface-hover: #f0f1f3;
+  --nl-border: #e4e5e8;
+  --nl-border-strong: #cfd2d8;
+  --nl-text: #1a1c1f;
+  --nl-text-dim: #33363b;
+  --nl-muted: #6b7280;
+  --nl-accent: #2563eb;
+  --nl-radius: 10px;
+  --nl-radius-sm: 8px;
+  --nl-font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+}

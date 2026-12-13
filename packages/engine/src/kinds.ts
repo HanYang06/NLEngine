@@ -1,5 +1,5 @@
 import type { El, Host } from "./host.js";
-import { KIND_FIELDS } from "./generated/kinds.js";
+import { KIND_FIELDS, type SettingType } from "./generated/kinds.js";
 import type { Node, Slot } from "./types.js";
 
 export interface Handle {
@@ -17,6 +17,10 @@ export interface KindCtx {
 export interface Kind {
   create(ctx: KindCtx): Handle;
   update(ctx: KindCtx, h: Handle): void;
+  /** 卸载时释放组件自己的资源（监听、RAF、ResizeObserver 等）。 */
+  destroy?(ctx: KindCtx, h: Handle): void;
+  /** 自定义 kind 的 settings 契约；核心 kind 用生成表。 */
+  readonly fields?: Record<string, SettingType>;
 }
 
 // ---------------------------------------------------------------- 公共部分
@@ -165,28 +169,43 @@ const input: Kind = {
   },
 };
 
-const card = composed(
-  "article",
-  "nl-card",
-  [
-    { name: "head", tag: "header", cls: "nl-card__head" },
-    { name: "title", tag: "div", cls: "nl-card__title", in: "head" },
-    { name: "meta", tag: "div", cls: "nl-card__meta", in: "head" },
-    { name: "body", tag: "div", cls: "nl-card__body" },
-  ],
-  { container: "body", fill: { title: "title", meta: "meta", body: "text" } },
-);
+// ---------------------------------------------------------------- 自定义 kind
 
-const item = composed(
-  "div",
-  "nl-item",
-  [
-    { name: "title", tag: "div", cls: "nl-item__title" },
-    { name: "meta", tag: "div", cls: "nl-item__meta" },
-  ],
-  { fill: { title: "title", meta: "meta" } },
-);
+export interface KindDefinition {
+  name: string;
+  tag?: string;
+  baseClass?: string;
+  fields?: Record<string, SettingType>;
+  create?(ctx: KindCtx): Handle;
+  update?(ctx: KindCtx, h: Handle): void;
+  destroy?(ctx: KindCtx, h: Handle): void;
+}
 
+/**
+ * 第三方 kind 的公开入口：自动补公共属性、settings 校验表、boolean data-* 和 destroy。
+ * 自定义 create 只在需要多分区结构时提供；默认创建一个 tag 根元素。
+ */
+export function defineKind(def: KindDefinition): Kind {
+  if (!def.name) throw new Error("kind 必须有 name");
+  return {
+    fields: def.fields,
+    destroy: def.destroy,
+    create(ctx) {
+      if (def.create) return def.create(ctx);
+      const el = ctx.host.create(def.tag ?? "div");
+      return { el, container: el, parts: {} };
+    },
+    update(ctx, h) {
+      applyCommon(ctx, h, def.baseClass ?? "");
+      for (const [key, type] of Object.entries(def.fields ?? {})) {
+        if (type === "boolean") {
+          ctx.host.setAttr(h.el, "data-" + key, val(ctx.node, key) ? "true" : null);
+        }
+      }
+      def.update?.(ctx, h);
+    },
+  };
+}
 // ---------------------------------------------------------------- 注册表
 
 /**
@@ -197,14 +216,10 @@ export const defaultKinds: Record<string, Kind> = {
   app: box("div", "nl-app"),
   column: box("div", "nl-column"),
   row,
-  panel: box("section", "nl-panel"),
   list: box("div", "nl-list"),
-  split: box("div", "nl-split"),
   text: textKind,
   button,
   input,
-  card,
-  item,
 };
 
 /** kind 不认得时的兜底：照样挂上去，但一眼能看出是未知的 */

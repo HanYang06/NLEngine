@@ -122,6 +122,7 @@ export class Renderer {
   /** 真销毁：元素和子节点一起扔 */
   unmount(rec: Rec): void {
     const el = rec.handle?.el;
+    if (rec.handle) this.kindOf(rec).destroy?.({ host: this.host, node: rec.node }, rec.handle);
     if (el && rec.attached) {
       const p = rec.parent === null ? null : this.store.get(rec.parent);
       if (p?.handle) this.host.remove(p.handle.container, el);

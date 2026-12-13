@@ -1,4 +1,5 @@
 import { Engine, DomHost, bindEvents } from "../../packages/engine/dist/index.js";
+import { basicKinds } from "../../packages/components-basic/dist/index.js";
 
 /**
  * 浏览器这一头只有三件事：开连接、把收到的 JSON 交给引擎、把引擎的消息发回去。
@@ -9,7 +10,7 @@ const host = new DomHost();
 const container = document.getElementById("app");
 const status = document.getElementById("status");
 
-const engine = new Engine({ host, container });
+const engine = new Engine({ host, container, kinds: basicKinds });
 const ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws");
 
 let version = 0;

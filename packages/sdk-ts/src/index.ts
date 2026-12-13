@@ -1,3 +1,4 @@
+import type { Collection, InboundMessage, OutboundMessage, TreeDocument } from "@nl/protocol";
 import { BUILDER_NAMES, installBuilders, type SdkBuilders } from "./generated/builders.js";
 import { KIND_FIELDS } from "./generated/kinds.js";
 import type { KindName, SettingsOf } from "./generated/kinds.js";
@@ -11,32 +12,21 @@ import type { KindName, SettingsOf } from "./generated/kinds.js";
 
 // 消息形状和引擎的 protocol.ts 一一对应。这里是结构镜像，
 // 不引用引擎包，免得两个包的编译顺序互相绑死。
-export type Up =
-  | { t: "install"; doc: unknown; base?: number }
-  | { t: "replace"; at: string; node: unknown; base?: number }
-  | { t: "patch"; at: string; set: Record<string, unknown>; unset?: string[]; base?: number }
-  | { t: "remove"; at: string; base?: number }
-  | { t: "data"; patch: Record<string, unknown>; base?: number }
-  | { t: "activate"; page: string; base?: number };
-
-export type Down =
-  | { t: "version"; v: number }
-  | { t: "event"; nodeId: string; action: string; value?: string }
-  | { t: "fault"; code: string; message: string }
-  | { t: "resync"; expect: number }
-  | { t: "geometry"; nodeId: string; x: number; y: number; width: number; height: number };
+export type Up = InboundMessage;
+export type Down = OutboundMessage;
 
 export interface SdkNode {
   id: string;
   kind: KindName;
-  order: number;
+  /** 兄弟排序号；不写就按它在 layout 里的位置算（document() 会补成 10/20/30…） */
+  order?: number;
   layout?: SdkNode[];
   settings?: Record<string, unknown>;
   bind?: Record<string, string>;
   on?: Record<string, string>;
   emit?: Record<string, unknown>;
   slot?: Record<string, unknown>;
-  collection?: Record<string, unknown>;
+  collection?: Collection;
   a11y?: Record<string, unknown>;
   class?: string;
   title?: string;
@@ -59,8 +49,12 @@ const NODE_KEYS = new Set([
 ]);
 
 /** 造节点时可以写：节点自己的字段 + 这个 kind 的 settings 字段（平铺，不套 settings） */
+type OptionalSettings<K extends KindName> = keyof SettingsOf<K> extends never
+  ? Record<never, never>
+  : Partial<SettingsOf<K>>;
+
 export type NodeInit<K extends KindName> = Omit<Partial<SdkNode>, "id" | "kind" | "settings"> &
-  SettingsOf<K> & { settings?: SettingsOf<K> };
+  OptionalSettings<K> & { settings?: SettingsOf<K> };
 
 export interface SdkOptions {
   newId?: () => string;
@@ -85,7 +79,9 @@ export class Sdk {
   private newId: () => string;
   private send: (m: Up) => void = () => {};
 
-  private eventHandlers: Array<(e: { nodeId: string; action: string; value?: string }) => void> = [];
+  private eventHandlers: Array<
+    (e: { nodeId: string; targetId?: string; action: string; value?: string }) => void
+  > = [];
   private faultHandlers: Array<(code: string, message: string) => void> = [];
   private resyncHandlers: Array<(expect: number) => void> = [];
   private geometryHandlers: Array<
@@ -99,6 +95,11 @@ export class Sdk {
     this.newId = opts.newId ?? randomId;
   }
 
+  /** 给 UI / Handle 使用的 id 出生器，和 node() 共用同一个序列。 */
+  createId(): string {
+    return this.newId();
+  }
+
   // ---------------- 摆节点 ----------------
 
   /**
@@ -106,7 +107,7 @@ export class Sdk {
    * settings 的字段平铺在 init 里：`node("button", { text: "保存" })`
    */
   node<K extends KindName>(kind: K, init: NodeInit<K> = {} as NodeInit<K>): SdkNode {
-    const out: SdkNode = { id: this.newId(), kind, order: 0 };
+    const out: SdkNode = { id: this.newId(), kind };
     const settings: Record<string, unknown> = {};
     const fields = KIND_FIELDS[kind] ?? {};
 
@@ -135,8 +136,8 @@ export class Sdk {
     key: string;
     select?: string;
     templates: Record<string, SdkNode>;
-    virtual?: boolean;
-  }): Record<string, unknown> {
+    window?: { itemHeight: number };
+  }): Collection {
     return { ...spec };
   }
 
@@ -147,15 +148,32 @@ export class Sdk {
       active?: string;
       data?: Record<string, unknown>;
     } = {},
-  ) {
+  ): TreeDocument {
     return {
       schema: "nlengine.tree/1",
       version: 1,
-      root,
+      root: this.withOrder(root, 0),
       pages: init.pages ?? [],
       active: init.active ?? "",
       data: init.data ?? {},
     };
+  }
+
+  /** 为没写 order 的节点按 layout 位置补 10/20/30…，模板也一起补 */
+  private withOrder(node: SdkNode, index: number): SdkNode {
+    const out: SdkNode = {
+      ...node,
+      order: typeof node.order === "number" ? node.order : (index + 1) * 10,
+    };
+    if (node.layout) out.layout = node.layout.map((child, i) => this.withOrder(child, i));
+    if (node.collection) {
+      const templates: Record<string, SdkNode> = {};
+      for (const [name, template] of Object.entries(node.collection.templates)) {
+        templates[name] = this.withOrder(template as SdkNode, 0);
+      }
+      out.collection = { ...node.collection, templates };
+    }
+    return out;
   }
 
   /**
@@ -181,28 +199,36 @@ export class Sdk {
     this.send = send;
   }
 
-  install(doc: unknown): void {
-    this.send({ t: "install", doc });
+  install(doc: TreeDocument): void {
+    this.send({ t: "install", doc, base: this.version });
   }
 
   replace(at: string, node: SdkNode): void {
-    this.send({ t: "replace", at, node });
+    this.send({ t: "replace", at, node, base: this.version });
+  }
+
+  insert(parent: string, node: SdkNode, before?: string): void {
+    this.send({ t: "insert", parent, node, before, base: this.version });
   }
 
   patch(at: string, set: Record<string, unknown>, unset: string[] = []): void {
-    this.send({ t: "patch", at, set, unset });
+    this.send({ t: "patch", at, set, unset, base: this.version });
   }
 
   remove(at: string): void {
-    this.send({ t: "remove", at });
+    this.send({ t: "remove", at, base: this.version });
+  }
+
+  move(at: string, parent: string, order?: number, before?: string): void {
+    this.send({ t: "move", at, parent, order, before, base: this.version });
   }
 
   data(patch: Record<string, unknown>): void {
-    this.send({ t: "data", patch });
+    this.send({ t: "data", patch, base: this.version });
   }
 
   activate(page: string): void {
-    this.send({ t: "activate", page });
+    this.send({ t: "activate", page, base: this.version });
   }
 
   // ---------------- 收消息 ----------------
@@ -214,7 +240,8 @@ export class Sdk {
         this.version = m.v;
         break;
       case "event":
-        for (const h of this.eventHandlers) h({ nodeId: m.nodeId, action: m.action, value: m.value });
+        for (const h of this.eventHandlers)
+          h({ nodeId: m.nodeId, targetId: m.targetId, action: m.action, value: m.value });
         break;
       case "fault":
         for (const h of this.faultHandlers) h(m.code, m.message);
@@ -229,7 +256,7 @@ export class Sdk {
     }
   }
 
-  onEvent(cb: (e: { nodeId: string; action: string; value?: string }) => void): void {
+  onEvent(cb: (e: { nodeId: string; targetId?: string; action: string; value?: string }) => void): void {
     this.eventHandlers.push(cb);
   }
 
@@ -249,3 +276,30 @@ export class Sdk {
 
 // 把 per-kind 方法挂上去（生成的接口负责类型）
 installBuilders(Sdk.prototype as unknown as Record<string, unknown>, BUILDER_NAMES);
+
+export { Handle, type HandleHost, type ComponentIdentity } from "./handle.js";
+export { Ui, createUi, type UiOptions, type MountOptions, type PageEntry } from "./ui.js";
+export { defineComponent, type ComponentDefinition, type ComponentFactory } from "./component.js";
+export { ComponentRegistry, type ComponentRegistryEntry } from "./registry.js";
+export { definePackage, type ComponentPackage } from "./package.js";
+export {
+  App,
+  Outlet,
+  Router,
+  createApp,
+  definePage,
+  type AppOptions,
+  type PageDefinition,
+  type RouteState,
+  type ShellHandle,
+} from "./app.js";
+export {
+  PageDef,
+  SectionDef,
+  CardDef,
+  StackDef,
+  GridDef,
+  FormDef,
+  layoutComponents,
+  layoutPackage,
+} from "./components/layout.js";

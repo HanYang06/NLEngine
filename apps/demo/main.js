@@ -1,5 +1,7 @@
 import { Engine, DomHost, bindEvents } from "../../packages/engine/dist/index.js";
+import { basicKinds } from "../../packages/components-basic/dist/index.js";
 import { Sdk } from "../../packages/sdk-ts/dist/index.js";
+import { createThemeController, defineTheme } from "../../packages/theme/dist/index.js";
 
 /**
  * 这个 demo 里没有一行手写 JSON。
@@ -12,7 +14,14 @@ const container = document.getElementById("app");
 const status = document.getElementById("status");
 
 const sdk = new Sdk();
-const engine = new Engine({ host, container });
+const engine = new Engine({ host, container, kinds: basicKinds });
+const theme = createThemeController({
+  themes: [
+    defineTheme({ name: "dark", label: "深色", href: "/packages/theme/styles/themes/dark.css" }),
+    defineTheme({ name: "light", label: "浅色", href: "/packages/theme/styles/themes/light.css" }),
+  ],
+  defaultTheme: "dark",
+});
 
 // 通道：同进程直连。换成 WebSocket 就是远程驱动
 sdk.connect((m) => engine.receive(m));
@@ -115,12 +124,13 @@ function buildDoc() {
   const btnNotes = sdk.node("button", { order: 20, text: "笔记", on: { click: "action.notes" } });
   const btnAdd = sdk.node("button", { order: 30, text: "+ 新增一条", on: { click: "action.add" } });
   const btnBig = sdk.node("button", { order: 40, text: "大数据", on: { click: "action.big" } });
+  const btnTheme = sdk.node("button", { order: 50, text: "浅色", on: { click: "action.theme" } });
 
   const nav = sdk.node("column", {
     order: 10,
     class: "pad",
     slot: { size: { width: 220 }, gap: 4 },
-    layout: [btnHome, btnNotes, btnAdd, btnBig],
+    layout: [btnHome, btnNotes, btnAdd, btnBig, btnTheme],
   });
 
   const search = sdk.node("input", {
@@ -151,6 +161,7 @@ function buildDoc() {
     }),
     btnHome,
     btnNotes,
+    btnTheme,
     scroller: bigScroller.id,
   };
 }
@@ -177,6 +188,9 @@ sdk.onEvent((e) => {
       sdk.activate(pages.big);
       mark(built.btnHome, false);
       mark(built.btnNotes, false);
+      break;
+    case "action.theme":
+      void theme.set(theme.current === "dark" ? "light" : "dark");
       break;
     case "action.add":
       feed = [{ id: "n" + ++seq, title: "新的一条 #" + seq, meta: "刚刚" }, ...feed];
@@ -207,6 +221,11 @@ sdk.onFault((code, message) => {
 
 sdk.install(built.doc);
 bindEvents(container, engine);
+theme.onChange((name) => {
+  sdk.patch(built.btnTheme.id, { "settings.text": name === "dark" ? "浅色" : "深色" });
+  render();
+});
+void theme.start();
 render();
 
 function render() {

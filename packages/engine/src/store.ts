@@ -8,6 +8,11 @@ export interface Rec {
   children: Id[];
   handle: Handle | null;
   attached: boolean;
+  /**
+   * 在父亲 layout 里的位置。
+   * order 相等（或都由 layout 推出来）时用它兜底，保证排序稳定、不随 id 抖。
+   */
+  layoutIndex: number;
 }
 
 /**
@@ -31,8 +36,8 @@ export class Store {
     return rec;
   }
 
-  add(node: Node, parent: Id | null): Rec {
-    const rec: Rec = { node, parent, children: [], handle: null, attached: false };
+  add(node: Node, parent: Id | null, layoutIndex = 0): Rec {
+    const rec: Rec = { node, parent, children: [], handle: null, attached: false, layoutIndex };
     this.nodes.set(node.id, rec);
     if (parent !== null) this.insertOrdered(this.must(parent), node.id);
     return rec;
@@ -44,19 +49,31 @@ export class Store {
    * 顺序本来就是升序时这里是 O(1)。
    */
   private insertOrdered(parent: Rec, id: Id): void {
-    const order = this.must(id).node.order;
+    const order = this.must(id).node.order ?? 0;
     const kids = parent.children;
     let i = kids.length;
-    while (i > 0 && this.must(kids[i - 1]!).node.order > order) i--;
+    while (i > 0 && (this.must(kids[i - 1]!).node.order ?? 0) > order) i--;
     kids.splice(i, 0, id);
   }
 
-  /** 按 order 升序；order 相同用 id 兜底，保证稳定 */
+  /**
+   * 按 order 升序；order 相同（或没写）用 layout 位置兜底，最后才用 id。
+   * 这样「没写 order 的树」在 replace / insert / move 之后不会突然按 id 重排。
+   */
   sort(rec: Rec): void {
     rec.children.sort((a, b) => {
-      const oa = this.must(a).node.order;
-      const ob = this.must(b).node.order;
-      return oa !== ob ? oa - ob : a < b ? -1 : a > b ? 1 : 0;
+      const ra = this.must(a);
+      const rb = this.must(b);
+      const oa = ra.node.order;
+      const ob = rb.node.order;
+      if (oa === undefined || ob === undefined) {
+        if (oa !== undefined) return -1;
+        if (ob !== undefined) return 1;
+      } else if (oa !== ob) {
+        return oa - ob;
+      }
+      if (ra.layoutIndex !== rb.layoutIndex) return ra.layoutIndex - rb.layoutIndex;
+      return a < b ? -1 : a > b ? 1 : 0;
     });
   }
 

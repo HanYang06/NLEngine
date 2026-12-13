@@ -10,8 +10,11 @@
   },
   "scripts": {
     "gen": "node tools/gen-kinds.mjs",
-    "build": "npm run gen && tsc -p packages/engine && tsc -p packages/sdk-ts",
-    "typecheck": "npm run gen && tsc -p packages/engine --noEmit && tsc -p packages/sdk-ts --noEmit",
+    "build": "npm run gen && tsc -p packages/protocol && tsc -p packages/engine && tsc -p packages/components-basic && tsc -p packages/theme && tsc -p packages/sdk-ts",
+    "typecheck": "npm run gen && tsc -p packages/protocol && tsc -p packages/engine && tsc -p packages/components-basic --noEmit && tsc -p packages/theme --noEmit && tsc -p packages/sdk-ts --noEmit && npm run typecheck:tests",
+    "typecheck:tests": "tsc -p packages/engine/tsconfig.test.json && tsc -p packages/theme/tsconfig.test.json && tsc -p packages/sdk-ts/tsconfig.test.json",
+    "check:themes": "node tools/check-themes.mjs",
+    "check:docs": "node tools/check-docs.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "eslint .",
@@ -20,11 +23,13 @@
     "demo": "node tools/serve.mjs",
     "verify": "node tools/verify.mjs",
     "shot": "node tools/shot.mjs",
-    "pretest": "npm run gen",
+    "pretest": "npm run gen && npm run check:themes",
     "bench": "node tools/bench.mjs",
+    "nl": "node tools/nl.mjs",
     "remote": "node apps/remote/server.mjs",
     "verify:remote": "node tools/verify-remote.mjs",
-    "verify:py": "node tools/verify-py.mjs"
+    "verify:py": "node tools/verify-py.mjs",
+    "verify:theme": "node tools/verify-theme.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.34.0",

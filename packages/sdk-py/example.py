@@ -42,4 +42,22 @@ if __name__ == "__main__":
     # window_slice 的对照值，给 verify 脚本比对两边规则是否一致
     demo = list(range(100))
     window = sdk.window_slice(demo, offset=400, viewport=200, item_height=20, overscan=0)
-    print(json.dumps({"doc": doc, "window": {"offset": window["offset"], "count": len(window["items"])}}))
+    messages = {
+        "insert": sdk.insert("parent", sdk.node("text", text="x"), before="sibling"),
+        "move": sdk.move("a", "b", before="c"),
+    }
+    events = []
+    sdk.on_event(events.append)
+    sdk.receive({"t": "version", "v": 7})
+    sdk.receive({"t": "event", "nodeId": "n1", "action": "action.x", "value": "v"})
+    print(
+        json.dumps(
+            {
+                "doc": doc,
+                "window": {"offset": window["offset"], "count": len(window["items"])},
+                "messages": messages,
+                "version": sdk.version,
+                "events": events,
+            }
+        )
+    )

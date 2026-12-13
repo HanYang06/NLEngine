@@ -1,7 +1,7 @@
-"""NLEngine 的 Python SDK（最小可用）。
+"""NLEngine 的 Python SDK（协议客户端）。
 
-只做三件事：造节点、组装文档、算窗口。
-协议全是 JSON——没有函数、没有回调，所以换个语言写 sdk 只要照形状发消息。
+只做三件事：造节点、组装文档、发消息 / 收消息。
+协议类型与 JS 侧共享 @nl/protocol；这里是最小 Python 镜像。
 """
 
 from __future__ import annotations
@@ -10,7 +10,6 @@ import math
 import secrets
 from typing import Any, Callable
 
-# 节点自己的字段；其余的都算 settings
 _NODE_KEYS = {
     "order",
     "layout",
@@ -28,14 +27,21 @@ _NODE_KEYS = {
 
 class Sdk:
     def __init__(self, new_id: Callable[[], str] | None = None) -> None:
-        # 16 位小写十六进制，出生即定
         self._new_id = new_id or (lambda: secrets.token_hex(8))
+        self.version = 0
+        self._event_handlers: list[Callable[[dict], None]] = []
+        self._fault_handlers: list[Callable[[str, str], None]] = []
+        self._resync_handlers: list[Callable[[int], None]] = []
+        self._geometry_handlers: list[Callable[[dict], None]] = []
+
+    def _msg(self, msg: dict) -> dict:
+        msg["base"] = self.version
+        return msg
 
     def node(self, _kind: str, /, **init: Any) -> dict:
         """造一个节点。settings 的字段平铺着写：node("button", text="保存")
 
-        _kind 是「位置参数专用」——因为某些 kind 自己有一个叫 kind 的 settings 字段，
-        比如 text 的 kind="title" 表示标题样式。
+        _kind 是「位置参数专用」——因为某些 kind 自己有一个叫 kind 的 settings 字段。
         """
         node: dict[str, Any] = {"id": self._new_id(), "kind": _kind, "order": init.pop("order", 0)}
         settings: dict[str, Any] = dict(init.pop("settings", {}) or {})
@@ -100,25 +106,69 @@ class Sdk:
 
     # ---- 消息（直接发出去就行） ----
     def install(self, doc: dict) -> dict:
-        return {"t": "install", "doc": doc}
+        return self._msg({"t": "install", "doc": doc})
 
     def replace(self, at: str, node: dict) -> dict:
-        return {"t": "replace", "at": at, "node": node}
+        return self._msg({"t": "replace", "at": at, "node": node})
+
+    def insert(self, parent: str, node: dict, before: str | None = None) -> dict:
+        msg: dict[str, Any] = {"t": "insert", "parent": parent, "node": node}
+        if before is not None:
+            msg["before"] = before
+        return self._msg(msg)
 
     def patch(self, at: str, set_: dict, unset: list[str] | None = None) -> dict:
-        return {"t": "patch", "at": at, "set": set_, "unset": unset or []}
+        return self._msg({"t": "patch", "at": at, "set": set_, "unset": unset or []})
 
     def remove(self, at: str) -> dict:
-        return {"t": "remove", "at": at}
+        return self._msg({"t": "remove", "at": at})
 
-    def move(self, at: str, parent: str, order: int | None = None) -> dict:
+    def move(
+        self,
+        at: str,
+        parent: str,
+        order: int | None = None,
+        before: str | None = None,
+    ) -> dict:
         msg: dict[str, Any] = {"t": "move", "at": at, "parent": parent}
         if order is not None:
             msg["order"] = order
-        return msg
+        if before is not None:
+            msg["before"] = before
+        return self._msg(msg)
 
     def data(self, patch: dict) -> dict:
-        return {"t": "data", "patch": patch}
+        return self._msg({"t": "data", "patch": patch})
 
     def activate(self, page: str) -> dict:
-        return {"t": "activate", "page": page}
+        return self._msg({"t": "activate", "page": page})
+
+    # ---- 收消息 ----
+    def receive(self, msg: dict) -> None:
+        kind = msg.get("t")
+        if kind == "version":
+            self.version = int(msg["v"])
+        elif kind == "event":
+            for handler in self._event_handlers:
+                handler(msg)
+        elif kind == "fault":
+            for handler in self._fault_handlers:
+                handler(str(msg.get("code", "")), str(msg.get("message", "")))
+        elif kind == "resync":
+            for handler in self._resync_handlers:
+                handler(int(msg["expect"]))
+        elif kind == "geometry":
+            for handler in self._geometry_handlers:
+                handler(msg)
+
+    def on_event(self, handler: Callable[[dict], None]) -> None:
+        self._event_handlers.append(handler)
+
+    def on_fault(self, handler: Callable[[str, str], None]) -> None:
+        self._fault_handlers.append(handler)
+
+    def on_resync(self, handler: Callable[[int], None]) -> None:
+        self._resync_handlers.append(handler)
+
+    def on_geometry(self, handler: Callable[[dict], None]) -> None:
+        self._geometry_handlers.append(handler)

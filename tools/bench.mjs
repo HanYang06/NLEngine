@@ -1,3 +1,4 @@
+import { basicKinds } from "../packages/components-basic/dist/index.js";
 import { Engine } from "../packages/engine/dist/index.js";
 import { makeHost } from "./fake-dom.mjs";
 
@@ -53,7 +54,7 @@ console.log("节点数\t装载 ms\t改一条数据 ms\t单节点 patch ms\t本�
 for (const n of [500, 2000, 10000, 20000, 50000]) {
   const host = makeHost();
   const container = host.create("div");
-  const engine = new Engine({ host, container });
+  const engine = new Engine({ host, container, kinds: basicKinds });
 
   const t1 = time(() => engine.install(tree(n)));
   const bigger = Array.from({ length: n }, (_, i) => ({ id: "k" + i, title: "item " + i }));
@@ -68,7 +69,7 @@ for (const n of [500, 2000, 10000, 20000, 50000]) {
 {
   const host = makeHost();
   const container = host.create("div");
-  const engine = new Engine({ host, container });
+  const engine = new Engine({ host, container, kinds: basicKinds });
   const total = 50000;
   const windowOf = (offset) => ({
     total,
@@ -90,7 +91,7 @@ for (const n of [500, 2000, 10000, 20000, 50000]) {
 {
   const host = makeHost();
   const container = host.create("div");
-  const engine = new Engine({ host, container });
+  const engine = new Engine({ host, container, kinds: basicKinds });
   const map = {};
   for (let i = 0; i < 50000; i++) map["k" + i] = { title: "item " + i };
   const d = tree(0);

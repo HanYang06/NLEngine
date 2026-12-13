@@ -3,14 +3,10 @@
 export const KIND_NAMES = [
   "app",
   "button",
-  "card",
   "column",
   "input",
-  "item",
   "list",
-  "panel",
   "row",
-  "split",
   "text",
 ] as const;
 
@@ -27,26 +23,15 @@ export interface KindSettingsMap {
     text?: string;
     variant?: string;
   };
-  card: {
-    title?: string;
-    meta?: string;
-    text?: string;
-  };
-  column: Record<string, never>;
+  column: Record<never, never>;
   input: {
     placeholder?: string;
     value?: string;
   };
-  item: {
-    title?: string;
-    meta?: string;
-  };
-  list: Record<string, never>;
-  panel: Record<string, never>;
+  list: Record<never, never>;
   row: {
     spread?: boolean;
   };
-  split: Record<string, never>;
   text: {
     text?: string;
     kind?: string;
@@ -59,14 +44,10 @@ export type SettingsOf<K extends KindName> = KindSettingsMap[K];
 export const KIND_FIELDS: Record<KindName, Record<string, SettingType>> = {
   app: { name: "string", version: "string" },
   button: { text: "string", variant: "string" },
-  card: { title: "string", meta: "string", text: "string" },
   column: {  },
   input: { placeholder: "string", value: "string" },
-  item: { title: "string", meta: "string" },
   list: {  },
-  panel: {  },
   row: { spread: "boolean" },
-  split: {  },
   text: { text: "string", kind: "string" },
 };
 

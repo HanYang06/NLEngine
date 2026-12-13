@@ -1,0 +1,93 @@
+/** 树格式与消息协议的唯一定义来源。引擎和 SDK 都从这里取类型。 */
+
+export type Id = string;
+
+export interface A11y {
+  role?: string;
+  label?: string;
+  description?: string;
+}
+
+export interface Slot {
+  size?: { width?: string | number; height?: string | number };
+  align?: "start" | "center" | "stretch";
+  span?: number;
+  flow?: "row" | "column" | "row-wrap" | "column-wrap";
+  gap?: string | number;
+  justify?: "start" | "center" | "end" | "between" | "around";
+  items?: "start" | "center" | "end" | "stretch" | "baseline";
+  scroll?: "x" | "y" | "both";
+}
+
+export interface Collection {
+  source: string;
+  key: string;
+  select?: string;
+  templates: Record<string, Node>;
+  window?: { itemHeight: number };
+}
+
+export interface Node {
+  id: Id;
+  kind: string;
+  /**
+   * 兄弟排序号。缺省时按它在父亲 `layout` 里的位置算（10 / 20 / 30…）——
+   * 由引擎在装载时归一化，SDK 的 `document()` 也会补上。
+   */
+  order?: number;
+  layout?: Node[];
+  settings?: Record<string, unknown>;
+  bind?: Record<string, string>;
+  on?: Record<string, string>;
+  emit?: Record<string, unknown>;
+  slot?: Slot;
+  collection?: Collection;
+  a11y?: A11y;
+  class?: string;
+  title?: string;
+  source?: string;
+}
+
+export interface Page {
+  id: Id;
+  title: string;
+  route: string;
+}
+
+export interface TreeDocument {
+  schema: string;
+  version: number;
+  root: Node;
+  pages?: Page[];
+  active?: string;
+  data?: Record<string, unknown>;
+  ledger?: Record<string, unknown>;
+}
+
+export interface EventMessage {
+  /** 真正处理这条事件的节点（向上找到的有 handler 的祖先）。 */
+  nodeId: Id;
+  /** 最初被点中的节点；可能和 nodeId 不同。 */
+  targetId?: Id;
+  type: string;
+  action: string;
+  value?: string;
+  payload?: unknown;
+}
+
+export type InboundMessage =
+  | { t: "install"; doc: TreeDocument; base?: number }
+  | { t: "replace"; at: Id; node: Node; base?: number }
+  | { t: "insert"; parent: Id; node: Node; before?: Id; base?: number }
+  | { t: "patch"; at: Id; set: Record<string, unknown>; unset?: string[]; base?: number }
+  | { t: "remove"; at: Id; base?: number }
+  | { t: "move"; at: Id; parent: Id; order?: number; before?: Id; base?: number }
+  | { t: "data"; patch: Record<string, unknown>; base?: number }
+  | { t: "activate"; page: Id; base?: number };
+
+export type OutboundMessage =
+  | { t: "version"; v: number }
+  | { t: "event"; nodeId: Id; targetId?: Id; action: string; value?: string }
+  | { t: "fault"; code: string; message: string }
+  | { t: "resync"; expect: number }
+  | { t: "geometry"; nodeId: Id; x: number; y: number; width: number; height: number };

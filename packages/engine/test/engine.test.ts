@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { basicKinds } from "../../components-basic/src/index.ts";
 import { Engine } from "../src/engine.ts";
 import type { TreeDocument } from "../src/types.ts";
+import type { Kind } from "../src/kinds.ts";
 import { FakeHost, byId, count, texts, type FakeEl } from "./fake-host.ts";
 
 const id = (n: number) => n.toString(16).padStart(16, "0");
@@ -41,10 +43,10 @@ function doc(): TreeDocument {
                 templates: {
                   item: {
                     id: id(8),
-                    kind: "card",
+                    kind: "text",
                     order: 0,
-                    settings: { title: "" },
-                    bind: { title: "item.title" },
+                    settings: { text: "" },
+                    bind: { text: "item.title" },
                   },
                 },
               },
@@ -62,13 +64,14 @@ function doc(): TreeDocument {
   };
 }
 
-function setup(d: TreeDocument = doc()) {
+function setup(d: TreeDocument = doc(), kinds?: Record<string, Kind>) {
   const host = new FakeHost();
   const container = host.create("div") as FakeEl;
   let n = 100;
   const engine = new Engine({
     host,
     container,
+    kinds,
     newId: () => (n++).toString(16).padStart(16, "0"),
   });
   engine.install(d);
@@ -110,6 +113,52 @@ describe("单节点更新", () => {
     for (let i = 0; i < 10; i++) engine.patch(id(6), { "settings.text": "v" + i });
     expect(host.created - created).toBe(0);
     expect(byId(container, id(6))).toBe(before);
+  });
+});
+
+describe("顺序语义（没写 order）", () => {
+  // id(9) > id(8)，所以按 id 排会变成 B,A；layout 里是 A,B。
+  const unordered = (): TreeDocument => ({
+    schema: "nlengine.tree/1",
+    version: 1,
+    root: {
+      id: id(1),
+      kind: "column",
+      layout: [
+        { id: id(9), kind: "text", settings: { text: "A" } },
+        { id: id(8), kind: "text", settings: { text: "B" } },
+      ],
+    },
+  });
+
+  it("install 按 layout 顺序，replace 之后顺序不变", () => {
+    const d = unordered();
+    const { container, engine } = setup(d);
+    expect(texts(container)).toEqual(["A", "B"]);
+
+    engine.replace(id(1), d.root);
+    expect(texts(container)).toEqual(["A", "B"]);
+  });
+
+  it("insert 追加到末尾，move 到指定兄弟前面", () => {
+    const d = unordered();
+    const { container, engine } = setup(d);
+
+    engine.insert(id(1), { id: id(7), kind: "text", settings: { text: "C" } });
+    expect(texts(container)).toEqual(["A", "B", "C"]);
+
+    engine.move(id(7), id(1), undefined, id(9));
+    expect(texts(container)).toEqual(["C", "A", "B"]);
+  });
+
+  it("写出来的 order 仍然优先", () => {
+    const d = unordered();
+    d.root.layout = [
+      { id: id(9), kind: "text", order: 20, settings: { text: "A" } },
+      { id: id(8), kind: "text", order: 10, settings: { text: "B" } },
+    ];
+    const { container } = setup(d);
+    expect(texts(container)).toEqual(["B", "A"]);
   });
 });
 
@@ -173,7 +222,7 @@ describe("数据更新", () => {
 
     expect(byId(container, id(7))!.children.length).toBe(3);
     expect(byId(container, id(7))!.children[0]).toBe(first);
-    expect(host.created - created).toBe(5); // 一张卡：article + header + title + meta + body
+    expect(host.created - created).toBe(1); // text 模板：每个条目一个元素
     expect(texts(container)).toContain("three");
   });
 
@@ -678,7 +727,7 @@ describe("select：一条数据挑一个模板", () => {
         { id: "b", type: "row", title: "我是条目" },
       ],
     };
-    const { container } = setup(d);
+    const { container } = setup(d, basicKinds);
     const kids = byId(container, id(7))!.children;
     expect(kids.length).toBe(2);
     expect(kids[0]!.className).toBe("nl-card");
