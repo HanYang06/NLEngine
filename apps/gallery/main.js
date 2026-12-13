@@ -24,6 +24,8 @@ const SAMPLES = {
     ],
   },
   modal: { open: false },
+  tabs: {},
+  tab: { label: "标签页", selected: true },
   row: { spread: true },
 };
 
@@ -31,7 +33,7 @@ let seq = 0;
 const nid = () => (++seq).toString(16).padStart(16, "0");
 
 // 容器类组件塞几个孩子，不然展台上是空的
-const CONTAINER_CHILDREN = new Set(["column", "row", "list", "split", "panel", "modal"]);
+const CONTAINER_CHILDREN = new Set(["column", "row", "list", "split", "panel", "modal", "tabs"]);
 const kids = () =>
   ["第一项", "第二项"].map((t, i) => ({ id: nid(), kind: "text", order: i * 10, settings: { text: t } }));
 

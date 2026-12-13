@@ -121,6 +121,31 @@ try {
   const focusBack = await page.evaluate(() => document.activeElement?.textContent?.trim() === "打开对话框");
   check("对话框：关闭后焦点回到触发按钮", focusBack);
 
+  // 标签页：方向键漫游 + 自动激活
+  const tabButtons = page.locator('.nl-tabs [role="tab"]');
+  check("标签页：渲染出三个标签", (await tabButtons.count()) === 3);
+  await tabButtons.first().click();
+  await sleep(120);
+  await page.keyboard.press("ArrowRight");
+  await sleep(120);
+  const focusedTab = await page.evaluate(() => document.activeElement?.textContent?.trim());
+  const selectedTab = await page.evaluate(() =>
+    document.querySelector('.nl-tab[aria-selected="true"]')?.textContent?.trim(),
+  );
+  const panelText = await page.evaluate(() =>
+    document.querySelector(".nl-tabs + .nl-text")?.textContent?.trim(),
+  );
+  check("标签页：方向键把焦点移到下一个", focusedTab === "未读", String(focusedTab));
+  check(
+    "标签页：方向键同时激活并切面板",
+    selectedTab === "未读" && panelText === "未读",
+    String(selectedTab) + " / " + String(panelText),
+  );
+  await page.keyboard.press("ArrowLeft");
+  await sleep(120);
+  const backTab = await page.evaluate(() => document.activeElement?.textContent?.trim());
+  check("标签页：左方向键回到上一个", backTab === "全部", String(backTab));
+
   // 窗口化：五万条里只渲染看得见的那一段
   await page.getByRole("button", { name: "大数据" }).click();
   await sleep(400);

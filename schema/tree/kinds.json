@@ -38,6 +38,12 @@
     },
     "modal": {
       "open": "boolean"
+    },
+    "tabs": {},
+    "tab": {
+      "label": "string",
+      "selected": "boolean",
+      "controls": "string"
     }
   },
   "basic": {

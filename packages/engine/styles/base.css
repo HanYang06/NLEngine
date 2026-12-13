@@ -256,6 +256,36 @@
   overflow: auto;
 }
 
+/* 标签页 */
+.nl-tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--nl-border);
+}
+.nl-tab {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--nl-muted);
+  font: inherit;
+  padding: 8px 12px;
+  cursor: pointer;
+  border-radius: var(--nl-radius-sm) var(--nl-radius-sm) 0 0;
+}
+.nl-tab:hover {
+  color: var(--nl-text);
+  background: var(--nl-surface-hover);
+}
+.nl-tab[aria-selected="true"] {
+  color: var(--nl-text);
+  background: var(--nl-surface);
+  box-shadow: inset 0 -2px 0 var(--nl-accent);
+}
+.nl-tab:focus-visible {
+  outline: 2px solid var(--nl-accent);
+  outline-offset: -1px;
+}
+
 /* 窗口化：只渲染看得见的那段，上下留白撑出总高度 */
 [data-window="true"] {
   padding-top: var(--nl-pad-top, 0px);

@@ -42,13 +42,14 @@
 
 ## 组件契约
 
-| 能力                                         | 状态 | 证据                                                                                                                       | 缺口 |
-| -------------------------------------------- | ---- | -------------------------------------------------------------------------------------------------------------------------- | ---- |
-| 11 个核心 kind（结构 / 内容 / 表单 / modal） | ✅   | `tools/gen-kinds.mjs`、`packages/engine/test/engine.test.ts`（注册表一一对应、表单 kind、modal）                           | —    |
-| 模态（焦点陷阱、Esc、焦点归还）              | ✅   | `packages/engine/test/engine.test.ts`（modal）、`tools/verify.mjs`（4 项对话框键盘检查）                                   | —    |
-| 4 个基础 kind（card / item / panel / split） | ✅   | `packages/components-basic/src/generated/kinds.ts`、`packages/engine/test/engine.test.ts`（基础组件包与 basic 段一一对应） | —    |
-| 业务 kind 在 SDK 侧可达                      | ✅   | `packages/sdk-ts/test/sdk.test.ts`（基础组件包的 kind 也有带类型的方法）                                                   | —    |
-| 契约只有一个来源                             | ✅   | `schema/tree/kinds.json` → `tools/gen-kinds.mjs`（四份产物）                                                               | —    |
+| 能力                                                 | 状态 | 证据                                                                                                                       | 缺口 |
+| ---------------------------------------------------- | ---- | -------------------------------------------------------------------------------------------------------------------------- | ---- |
+| 13 个核心 kind（结构 / 内容 / 表单 / 浮层 / 标签页） | ✅   | `tools/gen-kinds.mjs`、`packages/engine/test/engine.test.ts`（注册表一一对应、表单 kind、modal、tabs）                     | —    |
+| 模态（焦点陷阱、Esc、焦点归还）                      | ✅   | `packages/engine/test/engine.test.ts`（modal）、`tools/verify.mjs`（4 项对话框键盘检查）                                   | —    |
+| 标签页（roving tabindex、方向键漫游、自动激活）      | ✅   | `packages/engine/test/engine.test.ts`（tabs）、`tools/verify.mjs`（4 项标签页键盘检查）                                    | —    |
+| 4 个基础 kind（card / item / panel / split）         | ✅   | `packages/components-basic/src/generated/kinds.ts`、`packages/engine/test/engine.test.ts`（基础组件包与 basic 段一一对应） | —    |
+| 业务 kind 在 SDK 侧可达                              | ✅   | `packages/sdk-ts/test/sdk.test.ts`（基础组件包的 kind 也有带类型的方法）                                                   | —    |
+| 契约只有一个来源                                     | ✅   | `schema/tree/kinds.json` → `tools/gen-kinds.mjs`（四份产物）                                                               | —    |
 
 ## 协议与版本
 

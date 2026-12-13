@@ -56,6 +56,17 @@ function buildDoc() {
   });
 
   const homeTitle = sdk.node("text", { order: 10, text: "最近的想法", kind: "title" });
+  const tabLabels = ["全部", "未读", "归档"];
+  const tabNodes = tabLabels.map((label, index) =>
+    sdk.node("tab", {
+      order: (index + 1) * 10,
+      label,
+      selected: index === 0,
+      on: { click: "action.tab" },
+    }),
+  );
+  const tabs = sdk.node("tabs", { order: 15, layout: tabNodes });
+  const tabPanel = sdk.node("text", { order: 16, text: "全部", kind: "muted" });
   const btnOpenModal = sdk.node("button", {
     order: 30,
     text: "打开对话框",
@@ -69,7 +80,7 @@ function buildDoc() {
     order: 10,
     class: "grow",
     slot: { gap: 10 },
-    layout: [homeTitle, homeList, btnOpenModal],
+    layout: [homeTitle, tabs, tabPanel, homeList, btnOpenModal],
   });
 
   const notesTitle = sdk.node("text", { order: 10, text: "笔记", kind: "title" });
@@ -189,6 +200,9 @@ function buildDoc() {
     btnTheme,
     scroller: bigScroller.id,
     modal,
+    tabLabels,
+    tabNodes,
+    tabPanel,
   };
 }
 
@@ -227,6 +241,13 @@ sdk.onEvent((e) => {
     case "action.escape":
       if (e.value === "Escape") sdk.patch(built.modal.id, { "settings.open": false });
       break;
+    case "action.tab": {
+      const index = built.tabNodes.findIndex((node) => node.id === e.nodeId);
+      if (index < 0) break;
+      built.tabNodes.forEach((node, i) => sdk.patch(node.id, { "settings.selected": i === index }));
+      sdk.patch(built.tabPanel.id, { "settings.text": built.tabLabels[index] });
+      break;
+    }
     case "action.add":
       feed = [{ id: "n" + ++seq, title: "新的一条 #" + seq, meta: "刚刚" }, ...feed];
       sdk.data({ ideas: { feed } });

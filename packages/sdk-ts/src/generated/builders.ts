@@ -16,6 +16,8 @@ export const BUILDER_NAMES = [
   "row",
   "select",
   "split",
+  "tab",
+  "tabs",
   "text",
   "textarea",
 ] as const;
@@ -35,6 +37,8 @@ export interface SdkBuilders {
   row(init?: NodeInit<"row">): SdkNode;
   select(init?: NodeInit<"select">): SdkNode;
   split(init?: NodeInit<"split">): SdkNode;
+  tab(init?: NodeInit<"tab">): SdkNode;
+  tabs(init?: NodeInit<"tabs">): SdkNode;
   text(init?: NodeInit<"text">): SdkNode;
   textarea(init?: NodeInit<"textarea">): SdkNode;
 }

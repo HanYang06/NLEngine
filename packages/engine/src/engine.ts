@@ -654,6 +654,14 @@ export class Engine {
 
   dispatch(nodeId: Id, type: string, value?: string): void {
     const targetId = nodeId;
+    // 标签页的方向键漫游：只在 role=tab（或 tab kind）上生效，移动焦点后按一次点击交给应用激活
+    if (
+      type === "keydown" &&
+      (value === "ArrowRight" || value === "ArrowLeft" || value === "Home" || value === "End") &&
+      this.moveRovingTab(nodeId, value)
+    ) {
+      return;
+    }
     let cur = this.store.get(nodeId);
     while (cur) {
       const action = cur.node.on?.[type];
@@ -665,6 +673,35 @@ export class Engine {
       }
       cur = cur.parent ? this.store.get(cur.parent) : undefined;
     }
+  }
+
+  /** 兄弟里找 role=tab 的节点，按方向键移动焦点并触发它的 click（自动激活） */
+  private moveRovingTab(nodeId: Id, key: string): boolean {
+    const rec = this.store.get(nodeId);
+    if (!rec) return false;
+    const isTab = (id: Id): boolean => {
+      const r = this.store.get(id);
+      return Boolean(r && (r.node.kind === "tab" || r.node.a11y?.role === "tab"));
+    };
+    if (!isTab(nodeId) || rec.parent === null) return false;
+    const parent = this.store.must(rec.parent);
+    const tabs = parent.children.filter((id) => isTab(id));
+    if (tabs.length < 2) return false;
+    const index = tabs.indexOf(nodeId);
+    if (index < 0) return false;
+    const size = tabs.length;
+    const next =
+      key === "ArrowRight"
+        ? (index + 1) % size
+        : key === "ArrowLeft"
+          ? (index - 1 + size) % size
+          : key === "Home"
+            ? 0
+            : size - 1;
+    const target = this.store.must(tabs[next]!);
+    if (target.handle) this.host.focus?.(target.handle.el);
+    this.dispatch(target.node.id, "click");
+    return true;
   }
 
   /** 窗口大小变了：把所有滚动节点重新报一遍 */

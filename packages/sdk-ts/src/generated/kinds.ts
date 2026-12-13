@@ -11,6 +11,8 @@ export const CORE_KIND_NAMES = [
   "modal",
   "row",
   "select",
+  "tab",
+  "tabs",
   "text",
   "textarea",
 ] as const;
@@ -38,6 +40,8 @@ export const KIND_NAMES = [
   "row",
   "select",
   "split",
+  "tab",
+  "tabs",
   "text",
   "textarea",
 ] as const;
@@ -95,6 +99,12 @@ export interface KindSettingsMap {
     options?: SelectOption[];
   };
   split: Record<never, never>;
+  tab: {
+    label?: string;
+    selected?: boolean;
+    controls?: string;
+  };
+  tabs: Record<never, never>;
   text: {
     text?: string;
     kind?: string;
@@ -123,6 +133,8 @@ export const KIND_FIELDS: Record<string, Record<string, SettingType>> = {
   row: { spread: "boolean" },
   select: { value: "string", options: "options" },
   split: {  },
+  tab: { label: "string", selected: "boolean", controls: "string" },
+  tabs: {  },
   text: { text: "string", kind: "string" },
   textarea: { placeholder: "string", value: "string", rows: "integer" },
 };

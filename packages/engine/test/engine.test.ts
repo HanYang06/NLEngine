@@ -1207,3 +1207,93 @@ describe("modal", () => {
     expect(host.modalExited).toHaveLength(1);
   });
 });
+
+describe("tabs", () => {
+  const tabsDoc = (): TreeDocument => ({
+    schema: "nlengine.tree/1",
+    version: 1,
+    root: {
+      id: id(1),
+      kind: "column",
+      order: 0,
+      layout: [
+        {
+          id: id(2),
+          kind: "tabs",
+          order: 10,
+          layout: [
+            {
+              id: id(3),
+              kind: "tab",
+              order: 10,
+              settings: { label: "A", selected: true },
+              on: { click: "action.a" },
+            },
+            { id: id(4), kind: "tab", order: 20, settings: { label: "B" }, on: { click: "action.b" } },
+            { id: id(5), kind: "tab", order: 30, settings: { label: "C" }, on: { click: "action.c" } },
+          ],
+        },
+      ],
+    },
+  });
+
+  it("tablist / tab 的角色、选中态与漫游 tabindex", () => {
+    const { container } = setup(tabsDoc());
+    const list = byId(container, id(2))!;
+    expect(list.attrs.get("role")).toBe("tablist");
+    const a = byId(container, id(3))!;
+    const b = byId(container, id(4))!;
+    expect(a.attrs.get("role")).toBe("tab");
+    expect(a.attrs.get("aria-selected")).toBe("true");
+    expect(a.attrs.get("tabindex")).toBe("0");
+    expect(b.attrs.get("aria-selected")).toBe("false");
+    expect(b.attrs.get("tabindex")).toBe("-1");
+  });
+
+  it("方向键移动焦点并自动激活（触发目标 tab 的 click）", () => {
+    const { container, host, engine } = setup(tabsDoc());
+    const events: string[] = [];
+    engine.onOutbound((m) => {
+      if (m.t === "event") events.push(m.action);
+    });
+
+    engine.dispatch(id(3), "keydown", "ArrowRight");
+    expect(host.focused).toBe(byId(container, id(4)));
+    expect(events).toEqual(["action.b"]);
+
+    engine.dispatch(id(4), "keydown", "ArrowLeft");
+    expect(host.focused).toBe(byId(container, id(3)));
+
+    // 首尾环绕 + Home / End
+    engine.dispatch(id(3), "keydown", "ArrowLeft");
+    expect(host.focused).toBe(byId(container, id(5)));
+    engine.dispatch(id(5), "keydown", "Home");
+    expect(host.focused).toBe(byId(container, id(3)));
+    engine.dispatch(id(3), "keydown", "End");
+    expect(host.focused).toBe(byId(container, id(5)));
+  });
+
+  it("非 tab 上的方向键照常按事件派发", () => {
+    const { engine, host } = setup(modalTabsDocWithText());
+    const events: string[] = [];
+    engine.onOutbound((m) => {
+      if (m.t === "event") events.push(m.action);
+    });
+    engine.dispatch(id(3), "keydown", "ArrowRight");
+    expect(host.focused).toBeNull();
+    expect(events).toEqual(["action.text"]);
+  });
+
+  const modalTabsDocWithText = (): TreeDocument => ({
+    schema: "nlengine.tree/1",
+    version: 1,
+    root: {
+      id: id(1),
+      kind: "column",
+      order: 0,
+      layout: [
+        { id: id(3), kind: "text", order: 10, settings: { text: "x" }, on: { keydown: "action.text" } },
+      ],
+    },
+  });
+});

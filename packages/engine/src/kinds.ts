@@ -288,6 +288,39 @@ const modal: Kind = {
   },
 };
 
+const tabs: Kind = {
+  create({ host }) {
+    const el = host.create("div");
+    host.setAttr(el, "role", "tablist");
+    return { el, container: el, parts: {} };
+  },
+  update(ctx, h) {
+    applyCommon(ctx, h, "nl-tabs");
+    if (!ctx.node.a11y?.role) ctx.host.setAttr(h.el, "role", "tablist");
+  },
+};
+
+const tab: Kind = {
+  create({ host }) {
+    const el = host.create("button");
+    host.setAttr(el, "type", "button");
+    host.setAttr(el, "role", "tab");
+    return { el, container: el, parts: {} };
+  },
+  update(ctx, h) {
+    const { host, node } = ctx;
+    applyCommon(ctx, h, "nl-tab");
+    if (!node.a11y?.role) host.setAttr(h.el, "role", "tab");
+    host.setText(h.el, str(node, "label"));
+    const selected = Boolean(val(node, "selected"));
+    // 漫游 tabindex：只有选中的那个在 Tab 顺序里，其余靠方向键
+    host.setAttr(h.el, "aria-selected", selected ? "true" : "false");
+    host.setAttr(h.el, "tabindex", selected ? "0" : "-1");
+    const controls = str(node, "controls");
+    host.setAttr(h.el, "aria-controls", controls || null);
+  },
+};
+
 // ---------------------------------------------------------------- 自定义 kind
 
 export interface KindDefinition {
@@ -343,6 +376,8 @@ export const defaultKinds: Record<string, Kind> = {
   checkbox,
   select,
   modal,
+  tabs,
+  tab,
 };
 
 /** kind 不认得时的兜底：照样挂上去，但一眼能看出是未知的 */
