@@ -111,11 +111,11 @@
 
 ## 工具链与工程
 
-| 能力                                 | 状态 | 证据                                                  | 缺口                                         |
-| ------------------------------------ | ---- | ----------------------------------------------------- | -------------------------------------------- |
-| 构建 / 类型检查 / 单测 / lint / 格式 | ✅   | `package.json`、`packages/engine/test/engine.test.ts` | —                                            |
-| 契约生成                             | ✅   | `tools/gen-kinds.mjs`                                 | 生成物未做同步检查（P3-04）                  |
-| CI：check（Linux）                   | 🟡   | `.github/workflows/ci.yml`                            | 不跑 build、无 gen diff（P3-04）             |
-| CI：e2e（Windows）                   | 🟡   | `.github/workflows/ci.yml`                            | 依赖 runner 的 Edge，Python 未 pin（P3-03）  |
-| 工作区卫生                           | ⚠️   | `git status`                                          | 35 个文件未提交、`.pyc` 入库（P3-01、P3-02） |
-| 跨平台运行端到端                     | 🟡   | `tools/verify.mjs`                                    | 浏览器路径硬编码 Windows（P3-10）            |
+| 能力                                 | 状态 | 证据                                                  | 缺口                                        |
+| ------------------------------------ | ---- | ----------------------------------------------------- | ------------------------------------------- |
+| 构建 / 类型检查 / 单测 / lint / 格式 | ✅   | `package.json`、`packages/engine/test/engine.test.ts` | —                                           |
+| 契约生成                             | ✅   | `tools/gen-kinds.mjs`                                 | 生成物未做同步检查（P3-04）                 |
+| CI：check（Linux）                   | 🟡   | `.github/workflows/ci.yml`                            | 不跑 build、无 gen diff（P3-04）            |
+| CI：e2e（Windows）                   | 🟡   | `.github/workflows/ci.yml`                            | 依赖 runner 的 Edge，Python 未 pin（P3-03） |
+| 工作区卫生                           | ⚠️   | `git status`                                          | `.pyc` 仍被跟踪（P3-02）                    |
+| 跨平台运行端到端                     | 🟡   | `tools/verify.mjs`                                    | 浏览器路径硬编码 Windows（P3-10）           |
