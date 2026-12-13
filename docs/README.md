@@ -7,6 +7,7 @@
 | [../README.md](../README.md)                     | 怎么装、怎么跑、仓库长什么样                   | 入口                                 |
 | [status.md](status.md)                           | 每项能力的实现状态、验证证据、已知缺口         | 现状（唯一状态源）                   |
 | [backlog.md](backlog.md)                         | 按 P1 / P2 / P3 排的待办与验收标准             | 现状（唯一排期源）                   |
+| [testing.md](testing.md)                         | 测试分层、命令、覆盖率口径、样本与 CI          | 现状                                 |
 | [api.md](api.md)                                 | Engine / Host / Kind / Sdk / 协议 / 错误码     | 现状                                 |
 | [kinds.md](kinds.md)                             | 组件契约为什么只剩这些、加一个组件要动哪几处   | 现状                                 |
 | [engine-core.md](engine-core.md)                 | 骨架树、位置、换页时 DOM 怎么动                | 现状                                 |

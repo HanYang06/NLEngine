@@ -2,29 +2,46 @@ name: CI
 
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  check:
-    runs-on: ubuntu-latest
+  unit:
+    name: unit (${{ matrix.os }}, node ${{ matrix.node }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            node: 22
+          - os: ubuntu-latest
+            node: 24
+          - os: windows-latest
+            node: 22
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci
       - run: npm run gen
-      - run: git diff --exit-code
-      - run: npm run build
-      - run: npm run typecheck
-      - run: npm run lint
-      - run: npm run format:check
-      - run: npm test
-      - run: npm run check:docs
+      - run: npm run check:generated
+      - run: npm run typecheck:tests
+      - run: npm run test:unit
 
-  e2e:
-    runs-on: windows-latest
+  check:
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -36,11 +53,49 @@ jobs:
         with:
           python-version: "3.12"
       - run: npm ci
+      - run: npm run check:ci
+      - run: npm run test:py
+      - run: npm audit --audit-level=critical
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage
+          path: coverage/
+          if-no-files-found: ignore
+
+  e2e:
+    name: e2e (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 找 Linux 浏览器
+        if: runner.os == 'Linux'
+        run: |
+          browser=$(command -v google-chrome || command -v chromium || command -v chromium-browser)
+          test -n "$browser"
+          echo "NL_BROWSER=$browser" >> "$GITHUB_ENV"
+      - run: npm ci
+      - run: npm run gen
+      - run: npm run check:generated
       - run: npm run build
-      - run: npm test
-      - run: npm run verify
-      - run: npm run verify:remote
-      - run: npm run verify:theme
-      - run: npm run verify:notes
-      - run: npm run verify:gallery
-      - run: npm run verify:py
+      - run: npm run verify:all
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: e2e-artifacts-${{ matrix.os }}
+          path: |
+            apps/*/shot*.png
+            test-results/**
+          if-no-files-found: ignore
