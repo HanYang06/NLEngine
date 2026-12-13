@@ -15,6 +15,9 @@ import type { KindName, SettingsOf } from "./generated/kinds.js";
 export type Up = InboundMessage;
 export type Down = OutboundMessage;
 
+/** 去掉 base 之后的单条消息（Omit 不会自动分配联合，得自己写） */
+type WithoutBase<T> = T extends unknown ? Omit<T, "base"> : never;
+
 export interface SdkNode {
   id: string;
   kind: KindName;
@@ -197,40 +200,54 @@ export class Sdk {
 
   // ---------------- 发消息 ----------------
 
+  /** 已发出去、还没收到引擎回执的条数 */
+  private pending = 0;
+
+  /**
+   * 基版本 = 已确认版本 + 在途条数。
+   * 同步直连时回执立刻回来，两下相等；异步通道（WebSocket）上连着发两条也不会 stale。
+   * 回执晚到时只清在途计数，不会把版本号往回拨。
+   */
+  private sendWithBase(msg: WithoutBase<Up>): void {
+    const base = this.version + this.pending;
+    this.pending++;
+    this.send({ ...msg, base } as Up);
+  }
+
   connect(send: (m: Up) => void): void {
     this.send = send;
   }
 
   install(doc: TreeDocument): void {
-    this.send({ t: "install", doc, base: this.version });
+    this.sendWithBase({ t: "install", doc });
   }
 
   replace(at: string, node: SdkNode): void {
-    this.send({ t: "replace", at, node, base: this.version });
+    this.sendWithBase({ t: "replace", at, node });
   }
 
   insert(parent: string, node: SdkNode, before?: string): void {
-    this.send({ t: "insert", parent, node, before, base: this.version });
+    this.sendWithBase({ t: "insert", parent, node, before });
   }
 
   patch(at: string, set: Record<string, unknown>, unset: string[] = []): void {
-    this.send({ t: "patch", at, set, unset, base: this.version });
+    this.sendWithBase({ t: "patch", at, set, unset });
   }
 
   remove(at: string): void {
-    this.send({ t: "remove", at, base: this.version });
+    this.sendWithBase({ t: "remove", at });
   }
 
   move(at: string, parent: string, order?: number, before?: string): void {
-    this.send({ t: "move", at, parent, order, before, base: this.version });
+    this.sendWithBase({ t: "move", at, parent, order, before });
   }
 
   data(patch: Record<string, unknown>): void {
-    this.send({ t: "data", patch, base: this.version });
+    this.sendWithBase({ t: "data", patch });
   }
 
   activate(page: string): void {
-    this.send({ t: "activate", page, base: this.version });
+    this.sendWithBase({ t: "activate", page });
   }
 
   // ---------------- 收消息 ----------------
@@ -240,6 +257,7 @@ export class Sdk {
     switch (m.t) {
       case "version":
         this.version = m.v;
+        if (this.pending > 0) this.pending--;
         break;
       case "event":
         for (const h of this.eventHandlers)
@@ -249,6 +267,9 @@ export class Sdk {
         for (const h of this.faultHandlers) h(m.code, m.message);
         break;
       case "resync":
+        // 引擎说「我在第 expect 版」：以它为准，在途的全作废
+        this.version = m.expect;
+        this.pending = 0;
         for (const h of this.resyncHandlers) h(m.expect);
         break;
       case "geometry":

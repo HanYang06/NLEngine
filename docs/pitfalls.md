@@ -92,7 +92,7 @@
 | ✅ 契约有两个声明点（已修）             | 核心在 `kinds.json`，基础组件手写 `defineKind.fields`，没有交叉校验                         | `kinds.json` 分 core / basic，四份产物同源，两条一一对应测试兜住（P1-04）             |
 | ⚠️ 高层路由会崩                         | 两个页面共享同一个组件定义时，第二次导航抛「组件名重复」                                    | P1-07                                                                                 |
 | ⚠️ 本地与远端会分叉                     | `Handle.set({settings})` 本地合并、引擎整值替换，`variant` 在远端丢失，下次 resync 又装回来 | P1-06                                                                                 |
-| ⚠️ 异步通道必 stale                     | 客户端只在收到 version 后推进 `base`，连发两条写操作第二条被丢并触发全树重装                | P1-05                                                                                 |
+| ✅ 异步通道必 stale（已修）             | 客户端只在收到 version 后推进 `base`，连发两条写操作第二条被丢并触发全树重装                | `base` = 已确认版本 + 在途条数；回执晚到只清在途、不回拨，resync 以引擎为准（P1-05）  |
 | ⚠️ 输入法在真实页面从未生效             | 三个 app 都 `bindEvents(container, engine)`，没传 host                                      | P3-08                                                                                 |
 | ⚠️ 装树不卸载                           | `install` 清空 store / DOM 时不调 kind 的 `destroy`                                         | P1-03                                                                                 |
 | ✅ 业务组件抛错会把树卡在半更新（已修） | 引擎原本没有任何 `try/catch`，异常直接冲出 `receive`                                        | 组件 create/update/destroy 与单条消息都包住：记 `fault(runtime)`，版本不推进（P1-02） |

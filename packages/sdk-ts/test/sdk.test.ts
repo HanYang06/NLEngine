@@ -68,7 +68,39 @@ describe("消息", () => {
     expect(sent.at(-1)).toMatchObject({ t: "patch", at: "a", base: 7 });
 
     sdk.move("a", "b", undefined, "c");
-    expect(sent.at(-1)).toMatchObject({ t: "move", at: "a", parent: "b", before: "c", base: 7 });
+    // patch 还没回执，所以 move 的基版本是 7 + 1（在途一条）
+    expect(sent.at(-1)).toMatchObject({ t: "move", at: "a", parent: "b", before: "c", base: 8 });
+  });
+
+  it("异步通道连发多条不会 stale，回执晚到也不回拨版本", () => {
+    const sdk = new Sdk({ newId: counter() });
+    const sent: Up[] = [];
+    sdk.connect((m) => sent.push(m)); // 只记录，不回执：模拟异步通道
+
+    const app = sdk.app();
+    sdk.install(sdk.document(app));
+    sdk.patch(app.id, { class: "x" });
+    sdk.data({ feed: [] });
+    expect(sent.map((m) => m.base)).toEqual([0, 1, 2]);
+
+    // 第 1 条的回执晚到：只清在途计数，不把版本往回拨
+    sdk.receive({ t: "version", v: 1 });
+    expect(sdk.version).toBe(1);
+    sdk.patch(app.id, { class: "y" });
+    expect(sent.at(-1)).toMatchObject({ base: 3 });
+  });
+
+  it("resync 以引擎的版本为准，清空在途", () => {
+    const sdk = new Sdk({ newId: counter() });
+    const sent: Up[] = [];
+    sdk.connect((m) => sent.push(m));
+    sdk.patch("a", {});
+    sdk.patch("a", {});
+
+    sdk.receive({ t: "resync", expect: 9 });
+    expect(sdk.version).toBe(9);
+    sdk.patch("a", {});
+    expect(sent.at(-1)).toMatchObject({ base: 9 });
   });
 });
 

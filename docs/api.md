@@ -127,7 +127,7 @@ const sdk = new Sdk({ newId? });
 | `sdk.windowSlice(all, { offset, viewport, itemHeight, overscan? })` | 窗口化切片                                                                                   |
 | `sdk.createId()`                                                    | 和 `node()` 共用的 id 出生器                                                                 |
 
-发消息（`connect(send)` 之后）：`install` / `replace` / `insert` / `patch` / `remove` / `move` / `data` / `activate`，每条自动带 `base`。
+发消息（`connect(send)` 之后）：`install` / `replace` / `insert` / `patch` / `remove` / `move` / `data` / `activate`，每条自动带 `base = 已确认版本 + 在途条数`——同步直连和异步通道连发都不会 stale；收到 `resync` 时以引擎的版本为准。
 
 收消息：`receive(msg)` 之后用 `onEvent` / `onFault` / `onResync` / `onGeometry` 注册回调；`version` 是引擎回执的当前版本。
 
