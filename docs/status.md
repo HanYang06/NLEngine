@@ -121,11 +121,11 @@
 
 ## 工具链与工程
 
-| 能力                                 | 状态 | 证据                                                     | 缺口                               |
-| ------------------------------------ | ---- | -------------------------------------------------------- | ---------------------------------- |
-| 构建 / 类型检查 / 单测 / lint / 格式 | ✅   | `package.json`、`packages/engine/test/engine.test.ts`    | —                                  |
-| 契约生成                             | ✅   | `tools/gen-kinds.mjs`                                    | 生成物未做同步检查（P3-04）        |
-| CI：check（Linux）                   | 🟡   | `.github/workflows/ci.yml`                               | 不跑 build、无 gen diff（P3-04）   |
-| CI：e2e（Windows）                   | ✅   | `.github/workflows/ci.yml`（setup-python 3.12）          | 仍依赖 runner 预装的 Edge          |
-| 工作区卫生                           | ✅   | `.gitignore`、`git status`                               | —                                  |
-| 跨平台运行端到端                     | ✅   | `tools/browser.mjs`（NL_BROWSER + Win/macOS/Linux 路径） | CI 的 e2e 仍只在 Windows runner 跑 |
+| 能力                                 | 状态 | 证据                                                        | 缺口                               |
+| ------------------------------------ | ---- | ----------------------------------------------------------- | ---------------------------------- |
+| 构建 / 类型检查 / 单测 / lint / 格式 | ✅   | `package.json`、`packages/engine/test/engine.test.ts`       | —                                  |
+| 契约生成                             | ✅   | `tools/gen-kinds.mjs`、CI 里的 `git diff --exit-code`       | —                                  |
+| CI：check（Linux）                   | ✅   | `.github/workflows/ci.yml`（gen diff + build + check:docs） | —                                  |
+| CI：e2e（Windows）                   | ✅   | `.github/workflows/ci.yml`（setup-python 3.12）             | 仍依赖 runner 预装的 Edge          |
+| 工作区卫生                           | ✅   | `.gitignore`、`git status`                                  | —                                  |
+| 跨平台运行端到端                     | ✅   | `tools/browser.mjs`（NL_BROWSER + Win/macOS/Linux 路径）    | CI 的 e2e 仍只在 Windows runner 跑 |

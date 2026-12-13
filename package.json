@@ -12,7 +12,7 @@
     "gen": "node tools/gen-kinds.mjs",
     "build": "npm run gen && tsc -p packages/protocol && tsc -p packages/engine && tsc -p packages/components-basic && tsc -p packages/theme && tsc -p packages/sdk-ts",
     "typecheck": "npm run gen && tsc -p packages/protocol && tsc -p packages/engine && tsc -p packages/components-basic --noEmit && tsc -p packages/theme --noEmit && tsc -p packages/sdk-ts --noEmit && npm run typecheck:tests",
-    "typecheck:tests": "tsc -p packages/engine/tsconfig.test.json && tsc -p packages/theme/tsconfig.test.json && tsc -p packages/sdk-ts/tsconfig.test.json",
+    "typecheck:tests": "tsc -p packages/engine/tsconfig.test.json && tsc -p packages/components-basic/tsconfig.test.json && tsc -p packages/theme/tsconfig.test.json && tsc -p packages/sdk-ts/tsconfig.test.json",
     "check:themes": "node tools/check-themes.mjs",
     "check:docs": "node tools/check-docs.mjs",
     "test": "vitest run",
