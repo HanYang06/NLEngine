@@ -23,6 +23,36 @@ const startServer = () =>
   });
 let server = startServer();
 
+/** 等到服务端真的在监听（比固定 sleep 稳） */
+async function waitForHttp(timeoutMs = 6000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    try {
+      const res = await fetch("http://127.0.0.1:" + PORT + "/apps/remote/index.html");
+      if (res.ok) return true;
+    } catch {
+      /* 还没起来 */
+    }
+    await sleep(100);
+  }
+  return false;
+}
+
+/** 等服务端进程真的退出，避免端口没释放就重启 */
+async function stopServer(child) {
+  if (child.exitCode !== null) return;
+  await new Promise((resolve) => {
+    const timer = setTimeout(resolve, 3000);
+    child.once("exit", () => {
+      clearTimeout(timer);
+      resolve();
+    });
+    child.kill();
+  });
+}
+
+await waitForHttp();
+
 const results = [];
 const check = (name, ok, detail = "") => {
   results.push({ name, ok });
@@ -65,18 +95,19 @@ try {
   check("服务端清空数据，浏览器跟着空", cleared === 0, "items=" + cleared);
 
   // 断开重连：杀掉服务端再拉起，浏览器自动重连；引擎版本对不上会回 resync，服务端按 expect 重发整棵树
-  server.kill();
-  await sleep(700);
+  await stopServer(server);
   server = startServer();
+  const up = await waitForHttp();
   let reconnected = 0;
   try {
     await page.waitForFunction(() => document.querySelectorAll(".nl-item").length === 5, {
-      timeout: 8000,
+      timeout: 10000,
     });
     reconnected = await page.locator(".nl-item").count();
   } catch {
     reconnected = await page.locator(".nl-item").count();
   }
+  check("服务端重启后重新监听", up);
   check("断线重连后服务端重新发树", reconnected === 5, "items=" + reconnected);
 
   check("全程无 JS 报错", errors.length === 0, errors.join(" | "));

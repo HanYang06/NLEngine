@@ -30,6 +30,8 @@ export default tseslint.config(
         document: "readonly",
         window: "readonly",
         setTimeout: "readonly",
+        clearTimeout: "readonly",
+        fetch: "readonly",
         performance: "readonly",
         Event: "readonly",
       },
