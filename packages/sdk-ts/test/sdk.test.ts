@@ -155,9 +155,9 @@ describe("订阅", () => {
     const onEvent = (e: { nodeId: string; targetId?: string; action: string; value?: string }) =>
       seen.push("event:" + e.nodeId);
     const off = sdk.onEvent(onEvent);
-    sdk.receive({ t: "event", nodeId: "a", action: "x" });
+    sdk.receive({ t: "event", nodeId: "a", type: "click", action: "x" });
     off();
-    sdk.receive({ t: "event", nodeId: "b", action: "x" });
+    sdk.receive({ t: "event", nodeId: "b", type: "click", action: "x" });
     expect(seen).toEqual(["event:a"]);
 
     const onFault = (code: string) => seen.push("fault:" + code);

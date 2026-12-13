@@ -177,9 +177,11 @@ theme.destroy();
 
 引擎 → 外面：
 
+`on` 的值可以写 `"action.x"`，也可以写 `{ action: "action.x", prevent: true }`——后者会让宿主对原始 DOM 事件调 `preventDefault()`（引擎的 `dispatch` 返回这个布尔值）。
+
 ```ts
 { t: "version", v }
-{ t: "event", nodeId, targetId?, action, value? }
+{ t: "event", nodeId, targetId?, type, action, value?, prevent? }
 { t: "fault", code, message }
 { t: "resync", expect }
 { t: "geometry", nodeId, x, y, width, height }

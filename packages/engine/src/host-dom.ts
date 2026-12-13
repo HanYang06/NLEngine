@@ -151,12 +151,24 @@ export function bindEvents(root: El, engine: Engine, host?: DomHost): void {
     "keydown",
     "focusin",
     "focusout",
+    "pointerdown",
+    "pointerup",
+    "wheel",
+    "submit",
+    "mouseenter",
+    "mouseleave",
   ];
   for (const type of types) {
-    container.addEventListener(type, (ev) => {
-      const id = findId(ev.target);
-      if (id) engine.dispatch(id, type, valueOf(ev));
-    });
+    // mouseenter / mouseleave 不冒泡，只能靠捕获阶段拿到
+    const capture = type === "mouseenter" || type === "mouseleave";
+    container.addEventListener(
+      type,
+      (ev) => {
+        const id = findId(ev.target);
+        if (id && engine.dispatch(id, type, valueOf(ev))) ev.preventDefault();
+      },
+      capture,
+    );
   }
 
   // 输入法：合成期间不能覆盖 value，否则拼音候选框会被打断

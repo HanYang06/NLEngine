@@ -198,7 +198,28 @@
         "on": {
           "type": "object",
           "additionalProperties": {
-            "type": "string"
+            "oneOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "action"
+                ],
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "prevent": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            ]
           }
         },
         "collection": {

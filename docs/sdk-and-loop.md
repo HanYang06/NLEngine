@@ -83,7 +83,7 @@ type Up =
 // 引擎 → 外面
 type Down =
   | { t: "version"; v } // 应用完一条，版本 +1
-  | { t: "event"; nodeId; action; value } // 用户点了/输入了
+  | { t: "event"; nodeId; type; action; value; prevent? } // 用户点了/输入了
   | { t: "fault"; code; message } // 树不合法、kind 不认识、settings 越界……
   | { t: "resync"; expect }; // 版本对不上，按 expect 重发
 ```

@@ -33,6 +33,7 @@ let feed = [
   { id: "c", title: "换页不重建", meta: "08:31" },
 ];
 let seq = 0;
+let pointerCount = 0;
 let pages = { home: null, notes: null, big: null };
 
 const BIG_TOTAL = 50000;
@@ -52,7 +53,7 @@ function buildDoc() {
   const cardTemplate = sdk.node("card", {
     order: 0,
     bind: { title: "item.title", meta: "item.meta" },
-    on: { click: "action.open" },
+    on: { pointerdown: "action.pointer", click: "action.open" },
   });
 
   const homeTitle = sdk.node("text", { order: 10, text: "最近的想法", kind: "title" });
@@ -67,6 +68,7 @@ function buildDoc() {
   );
   const tabs = sdk.node("tabs", { order: 15, layout: tabNodes });
   const tabPanel = sdk.node("text", { order: 16, text: "全部", kind: "muted" });
+  const pointerInfo = sdk.node("text", { order: 17, text: "pointerdown：0 次", kind: "muted" });
   const btnOpenModal = sdk.node("button", {
     order: 30,
     text: "打开对话框",
@@ -80,7 +82,7 @@ function buildDoc() {
     order: 10,
     class: "grow",
     slot: { gap: 10 },
-    layout: [homeTitle, tabs, tabPanel, homeList, btnOpenModal],
+    layout: [homeTitle, tabs, tabPanel, pointerInfo, homeList, btnOpenModal],
   });
 
   const notesTitle = sdk.node("text", { order: 10, text: "笔记", kind: "title" });
@@ -176,11 +178,18 @@ function buildDoc() {
     on: { input: "action.search" },
   });
 
+  const blockedInput = sdk.node("input", {
+    order: 15,
+    placeholder: "受控：敲字被 prevent 拦住",
+    value: "",
+    on: { keydown: { action: "action.block", prevent: true } },
+  });
+
   const main = sdk.node("column", {
     order: 20,
     class: "pad grow",
     slot: { gap: 12 },
-    layout: [search, stage],
+    layout: [search, blockedInput, stage],
   });
 
   const root = sdk.node("app", { order: 0, layout: [nav, main, modal] });
@@ -203,6 +212,7 @@ function buildDoc() {
     tabLabels,
     tabNodes,
     tabPanel,
+    pointerInfo,
   };
 }
 
@@ -248,6 +258,12 @@ sdk.onEvent((e) => {
       sdk.patch(built.tabPanel.id, { "settings.text": built.tabLabels[index] });
       break;
     }
+    case "action.pointer":
+      pointerCount += 1;
+      sdk.patch(built.pointerInfo.id, {
+        "settings.text": "pointerdown：" + pointerCount + " 次",
+      });
+      break;
     case "action.add":
       feed = [{ id: "n" + ++seq, title: "新的一条 #" + seq, meta: "刚刚" }, ...feed];
       sdk.data({ ideas: { feed } });

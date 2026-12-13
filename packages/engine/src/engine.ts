@@ -652,7 +652,8 @@ export class Engine {
 
   // ---------- 事件 ----------
 
-  dispatch(nodeId: Id, type: string, value?: string): void {
+  /** 返回 true 表示应用要求 preventDefault（宿主据此阻止原始事件） */
+  dispatch(nodeId: Id, type: string, value?: string): boolean {
     const targetId = nodeId;
     // 标签页的方向键漫游：只在 role=tab（或 tab kind）上生效，移动焦点后按一次点击交给应用激活
     if (
@@ -660,19 +661,36 @@ export class Engine {
       (value === "ArrowRight" || value === "ArrowLeft" || value === "Home" || value === "End") &&
       this.moveRovingTab(nodeId, value)
     ) {
-      return;
+      return false;
     }
     let cur = this.store.get(nodeId);
     while (cur) {
-      const action = cur.node.on?.[type];
-      if (action) {
+      const raw = cur.node.on?.[type];
+      if (raw) {
+        const spec = typeof raw === "string" ? { action: raw, prevent: undefined } : raw;
         const handlerId = cur.node.id;
-        this.opts.onEvent?.({ nodeId: handlerId, targetId, type, action, value });
-        this.emit({ t: "event", nodeId: handlerId, targetId, action, value });
-        return;
+        this.opts.onEvent?.({
+          nodeId: handlerId,
+          targetId,
+          type,
+          action: spec.action,
+          value,
+          prevent: spec.prevent,
+        });
+        this.emit({
+          t: "event",
+          nodeId: handlerId,
+          targetId,
+          type,
+          action: spec.action,
+          value,
+          prevent: spec.prevent,
+        });
+        return spec.prevent === true;
       }
       cur = cur.parent ? this.store.get(cur.parent) : undefined;
     }
+    return false;
   }
 
   /** 兄弟里找 role=tab 的节点，按方向键移动焦点并触发它的 click（自动激活） */

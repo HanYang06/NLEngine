@@ -1,4 +1,4 @@
-import type { Collection, InboundMessage, OutboundMessage, TreeDocument } from "@nl/protocol";
+import type { Collection, InboundMessage, NodeAction, OutboundMessage, TreeDocument } from "@nl/protocol";
 import { BUILDER_NAMES, installBuilders, type SdkBuilders } from "./generated/builders.js";
 import { KIND_FIELDS } from "./generated/kinds.js";
 import type { KindName, SettingsOf } from "./generated/kinds.js";
@@ -18,6 +18,16 @@ export type Down = OutboundMessage;
 /** 去掉 base 之后的单条消息（Omit 不会自动分配联合，得自己写） */
 type WithoutBase<T> = T extends unknown ? Omit<T, "base"> : never;
 
+/** 引擎推回来的事件 */
+export interface SdkEvent {
+  nodeId: string;
+  targetId?: string;
+  type: string;
+  action: string;
+  value?: string;
+  prevent?: boolean;
+}
+
 export interface SdkNode {
   id: string;
   kind: KindName;
@@ -26,7 +36,7 @@ export interface SdkNode {
   layout?: SdkNode[];
   settings?: Record<string, unknown>;
   bind?: Record<string, string>;
-  on?: Record<string, string>;
+  on?: Record<string, NodeAction>;
   slot?: Record<string, unknown>;
   collection?: Collection;
   a11y?: Record<string, unknown>;
@@ -78,9 +88,7 @@ export class Sdk {
   private newId: () => string;
   private send: (m: Up) => void = () => {};
 
-  private eventHandlers: Array<
-    (e: { nodeId: string; targetId?: string; action: string; value?: string }) => void
-  > = [];
+  private eventHandlers: Array<(e: SdkEvent) => void> = [];
   private faultHandlers: Array<(code: string, message: string) => void> = [];
   private resyncHandlers: Array<(expect: number) => void> = [];
   private geometryHandlers: Array<
@@ -257,7 +265,14 @@ export class Sdk {
         break;
       case "event":
         for (const h of this.eventHandlers)
-          h({ nodeId: m.nodeId, targetId: m.targetId, action: m.action, value: m.value });
+          h({
+            nodeId: m.nodeId,
+            targetId: m.targetId,
+            type: m.type,
+            action: m.action,
+            value: m.value,
+            prevent: m.prevent,
+          });
         break;
       case "fault":
         for (const h of this.faultHandlers) h(m.code, m.message);
@@ -276,14 +291,12 @@ export class Sdk {
   }
 
   /** 订阅引擎推回来的事件；返回退订函数 */
-  onEvent(
-    cb: (e: { nodeId: string; targetId?: string; action: string; value?: string }) => void,
-  ): () => void {
+  onEvent(cb: (e: SdkEvent) => void): () => void {
     this.eventHandlers.push(cb);
     return () => this.offEvent(cb);
   }
 
-  offEvent(cb: (e: { nodeId: string; targetId?: string; action: string; value?: string }) => void): void {
+  offEvent(cb: (e: SdkEvent) => void): void {
     this.eventHandlers = this.eventHandlers.filter((h) => h !== cb);
   }
 

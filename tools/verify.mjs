@@ -146,6 +146,19 @@ try {
   const backTab = await page.evaluate(() => document.activeElement?.textContent?.trim());
   check("标签页：左方向键回到上一个", backTab === "全部", String(backTab));
 
+  // 事件：pointerdown 接线 + prevent 生效
+  const infoBefore = await page.getByText(/pointerdown：\d+ 次/).textContent();
+  await page.locator(".nl-card").first().click();
+  await sleep(150);
+  const infoAfter = await page.getByText(/pointerdown：\d+ 次/).textContent();
+  check("事件：pointerdown 已接线", infoAfter !== infoBefore, infoBefore + " -> " + infoAfter);
+
+  const blocked = page.getByPlaceholder("受控：敲字被 prevent 拦住");
+  await blocked.click();
+  await page.keyboard.type("abc");
+  await sleep(100);
+  check("事件：prevent 生效，字符没进输入框", (await blocked.inputValue()) === "");
+
   // 窗口化：五万条里只渲染看得见的那一段
   await page.getByRole("button", { name: "大数据" }).click();
   await sleep(400);

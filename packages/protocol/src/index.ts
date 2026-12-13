@@ -38,13 +38,16 @@ export interface Node {
   layout?: Node[];
   settings?: Record<string, unknown>;
   bind?: Record<string, string>;
-  on?: Record<string, string>;
+  on?: Record<string, NodeAction>;
   slot?: Slot;
   collection?: Collection;
   a11y?: A11y;
   class?: string;
   title?: string;
 }
+
+/** 事件处理器：写 action 字符串，或写 `{ action, prevent }` 顺手阻止默认行为 */
+export type NodeAction = string | { action: string; prevent?: boolean };
 
 export interface Page {
   id: Id;
@@ -69,6 +72,8 @@ export interface EventMessage {
   type: string;
   action: string;
   value?: string;
+  /** true 时宿主会对原始 DOM 事件调 preventDefault */
+  prevent?: boolean;
   payload?: unknown;
 }
 
@@ -84,7 +89,15 @@ export type InboundMessage =
 
 export type OutboundMessage =
   | { t: "version"; v: number }
-  | { t: "event"; nodeId: Id; targetId?: Id; action: string; value?: string }
+  | {
+      t: "event";
+      nodeId: Id;
+      targetId?: Id;
+      type: string;
+      action: string;
+      value?: string;
+      prevent?: boolean;
+    }
   | { t: "fault"; code: string; message: string }
   | { t: "resync"; expect: number }
   | { t: "geometry"; nodeId: Id; x: number; y: number; width: number; height: number };

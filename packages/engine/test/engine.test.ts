@@ -1297,3 +1297,55 @@ describe("tabs", () => {
     },
   });
 });
+
+describe("事件扩展", () => {
+  const richDoc = (): TreeDocument => ({
+    schema: "nlengine.tree/1",
+    version: 1,
+    root: {
+      id: id(1),
+      kind: "column",
+      order: 0,
+      layout: [
+        {
+          id: id(2),
+          kind: "button",
+          order: 10,
+          settings: { text: "点我" },
+          on: { click: { action: "action.block", prevent: true } },
+        },
+        { id: id(3), kind: "text", order: 20, settings: { text: "普通" }, on: { click: "action.plain" } },
+      ],
+    },
+  });
+
+  it("on 写对象形式：事件带 type / prevent，dispatch 返回 true", () => {
+    const { engine } = setup(richDoc());
+    const events: Array<{ type: string; action: string; prevent?: boolean }> = [];
+    engine.onOutbound((m) => {
+      if (m.t === "event") events.push({ type: m.type, action: m.action, prevent: m.prevent });
+    });
+    expect(engine.dispatch(id(2), "click", "x")).toBe(true);
+    expect(events).toEqual([{ type: "click", action: "action.block", prevent: true }]);
+  });
+
+  it("字符串形式照旧，dispatch 返回 false", () => {
+    const { engine } = setup(richDoc());
+    expect(engine.dispatch(id(3), "click")).toBe(false);
+  });
+
+  it("冒泡到祖先的 prevent 也生效（pointerdown）", () => {
+    const d = richDoc();
+    d.root.layout = [
+      {
+        id: id(2),
+        kind: "column",
+        order: 10,
+        on: { pointerdown: { action: "action.row", prevent: true } },
+        layout: [{ id: id(4), kind: "text", order: 10, settings: { text: "child" } }],
+      },
+    ];
+    const { engine } = setup(d);
+    expect(engine.dispatch(id(4), "pointerdown")).toBe(true);
+  });
+});
