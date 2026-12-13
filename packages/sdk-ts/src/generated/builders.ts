@@ -6,14 +6,17 @@ export const BUILDER_NAMES = [
   "app",
   "button",
   "card",
+  "checkbox",
   "column",
   "input",
   "item",
   "list",
   "panel",
   "row",
+  "select",
   "split",
   "text",
+  "textarea",
 ] as const;
 
 /** 每种 kind 一个方法（含基础组件包），参数和 settings 都带类型 */
@@ -21,14 +24,17 @@ export interface SdkBuilders {
   app(init?: NodeInit<"app">): SdkNode;
   button(init?: NodeInit<"button">): SdkNode;
   card(init?: NodeInit<"card">): SdkNode;
+  checkbox(init?: NodeInit<"checkbox">): SdkNode;
   column(init?: NodeInit<"column">): SdkNode;
   input(init?: NodeInit<"input">): SdkNode;
   item(init?: NodeInit<"item">): SdkNode;
   list(init?: NodeInit<"list">): SdkNode;
   panel(init?: NodeInit<"panel">): SdkNode;
   row(init?: NodeInit<"row">): SdkNode;
+  select(init?: NodeInit<"select">): SdkNode;
   split(init?: NodeInit<"split">): SdkNode;
   text(init?: NodeInit<"text">): SdkNode;
+  textarea(init?: NodeInit<"textarea">): SdkNode;
 }
 
 /** 把这些方法挂到 Sdk.prototype 上 */

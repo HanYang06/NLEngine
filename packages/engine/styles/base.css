@@ -182,6 +182,55 @@
   outline-offset: -1px;
 }
 
+/* 多行输入 */
+.nl-textarea {
+  appearance: none;
+  border: 1px solid var(--nl-border-strong);
+  background: #16181b;
+  color: inherit;
+  padding: 8px 10px;
+  border-radius: var(--nl-radius-sm);
+  font: inherit;
+  resize: vertical;
+}
+.nl-textarea:focus {
+  outline: 2px solid var(--nl-accent);
+  outline-offset: -1px;
+}
+
+/* 勾选 */
+.nl-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.nl-checkbox input[type="checkbox"] {
+  accent-color: var(--nl-accent);
+  margin: 0;
+}
+.nl-checkbox__label {
+  color: var(--nl-text-dim);
+}
+.nl-checkbox[data-checked="true"] .nl-checkbox__label {
+  color: var(--nl-text);
+}
+
+/* 下拉 */
+.nl-select {
+  appearance: none;
+  border: 1px solid var(--nl-border-strong);
+  background: #16181b;
+  color: inherit;
+  padding: 8px 10px;
+  border-radius: var(--nl-radius-sm);
+  font: inherit;
+}
+.nl-select:focus {
+  outline: 2px solid var(--nl-accent);
+  outline-offset: -1px;
+}
+
 /* 窗口化：只渲染看得见的那段，上下留白撑出总高度 */
 [data-window="true"] {
   padding-top: var(--nl-pad-top, 0px);

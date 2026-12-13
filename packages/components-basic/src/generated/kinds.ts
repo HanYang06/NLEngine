@@ -9,7 +9,7 @@ export const BASIC_KIND_NAMES = [
 
 export type BasicKindName = (typeof BASIC_KIND_NAMES)[number];
 
-export type SettingType = "string" | "boolean" | "integer";
+export type SettingType = "string" | "boolean" | "integer" | "options";
 
 /** 基础组件的字段契约；defineKind 直接用它，不要另抄一份 */
 export const BASIC_KIND_FIELDS: Record<string, Record<string, SettingType>> = {

@@ -4,11 +4,14 @@
 export const CORE_KIND_NAMES = [
   "app",
   "button",
+  "checkbox",
   "column",
   "input",
   "list",
   "row",
+  "select",
   "text",
+  "textarea",
 ] as const;
 
 /** 基础组件包实现的 kind */
@@ -24,14 +27,17 @@ export const KIND_NAMES = [
   "app",
   "button",
   "card",
+  "checkbox",
   "column",
   "input",
   "item",
   "list",
   "panel",
   "row",
+  "select",
   "split",
   "text",
+  "textarea",
 ] as const;
 
 export type KindName = (typeof KIND_NAMES)[number];
@@ -39,7 +45,13 @@ export type KindName = (typeof KIND_NAMES)[number];
 export type CoreKindName = (typeof CORE_KIND_NAMES)[number];
 export type BasicKindName = (typeof BASIC_KIND_NAMES)[number];
 
-export type SettingType = "string" | "boolean" | "integer";
+export type SettingType = "string" | "boolean" | "integer" | "options";
+
+/** 下拉选项：label 可省，省了就用 value 当显示文字 */
+export interface SelectOption {
+  value: string;
+  label?: string;
+}
 
 export interface KindSettingsMap {
   app: {
@@ -55,6 +67,10 @@ export interface KindSettingsMap {
     meta?: string;
     text?: string;
   };
+  checkbox: {
+    label?: string;
+    checked?: boolean;
+  };
   column: Record<never, never>;
   input: {
     placeholder?: string;
@@ -69,10 +85,19 @@ export interface KindSettingsMap {
   row: {
     spread?: boolean;
   };
+  select: {
+    value?: string;
+    options?: SelectOption[];
+  };
   split: Record<never, never>;
   text: {
     text?: string;
     kind?: string;
+  };
+  textarea: {
+    placeholder?: string;
+    value?: string;
+    rows?: number;
   };
 }
 
@@ -83,13 +108,16 @@ export const KIND_FIELDS: Record<string, Record<string, SettingType>> = {
   app: { name: "string", version: "string" },
   button: { text: "string", variant: "string" },
   card: { title: "string", meta: "string", text: "string" },
+  checkbox: { label: "string", checked: "boolean" },
   column: {  },
   input: { placeholder: "string", value: "string" },
   item: { title: "string", meta: "string" },
   list: {  },
   panel: {  },
   row: { spread: "boolean" },
+  select: { value: "string", options: "options" },
   split: {  },
   text: { text: "string", kind: "string" },
+  textarea: { placeholder: "string", value: "string", rows: "integer" },
 };
 

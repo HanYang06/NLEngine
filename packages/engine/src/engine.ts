@@ -65,6 +65,18 @@ function randomId(): Id {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+/** 契约里的 "options" 类型：数组，每项至少有一个字符串 value，label 可省 */
+function isOptions(value: unknown): boolean {
+  return (
+    Array.isArray(value) &&
+    value.every((item) => {
+      if (item === null || typeof item !== "object") return false;
+      const rec = item as Record<string, unknown>;
+      return typeof rec.value === "string" && (rec.label === undefined || typeof rec.label === "string");
+    })
+  );
+}
+
 export class Engine {
   readonly store = new Store();
   private renderer: Renderer;
@@ -240,7 +252,12 @@ export class Engine {
           );
           continue;
         }
-        const ok = want === "integer" ? Number.isInteger(value) : typeof value === want;
+        const ok =
+          want === "integer"
+            ? Number.isInteger(value)
+            : want === "options"
+              ? isOptions(value)
+              : typeof value === want;
         if (!ok)
           this.fault(
             "settings",

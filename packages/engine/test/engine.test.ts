@@ -1063,3 +1063,88 @@ describe("运行时异常隔离", () => {
     expect(byId(container, id(6))!.text).toBe("还能用");
   });
 });
+
+describe("表单 kind", () => {
+  const formDoc = (): TreeDocument => ({
+    schema: "nlengine.tree/1",
+    version: 1,
+    root: {
+      id: id(1),
+      kind: "column",
+      order: 0,
+      layout: [
+        {
+          id: id(2),
+          kind: "textarea",
+          order: 10,
+          settings: { placeholder: "写点什么", value: "hi", rows: 3 },
+        },
+        { id: id(3), kind: "checkbox", order: 20, settings: { label: "记住我", checked: true } },
+        {
+          id: id(4),
+          kind: "select",
+          order: 30,
+          settings: {
+            value: "b",
+            options: [
+              { value: "a", label: "A" },
+              { value: "b", label: "B" },
+            ],
+          },
+        },
+      ],
+    },
+  });
+
+  it("textarea：多行输入，值与属性都写对", () => {
+    const { container } = setup(formDoc());
+    const el = byId(container, id(2))!;
+    expect(el.tag).toBe("textarea");
+    expect(el.attrs.get("placeholder")).toBe("写点什么");
+    expect(el.attrs.get("rows")).toBe("3");
+    expect(el.props.get("value")).toBe("hi");
+  });
+
+  it("checkbox：label 包 input，checked 走 property", () => {
+    const { container, engine } = setup(formDoc());
+    const el = byId(container, id(3))!;
+    expect(el.tag).toBe("label");
+    expect(el.className).toContain("nl-checkbox");
+    expect(el.attrs.get("data-checked")).toBe("true");
+    expect(el.children[1]?.text).toBe("记住我");
+    expect(el.children[0]?.props.get("checked")).toBe(true);
+
+    engine.patch(id(3), { "settings.checked": false });
+    expect(el.attrs.get("data-checked")).toBeUndefined();
+    expect(el.children[0]?.props.get("checked")).toBe(false);
+  });
+
+  it("select：选项渲染成 option，选项变了才重建", () => {
+    const { container, engine } = setup(formDoc());
+    const el = byId(container, id(4))!;
+    expect(el.tag).toBe("select");
+    expect(el.children.map((c) => c.text)).toEqual(["A", "B"]);
+    expect(el.children.map((c) => c.attrs.get("value"))).toEqual(["a", "b"]);
+    expect(el.props.get("value")).toBe("b");
+
+    // 只改 value 不重建 option
+    const before = el.children.slice();
+    engine.patch(id(4), { "settings.value": "a" });
+    expect(el.children).toEqual(before);
+
+    // 选项变了才重建
+    engine.patch(id(4), { "settings.options": [{ value: "c", label: "C" }] });
+    expect(el.children.map((c) => c.text)).toEqual(["C"]);
+  });
+
+  it("options 类型不对会报 fault", () => {
+    const faults: string[] = [];
+    const host = new FakeHost();
+    const container = host.create("div") as FakeEl;
+    const engine = new Engine({ host, container, onFault: (e) => faults.push(e.message) });
+    const d = formDoc();
+    (d.root.layout![2]!.settings as Record<string, unknown>).options = "nope";
+    engine.install(d);
+    expect(faults.join("|")).toContain("类型不对");
+  });
+});

@@ -22,6 +22,19 @@
     "input": {
       "placeholder": "string",
       "value": "string"
+    },
+    "textarea": {
+      "placeholder": "string",
+      "value": "string",
+      "rows": "integer"
+    },
+    "checkbox": {
+      "label": "string",
+      "checked": "boolean"
+    },
+    "select": {
+      "value": "string",
+      "options": "options"
     }
   },
   "basic": {

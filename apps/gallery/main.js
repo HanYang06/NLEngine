@@ -14,6 +14,15 @@ const SAMPLES = {
   card: { title: "卡片标题", meta: "12:30", text: "卡片正文，可以放摘要。" },
   item: { title: "列表条目", meta: "刚刚" },
   input: { placeholder: "普通输入框", value: "" },
+  textarea: { placeholder: "多行输入", value: "", rows: 3 },
+  checkbox: { label: "记住我", checked: true },
+  select: {
+    value: "b",
+    options: [
+      { value: "a", label: "选项 A" },
+      { value: "b", label: "选项 B" },
+    ],
+  },
   row: { spread: true },
 };
 

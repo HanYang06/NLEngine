@@ -3,16 +3,25 @@
 export const KIND_NAMES = [
   "app",
   "button",
+  "checkbox",
   "column",
   "input",
   "list",
   "row",
+  "select",
   "text",
+  "textarea",
 ] as const;
 
 export type KindName = (typeof KIND_NAMES)[number];
 
-export type SettingType = "string" | "boolean" | "integer";
+export type SettingType = "string" | "boolean" | "integer" | "options";
+
+/** 下拉选项：label 可省，省了就用 value 当显示文字 */
+export interface SelectOption {
+  value: string;
+  label?: string;
+}
 
 export interface KindSettingsMap {
   app: {
@@ -23,6 +32,10 @@ export interface KindSettingsMap {
     text?: string;
     variant?: string;
   };
+  checkbox: {
+    label?: string;
+    checked?: boolean;
+  };
   column: Record<never, never>;
   input: {
     placeholder?: string;
@@ -32,9 +45,18 @@ export interface KindSettingsMap {
   row: {
     spread?: boolean;
   };
+  select: {
+    value?: string;
+    options?: SelectOption[];
+  };
   text: {
     text?: string;
     kind?: string;
+  };
+  textarea: {
+    placeholder?: string;
+    value?: string;
+    rows?: number;
   };
 }
 
@@ -44,10 +66,13 @@ export type SettingsOf<K extends KindName> = KindSettingsMap[K];
 export const KIND_FIELDS: Record<string, Record<string, SettingType>> = {
   app: { name: "string", version: "string" },
   button: { text: "string", variant: "string" },
+  checkbox: { label: "string", checked: "boolean" },
   column: {  },
   input: { placeholder: "string", value: "string" },
   list: {  },
   row: { spread: "boolean" },
+  select: { value: "string", options: "options" },
   text: { text: "string", kind: "string" },
+  textarea: { placeholder: "string", value: "string", rows: "integer" },
 };
 

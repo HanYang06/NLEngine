@@ -169,6 +169,96 @@ const input: Kind = {
   },
 };
 
+/** 下拉选项的运行时形状；契约里的 "options" 类型由引擎校验 */
+interface SelectOption {
+  value: string;
+  label?: string;
+}
+
+function parseOptions(raw: unknown): SelectOption[] {
+  if (!Array.isArray(raw)) return [];
+  const out: SelectOption[] = [];
+  for (const item of raw) {
+    if (item === null || typeof item !== "object") continue;
+    const rec = item as Record<string, unknown>;
+    if (typeof rec.value !== "string") continue;
+    out.push({ value: rec.value, label: typeof rec.label === "string" ? rec.label : rec.value });
+  }
+  return out;
+}
+
+const textarea: Kind = {
+  create({ host }) {
+    const el = host.create("textarea");
+    return { el, container: el, parts: {} };
+  },
+  update(ctx, h) {
+    applyCommon(ctx, h, "nl-textarea");
+    const { host, node } = ctx;
+    host.setAttr(h.el, "placeholder", str(node, "placeholder"));
+    const rows = val(node, "rows");
+    host.setAttr(h.el, "rows", typeof rows === "number" ? String(rows) : null);
+    if (host.isComposing?.(h.el)) return;
+    const v = str(node, "value");
+    if (host.readValue?.(h.el) !== v) {
+      if (host.setProp) host.setProp(h.el, "value", v);
+      else host.setAttr(h.el, "value", v);
+    }
+  },
+};
+
+const checkbox: Kind = {
+  create({ host }) {
+    const el = host.create("label");
+    const box = host.create("input");
+    host.setAttr(box, "type", "checkbox");
+    const text = host.create("span");
+    host.setClass(text, "nl-checkbox__label");
+    host.insert(el, box, null);
+    host.insert(el, text, null);
+    return { el, container: el, parts: { box, text } };
+  },
+  update(ctx, h) {
+    applyCommon(ctx, h, "nl-checkbox");
+    const { host, node } = ctx;
+    const checked = Boolean(val(node, "checked"));
+    host.setText(h.parts.text!, str(node, "label"));
+    if (host.setProp) host.setProp(h.parts.box!, "checked", checked);
+    else host.setAttr(h.parts.box!, "checked", checked ? "true" : null);
+  },
+};
+
+/** 选项签名缓存：只有选项变了才重建 option 元素，避免每次数据更新都打断下拉框 */
+const optionsSignature = new WeakMap<object, string>();
+
+const select: Kind = {
+  create({ host }) {
+    const el = host.create("select");
+    return { el, container: el, parts: {} };
+  },
+  update(ctx, h) {
+    applyCommon(ctx, h, "nl-select");
+    const { host, node } = ctx;
+    const options = parseOptions(val(node, "options"));
+    const signature = JSON.stringify(options);
+    if (optionsSignature.get(h.el as object) !== signature) {
+      host.clear(h.el);
+      for (const option of options) {
+        const el = host.create("option");
+        host.setAttr(el, "value", option.value);
+        host.setText(el, option.label ?? option.value);
+        host.insert(h.el, el, null);
+      }
+      optionsSignature.set(h.el as object, signature);
+    }
+    const v = str(node, "value");
+    if (host.readValue?.(h.el) !== v) {
+      if (host.setProp) host.setProp(h.el, "value", v);
+      else host.setAttr(h.el, "value", v);
+    }
+  },
+};
+
 // ---------------------------------------------------------------- 自定义 kind
 
 export interface KindDefinition {
@@ -220,6 +310,9 @@ export const defaultKinds: Record<string, Kind> = {
   text: textKind,
   button,
   input,
+  textarea,
+  checkbox,
+  select,
 };
 
 /** kind 不认得时的兜底：照样挂上去，但一眼能看出是未知的 */
