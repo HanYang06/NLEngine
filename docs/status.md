@@ -125,16 +125,19 @@
 
 ## 工具链与工程
 
-| 能力                                 | 状态 | 证据                                                        | 缺口                               |
-| ------------------------------------ | ---- | ----------------------------------------------------------- | ---------------------------------- |
-| 构建 / 类型检查 / 单测 / lint / 格式 | ✅   | `package.json`（`tsc -b`、`clean`、`check`）                | —                                  |
-| 单测与构建解耦                       | ✅   | `vitest.config.ts`、`tsconfig.test.base.json`               | —                                  |
-| 严格类型与异步 lint                  | ✅   | `tsconfig.base.json`、`eslint.config.js`                    | —                                  |
-| 公共 API 快照                        | ✅   | `api/*.txt`、`tools/check-api.mjs`、`docs/api.md`           | 只锁导出名，不锁签名               |
-| 包清单与静态路径                     | ✅   | `tools/check-packages.mjs`、`tools/safe-path.mjs`           | —                                  |
-| 质量门自测                           | ✅   | `tools/test/check-docs.test.mjs`、`check-themes.test.mjs`   | —                                  |
-| 契约生成                             | ✅   | `tools/gen-kinds.mjs`、`tools/check-generated.mjs`          | —                                  |
-| CI：check（Linux）                   | ✅   | `.github/workflows/ci.yml`（gen diff + build + check:docs） | —                                  |
-| CI：e2e（Windows）                   | ✅   | `.github/workflows/ci.yml`（setup-python 3.12）             | 仍依赖 runner 预装的 Edge          |
-| 工作区卫生                           | ✅   | `.gitignore`、`git status`                                  | —                                  |
-| 跨平台运行端到端                     | ✅   | `tools/browser.mjs`（NL_BROWSER + Win/macOS/Linux 路径）    | CI 的 e2e 仍只在 Windows runner 跑 |
+| 能力                                 | 状态 | 证据                                                                        | 缺口                               |
+| ------------------------------------ | ---- | --------------------------------------------------------------------------- | ---------------------------------- |
+| 构建 / 类型检查 / 单测 / lint / 格式 | ✅   | `package.json`（`tsc -b`、`clean`、`check`）                                | —                                  |
+| 单测与构建解耦                       | ✅   | `vitest.config.ts`、`tsconfig.test.base.json`                               | —                                  |
+| 严格类型与异步 lint                  | ✅   | `tsconfig.base.json`、`eslint.config.js`                                    | —                                  |
+| 公共 API 快照                        | ✅   | `api/*.txt`、`tools/check-api.mjs`、`docs/api.md`                           | 只锁导出名，不锁签名               |
+| 包清单与静态路径                     | ✅   | `tools/check-packages.mjs`、`tools/safe-path.mjs`                           | —                                  |
+| 质量门自测                           | ✅   | `tools/test/check-docs.test.mjs`、`check-themes.test.mjs`                   | —                                  |
+| 覆盖率门槛                           | ✅   | `vitest.config.ts`、`npm run test:coverage`                                 | `host-dom` 只靠 e2e，单测里 14%    |
+| schema 样本清单                      | ✅   | `packages/engine/test/samples.test.ts`、`schema/tree/invalid/manifest.json` | —                                  |
+| 页面非法状态校验                     | ✅   | `packages/engine/src/engine.ts`、`packages/engine/test/engine.test.ts`      | —                                  |
+| 契约生成                             | ✅   | `tools/gen-kinds.mjs`、`tools/check-generated.mjs`                          | —                                  |
+| CI：check（Linux）                   | ✅   | `.github/workflows/ci.yml`（gen diff + build + check:docs）                 | —                                  |
+| CI：e2e（Windows）                   | ✅   | `.github/workflows/ci.yml`（setup-python 3.12）                             | 仍依赖 runner 预装的 Edge          |
+| 工作区卫生                           | ✅   | `.gitignore`、`git status`                                                  | —                                  |
+| 跨平台运行端到端                     | ✅   | `tools/browser.mjs`（NL_BROWSER + Win/macOS/Linux 路径）                    | CI 的 e2e 仍只在 Windows runner 跑 |

@@ -32,6 +32,8 @@ new Engine({
 | `insert(parent, node, before?)`                  | 在父节点下插入一棵新子树；指定 `before` 时插在它前面并重排兄弟 `order`                     |
 | `move(at, parent, order?, before?)`              | 换父亲；不能挪进自己的子树                                                                 |
 
+`order` 只决定兄弟顺序：重复或缺失都不报错，最终按 layout 位置兜底（稳定排序）；要显式排序就写 10 / 20 / 30。
+
 ### 页面
 
 | 方法               | 说明                                     |
