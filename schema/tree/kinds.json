@@ -17,24 +17,49 @@
     },
     "button": {
       "text": "string",
-      "variant": "string"
+      "variant": "string",
+      "disabled": "boolean"
     },
     "input": {
       "placeholder": "string",
-      "value": "string"
+      "value": "string",
+      "type": "string",
+      "disabled": "boolean"
     },
     "textarea": {
       "placeholder": "string",
       "value": "string",
-      "rows": "integer"
+      "rows": "integer",
+      "disabled": "boolean"
     },
     "checkbox": {
       "label": "string",
-      "checked": "boolean"
+      "checked": "boolean",
+      "disabled": "boolean"
     },
     "select": {
       "value": "string",
-      "options": "options"
+      "options": "options",
+      "disabled": "boolean"
+    },
+    "image": {
+      "src": "string",
+      "alt": "string",
+      "fit": "string"
+    },
+    "link": {
+      "text": "string",
+      "href": "string",
+      "external": "boolean"
+    },
+    "radio": {
+      "label": "string",
+      "value": "string",
+      "options": "options",
+      "disabled": "boolean"
+    },
+    "spinner": {
+      "label": "string"
     },
     "modal": {
       "open": "boolean"

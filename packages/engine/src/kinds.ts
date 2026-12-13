@@ -34,6 +34,10 @@ const str = (n: Node, key: string, fallback = ""): string => {
   const v = val(n, key);
   return v === undefined || v === null ? fallback : String(v);
 };
+const setDisabled = (host: Host, el: El, disabled: boolean): void => {
+  if (host.setProp) host.setProp(el, "disabled", disabled);
+  else host.setAttr(el, "disabled", disabled ? "true" : null);
+};
 
 function applySlot(ctx: KindCtx, h: Handle): void {
   const { host, node } = ctx;
@@ -156,6 +160,7 @@ const button: Kind = {
     applyCommon(ctx, h, "nl-button");
     ctx.host.setAttr(h.el, "data-variant", str(ctx.node, "variant", "default"));
     ctx.host.setText(h.el, str(ctx.node, "text"));
+    setDisabled(ctx.host, h.el, Boolean(val(ctx.node, "disabled")));
   },
 };
 
@@ -167,7 +172,9 @@ const input: Kind = {
   },
   update(ctx, h) {
     applyCommon(ctx, h, "nl-input");
+    ctx.host.setAttr(h.el, "type", str(ctx.node, "type", "text") || "text");
     ctx.host.setAttr(h.el, "placeholder", str(ctx.node, "placeholder"));
+    setDisabled(ctx.host, h.el, Boolean(val(ctx.node, "disabled")));
     // 输入法合成期间（拼音打一半）绝不能写 value，否则候选框会被打断
     if (ctx.host.isComposing?.(h.el)) return;
     // 受控值：和当前值一样就不写（否则光标会跳到末尾）
@@ -209,6 +216,7 @@ const textarea: Kind = {
     host.setAttr(h.el, "placeholder", str(node, "placeholder"));
     const rows = val(node, "rows");
     host.setAttr(h.el, "rows", typeof rows === "number" ? String(rows) : null);
+    setDisabled(host, h.el, Boolean(val(node, "disabled")));
     if (host.isComposing?.(h.el)) return;
     const v = str(node, "value");
     if (host.readValue?.(h.el) !== v) {
@@ -234,6 +242,7 @@ const checkbox: Kind = {
     const { host, node } = ctx;
     const checked = Boolean(val(node, "checked"));
     host.setText(h.parts.text!, str(node, "label"));
+    setDisabled(host, h.parts.box!, Boolean(val(node, "disabled")));
     if (host.setProp) host.setProp(h.parts.box!, "checked", checked);
     else host.setAttr(h.parts.box!, "checked", checked ? "true" : null);
   },
@@ -251,6 +260,7 @@ const select: Kind = {
     applyCommon(ctx, h, "nl-select");
     const { host, node } = ctx;
     const options = parseOptions(val(node, "options"));
+    setDisabled(host, h.el, Boolean(val(node, "disabled")));
     const signature = JSON.stringify(options);
     if (optionsSignature.get(h.el as object) !== signature) {
       host.clear(h.el);
@@ -267,6 +277,122 @@ const select: Kind = {
       if (host.setProp) host.setProp(h.el, "value", v);
       else host.setAttr(h.el, "value", v);
     }
+  },
+};
+
+// ---------------------------------------------------------------- 内容与表单（第一批）
+
+/** 只允许导航类 scheme；`javascript:` / `data:` 这类不写进 href，样式上标出来 */
+const SAFE_SCHEMES = new Set(["http", "https", "mailto", "tel"]);
+function safeHref(raw: string): { href: string | null; ok: boolean } {
+  if (!raw) return { href: null, ok: true };
+  const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(raw)?.[1]?.toLowerCase();
+  if (!scheme || SAFE_SCHEMES.has(scheme)) return { href: raw, ok: true };
+  return { href: null, ok: false };
+}
+
+const image: Kind = {
+  create({ host }) {
+    const el = host.create("img");
+    host.setAttr(el, "loading", "lazy");
+    host.setAttr(el, "decoding", "async");
+    return { el, container: el, parts: {} };
+  },
+  update(ctx, h) {
+    const { host, node } = ctx;
+    applyCommon(ctx, h, "nl-image");
+    const src = str(node, "src");
+    // 空 src 不能写：浏览器会把当前页当成图片再请求一次
+    host.setAttr(h.el, "src", src || null);
+    // alt 始终写；空字符串表示装饰图
+    host.setAttr(h.el, "alt", str(node, "alt"));
+    host.setAttr(h.el, "data-fit", str(node, "fit", "cover"));
+  },
+};
+
+const link: Kind = {
+  create({ host }) {
+    const el = host.create("a");
+    return { el, container: el, parts: {} };
+  },
+  update(ctx, h) {
+    const { host, node } = ctx;
+    applyCommon(ctx, h, "nl-link");
+    const href = safeHref(str(node, "href"));
+    host.setAttr(h.el, "href", href.href);
+    host.setAttr(h.el, "data-href-invalid", href.ok ? null : "true");
+    const external = Boolean(val(node, "external"));
+    host.setAttr(h.el, "target", external ? "_blank" : null);
+    host.setAttr(h.el, "rel", external ? "noopener noreferrer" : null);
+    host.setText(h.el, str(node, "text"));
+  },
+};
+
+/** 单选组的选项签名：只有选项/值/禁用变了才重建，避免打断用户点击 */
+const radioSignature = new WeakMap<object, string>();
+
+const radio: Kind = {
+  create({ host }) {
+    const el = host.create("fieldset");
+    const legend = host.create("legend");
+    host.setClass(legend, "nl-radio__legend");
+    const options = host.create("div");
+    host.setClass(options, "nl-radio__options");
+    host.insert(el, legend, null);
+    host.insert(el, options, null);
+    return { el, container: options, parts: { legend, options } };
+  },
+  update(ctx, h) {
+    const { host, node } = ctx;
+    applyCommon(ctx, h, "nl-radio");
+    const label = str(node, "label");
+    host.setText(h.parts.legend!, label);
+    host.setAttr(h.parts.legend!, "hidden", label ? null : "true");
+    const options = parseOptions(val(node, "options"));
+    const value = str(node, "value");
+    const disabled = Boolean(val(node, "disabled"));
+    const signature = JSON.stringify({ options, value, disabled });
+    if (radioSignature.get(h.el as object) === signature) return;
+    host.clear(h.parts.options!);
+    for (const option of options) {
+      const wrap = host.create("label");
+      host.setClass(wrap, "nl-radio__option");
+      const input = host.create("input");
+      host.setAttr(input, "type", "radio");
+      host.setAttr(input, "name", node.id);
+      host.setAttr(input, "value", option.value);
+      setDisabled(host, input, disabled);
+      if (host.setProp) host.setProp(input, "checked", option.value === value);
+      else host.setAttr(input, "checked", option.value === value ? "true" : null);
+      const text = host.create("span");
+      host.setClass(text, "nl-radio__label");
+      host.setText(text, option.label ?? option.value);
+      host.insert(wrap, input, null);
+      host.insert(wrap, text, null);
+      host.insert(h.parts.options!, wrap, null);
+    }
+    radioSignature.set(h.el as object, signature);
+  },
+};
+
+const spinner: Kind = {
+  create({ host }) {
+    const el = host.create("span");
+    const dot = host.create("span");
+    host.setClass(dot, "nl-spinner__dot");
+    host.setAttr(dot, "aria-hidden", "true");
+    const text = host.create("span");
+    host.setClass(text, "nl-spinner__label");
+    host.insert(el, dot, null);
+    host.insert(el, text, null);
+    return { el, container: el, parts: { dot, text } };
+  },
+  update(ctx, h) {
+    const { host, node } = ctx;
+    applyCommon(ctx, h, "nl-spinner");
+    if (!node.a11y?.role) host.setAttr(h.el, "role", "status");
+    if (!node.a11y?.live) host.setAttr(h.el, "aria-live", "polite");
+    host.setText(h.parts.text!, str(node, "label"));
   },
 };
 
@@ -386,6 +512,10 @@ export const defaultKinds: Record<string, Kind> = {
   textarea,
   checkbox,
   select,
+  image,
+  link,
+  radio,
+  spinner,
   modal,
   tabs,
   tab,

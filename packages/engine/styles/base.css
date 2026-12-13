@@ -330,6 +330,121 @@
   padding: 4px;
 }
 
+/* 图片 */
+.nl-image {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  object-fit: cover;
+  background: var(--nl-surface);
+  border-radius: var(--nl-radius-sm);
+}
+.nl-image[data-fit="contain"] {
+  object-fit: contain;
+}
+.nl-image[data-fit="fill"] {
+  object-fit: fill;
+}
+.nl-image[data-fit="none"] {
+  object-fit: none;
+}
+.nl-image:not([src]) {
+  min-height: 80px;
+  outline: 1px dashed var(--nl-border-strong);
+}
+
+/* 链接 */
+.nl-link {
+  color: var(--nl-accent);
+  text-decoration: none;
+}
+@media (hover: hover) {
+  .nl-link:hover {
+    text-decoration: underline;
+  }
+}
+.nl-link:focus-visible {
+  outline: 2px solid var(--nl-accent);
+  outline-offset: 2px;
+}
+.nl-link[data-href-invalid="true"] {
+  color: #ef4444;
+  outline: 1px dashed #ef4444;
+}
+
+/* 单选组 */
+.nl-radio {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nl-gap, 8px);
+  margin: 0;
+  padding: var(--nl-pad, 0);
+  border: 0;
+  min-width: var(--nl-min-w, 0);
+}
+.nl-radio__legend {
+  padding: 0;
+  font-size: 12px;
+  color: var(--nl-muted);
+}
+.nl-radio__options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nl-gap, 8px);
+}
+.nl-radio__option {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.nl-radio__option input {
+  accent-color: var(--nl-accent);
+  margin: 0;
+}
+
+/* 加载 */
+.nl-spinner {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--nl-muted);
+}
+.nl-spinner__dot {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--nl-border-strong);
+  border-top-color: var(--nl-accent);
+  border-radius: 50%;
+  animation: nl-spin 0.9s linear infinite;
+}
+.nl-spinner__label:empty {
+  display: none;
+}
+@keyframes nl-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* 禁用态 */
+.nl-button:disabled,
+.nl-input:disabled,
+.nl-textarea:disabled,
+.nl-select:disabled,
+.nl-radio[data-disabled="true"],
+.nl-checkbox[data-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nl-spinner__dot {
+    animation: none;
+    border-top-color: var(--nl-border-strong);
+  }
+}
+
 /* 移动端基线：滚动隔离、容器查询开关、触摸目标与字号 */
 .nl-app {
   -webkit-text-size-adjust: 100%;
@@ -346,6 +461,7 @@
   .nl-tab,
   .nl-input,
   .nl-select,
+  .nl-radio__option,
   .nl-checkbox {
     min-height: 44px;
   }

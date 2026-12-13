@@ -36,6 +36,21 @@ const SAMPLES = {
   tabs: {},
   tab: { label: "标签页", selected: true },
   row: { spread: true },
+  image: {
+    src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='48'%3E%3Crect width='80' height='48' fill='%233b82f6'/%3E%3C/svg%3E",
+    alt: "示例图",
+    fit: "contain",
+  },
+  link: { text: "NLEngine", href: "#" },
+  radio: {
+    label: "选择一项",
+    value: "a",
+    options: [
+      { value: "a", label: "选项 A" },
+      { value: "b", label: "选项 B" },
+    ],
+  },
+  spinner: { label: "加载中" },
 };
 
 // 容器类组件塞几个孩子，不然展台上是空的

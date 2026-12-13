@@ -6,11 +6,15 @@ export const CORE_KIND_NAMES = [
   "button",
   "checkbox",
   "column",
+  "image",
   "input",
+  "link",
   "list",
   "modal",
+  "radio",
   "row",
   "select",
+  "spinner",
   "tab",
   "tabs",
   "text",
@@ -32,13 +36,17 @@ export const KIND_NAMES = [
   "card",
   "checkbox",
   "column",
+  "image",
   "input",
   "item",
+  "link",
   "list",
   "modal",
   "panel",
+  "radio",
   "row",
   "select",
+  "spinner",
   "split",
   "tab",
   "tabs",
@@ -67,6 +75,7 @@ export interface KindSettingsMap {
   button: {
     text?: string;
     variant?: string;
+    disabled?: boolean;
   };
   card: {
     title?: string;
@@ -76,27 +85,50 @@ export interface KindSettingsMap {
   checkbox: {
     label?: string;
     checked?: boolean;
+    disabled?: boolean;
   };
   column: Record<never, never>;
+  image: {
+    src?: string;
+    alt?: string;
+    fit?: string;
+  };
   input: {
     placeholder?: string;
     value?: string;
+    type?: string;
+    disabled?: boolean;
   };
   item: {
     title?: string;
     meta?: string;
+  };
+  link: {
+    text?: string;
+    href?: string;
+    external?: boolean;
   };
   list: Record<never, never>;
   modal: {
     open?: boolean;
   };
   panel: Record<never, never>;
+  radio: {
+    label?: string;
+    value?: string;
+    options?: SelectOption[];
+    disabled?: boolean;
+  };
   row: {
     spread?: boolean;
   };
   select: {
     value?: string;
     options?: SelectOption[];
+    disabled?: boolean;
+  };
+  spinner: {
+    label?: string;
   };
   split: Record<never, never>;
   tab: {
@@ -113,6 +145,7 @@ export interface KindSettingsMap {
     placeholder?: string;
     value?: string;
     rows?: number;
+    disabled?: boolean;
   };
 }
 
@@ -121,21 +154,25 @@ export type SettingsOf<K extends KindName> = KindSettingsMap[K];
 /** 每个 kind 允许的字段与类型（含基础组件包），运行时校验也用这份 */
 export const KIND_FIELDS: Record<string, Record<string, SettingType>> = {
   app: { name: "string", version: "string" },
-  button: { text: "string", variant: "string" },
+  button: { text: "string", variant: "string", disabled: "boolean" },
   card: { title: "string", meta: "string", text: "string" },
-  checkbox: { label: "string", checked: "boolean" },
+  checkbox: { label: "string", checked: "boolean", disabled: "boolean" },
   column: {  },
-  input: { placeholder: "string", value: "string" },
+  image: { src: "string", alt: "string", fit: "string" },
+  input: { placeholder: "string", value: "string", type: "string", disabled: "boolean" },
   item: { title: "string", meta: "string" },
+  link: { text: "string", href: "string", external: "boolean" },
   list: {  },
   modal: { open: "boolean" },
   panel: {  },
+  radio: { label: "string", value: "string", options: "options", disabled: "boolean" },
   row: { spread: "boolean" },
-  select: { value: "string", options: "options" },
+  select: { value: "string", options: "options", disabled: "boolean" },
+  spinner: { label: "string" },
   split: {  },
   tab: { label: "string", selected: "boolean", controls: "string" },
   tabs: {  },
   text: { text: "string", kind: "string" },
-  textarea: { placeholder: "string", value: "string", rows: "integer" },
+  textarea: { placeholder: "string", value: "string", rows: "integer", disabled: "boolean" },
 };
 
