@@ -1,39 +1,52 @@
-import { Engine, DomHost, bindEvents } from "../../packages/engine/dist/index.js";
+import { Engine, DomHost, attachEngine, bindEvents, reconnect } from "../../packages/engine/dist/index.js";
 import { basicKinds } from "../../packages/components-basic/dist/index.js";
 
 /**
  * 浏览器这一头只有三件事：开连接、把收到的 JSON 交给引擎、把引擎的消息发回去。
- * 没有业务逻辑，也没有树。
+ * 没有业务逻辑，也没有树；断线之后 `reconnect` 会自己再来一次。
  */
 
 const host = new DomHost();
 const container = document.getElementById("app");
 const status = document.getElementById("status");
-
 const engine = new Engine({ host, container, kinds: basicKinds });
-const ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws");
+const url = (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws";
 
-let version = 0;
-
-ws.onopen = () => {
-  status.textContent = "已连接，等服务端发树…";
-};
-
-ws.onmessage = (ev) => {
-  const msg = JSON.parse(ev.data);
-  if (msg.t === "event" && msg.action === "log.geometry") {
-    status.textContent = "v" + version + " · 几何 " + msg.value + " · 节点 " + engine.store.nodes.size;
-    return;
-  }
-  engine.receive(msg);
-  if (msg.t === "version") {
-    version = msg.v;
-    status.textContent = "v" + version + " · 节点 " + engine.store.nodes.size + " · 消息来自服务端";
-  }
-};
-
-engine.onOutbound((m) => {
-  if (ws.readyState === 1) ws.send(JSON.stringify(m));
+reconnect({
+  create: () => {
+    const ws = new WebSocket(url);
+    return {
+      send: (data) => {
+        if (ws.readyState === 1) ws.send(data);
+      },
+      onMessage: (cb) => {
+        ws.onmessage = (ev) => cb(ev.data);
+      },
+      onClose: (cb) => {
+        ws.onclose = () => cb();
+      },
+    };
+  },
+  attach: (socket) => {
+    status.textContent = "已连接，等服务端发树…";
+    const offTransport = attachEngine(engine, socket);
+    // 状态栏跟着引擎版本走；服务端把几何也当成一条 event 发回来
+    const offUi = engine.onOutbound((m) => {
+      if (m.t === "version") {
+        status.textContent = "v" + m.v + " · 节点 " + engine.store.nodes.size + " · 消息来自服务端";
+      } else if (m.t === "event" && m.action === "log.geometry") {
+        status.textContent =
+          "v" + engine.version + " · 几何 " + m.value + " · 节点 " + engine.store.nodes.size;
+      }
+    });
+    return () => {
+      offTransport();
+      offUi();
+    };
+  },
+  onState: (state) => {
+    if (state === "retry") status.textContent = "连接断开，重连中…";
+  },
 });
 
 bindEvents(container, engine);

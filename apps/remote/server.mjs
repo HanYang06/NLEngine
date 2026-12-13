@@ -2,7 +2,7 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { WebSocketServer } from "ws";
-import { Sdk } from "../../packages/sdk-ts/dist/index.js";
+import { Sdk, attachSdk } from "../../packages/sdk-ts/dist/index.js";
 
 /**
  * 一个最小的"服务端"：SDK 跑在这里，引擎跑在浏览器里。
@@ -102,7 +102,19 @@ wss.on("connection", (ws) => {
   const send = (m) => {
     if (ws.readyState === 1) ws.send(JSON.stringify(m));
   };
-  sdk.connect(send);
+  // 传输：发消息走出站，收消息喂给 sdk.receive；引擎要求重来时按它的版本重发整棵树
+  attachSdk(
+    sdk,
+    {
+      send: (data) => {
+        if (ws.readyState === 1) ws.send(data);
+      },
+      onMessage: (cb) => {
+        ws.on("message", (raw) => cb(String(raw)));
+      },
+    },
+    { reinstall: () => sdk.install(doc()) },
+  );
 
   sdk.onEvent((e) => {
     if (e.action === "action.add") {
@@ -125,14 +137,6 @@ wss.on("connection", (ws) => {
       action: "log.geometry",
       value: Math.round(g.y) + "@" + Math.round(g.height),
     });
-  });
-
-  ws.on("message", (raw) => {
-    try {
-      sdk.receive(JSON.parse(String(raw)));
-    } catch {
-      /* 坏消息直接丢 */
-    }
   });
 
   sdk.install(doc());

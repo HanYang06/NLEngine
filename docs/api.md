@@ -221,6 +221,21 @@ theme.destroy();
 
 `runtime` 的两种情形：组件自己抛错时**只影响那个节点**（create 失败会换成兜底元素），消息照常算应用成功、版本照常推进；异常冲出到消息级时（宿主或内部不一致），这条消息不推进版本，外面按 `base` 重发即可。
 
+## 传输
+
+```ts
+// 引擎侧（浏览器）：收到的 JSON 交给引擎，引擎的消息原样发出去
+const off = attachEngine(engine, { send, onMessage, onClose });
+// 断线重连：断了就再建一条，attach 里重新接上
+const link = reconnect({ create, attach, retryMs?: 800, onState? });
+link.stop();
+
+// SDK 侧（服务端）：发消息走 socket，收消息喂给 sdk.receive
+attachSdk(sdk, { send, onMessage }, { reinstall: () => sdk.install(doc) });
+```
+
+`reinstall` 是自愈的关键：引擎版本对不上时会回 `resync(expect)`，SDK 收到后版本已经对齐，这时重发 `install` 就能接上。
+
 ## Python
 
 `packages/sdk-py/nl_sdk.py`，覆盖：`node` / `collection` / `document` / `window_slice` / 8 条消息 / `receive` / `on_event` / `on_fault` / `on_resync` / `on_geometry` / `version`。

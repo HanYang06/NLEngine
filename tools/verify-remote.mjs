@@ -16,10 +16,12 @@ if (!BROWSER) {
 }
 
 const PORT = 5183;
-const server = spawn(process.execPath, ["apps/remote/server.mjs"], {
-  env: { ...process.env, PORT: String(PORT) },
-  stdio: "ignore",
-});
+const startServer = () =>
+  spawn(process.execPath, ["apps/remote/server.mjs"], {
+    env: { ...process.env, PORT: String(PORT) },
+    stdio: "ignore",
+  });
+let server = startServer();
 
 const results = [];
 const check = (name, ok, detail = "") => {
@@ -61,6 +63,21 @@ try {
   await sleep(400);
   const cleared = await page.locator(".nl-item").count();
   check("服务端清空数据，浏览器跟着空", cleared === 0, "items=" + cleared);
+
+  // 断开重连：杀掉服务端再拉起，浏览器自动重连；引擎版本对不上会回 resync，服务端按 expect 重发整棵树
+  server.kill();
+  await sleep(700);
+  server = startServer();
+  let reconnected = 0;
+  try {
+    await page.waitForFunction(() => document.querySelectorAll(".nl-item").length === 5, {
+      timeout: 8000,
+    });
+    reconnected = await page.locator(".nl-item").count();
+  } catch {
+    reconnected = await page.locator(".nl-item").count();
+  }
+  check("断线重连后服务端重新发树", reconnected === 5, "items=" + reconnected);
 
   check("全程无 JS 报错", errors.length === 0, errors.join(" | "));
 } finally {

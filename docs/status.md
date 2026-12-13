@@ -71,13 +71,13 @@
 
 ## SDK 低层（`packages/sdk-ts`）
 
-| 能力                                    | 状态 | 证据                                                                      | 缺口                         |
-| --------------------------------------- | ---- | ------------------------------------------------------------------------- | ---------------------------- |
-| 造节点 / 契约字段平铺 / 越界报错        | ✅   | `packages/sdk-ts/test/sdk.test.ts`                                        | 同名冲突不报错（P1-04）      |
-| `document` / `windowSlice`              | ✅   | `packages/sdk-ts/test/sdk.test.ts`                                        | 缺省 order 需手工补（P1-01） |
-| 8 条消息发送（带 base、move 带 before） | ✅   | `packages/sdk-ts/test/sdk.test.ts`                                        | —                            |
-| 收 event / fault / resync / geometry    | ✅   | `packages/sdk-ts/test/sdk.test.ts`、`packages/sdk-ts/test/handle.test.ts` | —                            |
-| 独立传输通道                            | ⬜   | `—`                                                                       | 同进程直连（P2-10）          |
+| 能力                                    | 状态 | 证据                                                                                                                       | 缺口                         |
+| --------------------------------------- | ---- | -------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| 造节点 / 契约字段平铺 / 越界报错        | ✅   | `packages/sdk-ts/test/sdk.test.ts`                                                                                         | 同名冲突不报错（P1-04）      |
+| `document` / `windowSlice`              | ✅   | `packages/sdk-ts/test/sdk.test.ts`                                                                                         | 缺省 order 需手工补（P1-01） |
+| 8 条消息发送（带 base、move 带 before） | ✅   | `packages/sdk-ts/test/sdk.test.ts`                                                                                         | —                            |
+| 收 event / fault / resync / geometry    | ✅   | `packages/sdk-ts/test/sdk.test.ts`、`packages/sdk-ts/test/handle.test.ts`                                                  | —                            |
+| 独立传输通道                            | ✅   | `packages/engine/test/transport.test.ts`、`packages/sdk-ts/test/transport.test.ts`（attachEngine / attachSdk / reconnect） | —                            |
 
 ## 高层应用层（实验，`packages/sdk-ts` 的 `handle/ui/app/layout`）
 
@@ -112,12 +112,12 @@
 
 ## 应用与验收
 
-| 能力                                 | 状态 | 证据                      | 缺口                                      |
-| ------------------------------------ | ---- | ------------------------- | ----------------------------------------- |
-| demo（四种更新、换页、数据、窗口化） | ✅   | `tools/verify.mjs`        | 未演示 replace / remove / move（P3-05）   |
-| 远程驱动（Node SDK ↔ 浏览器引擎）    | ✅   | `tools/verify-remote.mjs` | 服务端未处理 resync（P2-10）              |
-| 组件展台 gallery                     | 🟡   | `apps/gallery/main.js`    | 无自动化断言、文档缺 `active`（P3-05）    |
-| 性能基准                             | 🟡   | `tools/bench.mjs`         | 单次冷测、patch 列打的是非法字段（P3-09） |
+| 能力                                 | 状态 | 证据                                    | 缺口                                      |
+| ------------------------------------ | ---- | --------------------------------------- | ----------------------------------------- |
+| demo（四种更新、换页、数据、窗口化） | ✅   | `tools/verify.mjs`                      | 未演示 replace / remove / move（P3-05）   |
+| 远程驱动（Node SDK ↔ 浏览器引擎）    | ✅   | `tools/verify-remote.mjs`（含断线重连） | —                                         |
+| 组件展台 gallery                     | 🟡   | `apps/gallery/main.js`                  | 无自动化断言、文档缺 `active`（P3-05）    |
+| 性能基准                             | 🟡   | `tools/bench.mjs`                       | 单次冷测、patch 列打的是非法字段（P3-09） |
 
 ## 工具链与工程
 

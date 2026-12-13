@@ -344,6 +344,7 @@ export class Sdk {
 installBuilders(Sdk.prototype as unknown as Record<string, unknown>, BUILDER_NAMES);
 
 export { Handle, type HandleHost, type ComponentIdentity } from "./handle.js";
+export { attachSdk, type SdkSocket, type AttachSdkOptions } from "./transport.js";
 export { Ui, createUi, type UiOptions, type MountOptions, type PageEntry } from "./ui.js";
 export { defineComponent, type ComponentDefinition, type ComponentFactory } from "./component.js";
 export { ComponentRegistry, type ComponentRegistryEntry } from "./registry.js";
