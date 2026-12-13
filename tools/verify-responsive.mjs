@@ -95,6 +95,12 @@ try {
   check("sm：网格收成 1 列", smCols === 1, "cols=" + smCols);
   const smProbe = await probeColor();
   check("sm：容器查询按自身宽度变色", smProbe === "rgb(200, 60, 60)", smProbe);
+  const noOverlap = await page.evaluate(() => {
+    const main = document.querySelector(".nl-page__main").getBoundingClientRect();
+    const aside = document.querySelector(".nl-page__aside").getBoundingClientRect();
+    return aside.top >= main.bottom - 0.5;
+  });
+  check("sm：导航条不与主区重叠", noOverlap);
   await page.screenshot({ path: "apps/responsive/shot-phone.png" });
 
   check("全程无 JS 报错", errors.length === 0, errors.join(" | "));
