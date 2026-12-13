@@ -57,3 +57,15 @@
 | P3-10 | 四个验收脚本各自硬编码 Windows 浏览器路径                            | `tools/verify.mjs`、`tools/verify-remote.mjs`、`tools/verify-theme.mjs`、`tools/shot.mjs` | 抽公共定位模块；支持 Linux/macOS 与 `NL_BROWSER`                                                              | 完成 |
 | P3-11 | 公开面与发布策略未写清                                               | `README.md`                                                                               | 明确「内部包、不发布 npm」；`private: true` 保持                                                              | 完成 |
 | P3-12 | theme 的 DOM 分支（link 交换、preload、竞态）零单测                  | `packages/theme/test/theme.test.ts`                                                       | 用假 document 补 link 交换 / 失败 / 竞态 / preload（不引入 jsdom）；顺带修「早退不推进 generation」的竞态 bug | 完成 |
+
+## P4 工程基础加固
+
+这一轮不加框架功能，只把「记得先跑」变成机器保证。每条都可以单独回滚。
+
+| 编号  | 问题                                                                 | 证据                                                        | 验收                                                                                                | 状态 |
+| ----- | -------------------------------------------------------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ---- |
+| P4-01 | 单测隐式依赖 `dist/`；构建顺序、清理与生成物漂移检查散在脚本里       | `vitest.config.ts`、`package.json`                          | 删掉 `dist` 后 `npm test` 全绿；`clean + check` 一条命令；`check:generated` 能抓未跟踪生成物        | 完成 |
+| P4-02 | 严格 TS 选项、type-aware lint、公共 API 快照、包清单与质量门自测缺位 | `tsconfig.base.json`、`docs/api.md`、`tools/check-docs.mjs` | 收紧编译与 lint；API 快照漂移失败；新增包漏登记失败；坏文档/坏 token 必须让门禁失败                 | 未做 |
+| P4-03 | schema 反例样本无入口且已过期；覆盖率无门槛；页面非法状态静默接受    | `schema/tree/invalid/`、`packages/sdk-ts/src/ui.ts`         | 样本由 manifest 驱动；覆盖率有阈值与产物；`mergeData` 有测试；非法 pages/active 记 `fault(page)`    | 未做 |
+| P4-04 | e2e 六个脚本各写一套启动/重试/收尾；端口写死；Python SDK 无单测      | `tools/verify*.mjs`、`packages/sdk-py/`                     | 抽公共 harness 与失败截图；端口不冲突；`test:py` 全绿；TS/Python 的 order 规则一致                  | 未做 |
+| P4-05 | CI 重复跑测试、无覆盖率/产物/矩阵；依赖有 critical 告警              | `.github/workflows/ci.yml`、`package-lock.json`             | unit/check/e2e 三类 job 与矩阵；失败有产物；`npm audit --audit-level=critical` 通过；文档与状态同步 | 未做 |

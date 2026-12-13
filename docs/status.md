@@ -127,8 +127,9 @@
 
 | 能力                                 | 状态 | 证据                                                        | 缺口                               |
 | ------------------------------------ | ---- | ----------------------------------------------------------- | ---------------------------------- |
-| 构建 / 类型检查 / 单测 / lint / 格式 | ✅   | `package.json`、`packages/engine/test/engine.test.ts`       | —                                  |
-| 契约生成                             | ✅   | `tools/gen-kinds.mjs`、CI 里的 `git diff --exit-code`       | —                                  |
+| 构建 / 类型检查 / 单测 / lint / 格式 | ✅   | `package.json`（`tsc -b`、`clean`、`check`）                | —                                  |
+| 单测与构建解耦                       | ✅   | `vitest.config.ts`、`tsconfig.test.base.json`               | —                                  |
+| 契约生成                             | ✅   | `tools/gen-kinds.mjs`、`tools/check-generated.mjs`          | —                                  |
 | CI：check（Linux）                   | ✅   | `.github/workflows/ci.yml`（gen diff + build + check:docs） | —                                  |
 | CI：e2e（Windows）                   | ✅   | `.github/workflows/ci.yml`（setup-python 3.12）             | 仍依赖 runner 预装的 Edge          |
 | 工作区卫生                           | ✅   | `.gitignore`、`git status`                                  | —                                  |

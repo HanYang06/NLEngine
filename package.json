@@ -10,12 +10,14 @@
   },
   "scripts": {
     "gen": "node tools/gen-kinds.mjs",
-    "build": "npm run gen && tsc -p packages/protocol && tsc -p packages/engine && tsc -p packages/components-basic && tsc -p packages/theme && tsc -p packages/sdk-ts",
-    "typecheck": "npm run gen && tsc -p packages/protocol && tsc -p packages/engine && tsc -p packages/components-basic --noEmit && tsc -p packages/theme --noEmit && tsc -p packages/sdk-ts --noEmit && npm run typecheck:tests",
+    "build": "npm run gen && tsc -b",
+    "clean": "node tools/clean.mjs",
+    "typecheck": "tsc -b && npm run typecheck:tests",
     "typecheck:tests": "tsc -p packages/engine/tsconfig.test.json && tsc -p packages/components-basic/tsconfig.test.json && tsc -p packages/theme/tsconfig.test.json && tsc -p packages/sdk-ts/tsconfig.test.json",
     "check:themes": "node tools/check-themes.mjs",
     "check:docs": "node tools/check-docs.mjs",
     "test": "vitest run",
+    "test:unit": "vitest run",
     "test:watch": "vitest",
     "lint": "eslint .",
     "format": "prettier --write .",
@@ -31,7 +33,10 @@
     "verify:py": "node tools/verify-py.mjs",
     "verify:theme": "node tools/verify-theme.mjs",
     "verify:notes": "node tools/verify-notes.mjs",
-    "verify:gallery": "node tools/verify-gallery.mjs"
+    "verify:gallery": "node tools/verify-gallery.mjs",
+    "check:generated": "node tools/check-generated.mjs",
+    "check": "npm run build && npm run typecheck && npm run lint && npm run format:check && npm run check:themes && npm run check:docs && npm test",
+    "check:ci": "npm run clean && npm run gen && npm run check:generated && npm run check"
   },
   "devDependencies": {
     "@eslint/js": "^9.34.0",
