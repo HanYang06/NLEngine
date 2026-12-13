@@ -270,6 +270,28 @@ try {
   );
   check("remove：节点消失", removed);
 
+  // 输入法：合成期间不写 value（需要 bindEvents 传 host 才生效）
+  const sourceInput = page.getByPlaceholder("输入会写进 data");
+  const boundInput = page.getByPlaceholder("受控：value 来自 data");
+  await sourceInput.fill("A");
+  await boundInput.click();
+  await page.evaluate(() => {
+    const el = document.querySelector('input[placeholder="受控：value 来自 data"]');
+    el.value = "拼";
+    el.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true }));
+    el.dispatchEvent(new InputEvent("input", { bubbles: true, data: "拼" }));
+  });
+  await sourceInput.fill("B");
+  const duringCompose = await boundInput.inputValue();
+  check("输入法：合成期间不写 value", duringCompose === "拼", duringCompose);
+  await page.evaluate(() => {
+    const el = document.querySelector('input[placeholder="受控：value 来自 data"]');
+    el.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true }));
+  });
+  await sourceInput.fill("C");
+  const afterCompose = await boundInput.inputValue();
+  check("输入法：合成结束后恢复受控", afterCompose === "C", afterCompose);
+
   // 窗口化：五万条里只渲染看得见的那一段
   await page.getByRole("button", { name: "大数据" }).click();
   const windowed = await waitUntil(
@@ -316,6 +338,26 @@ try {
   );
   check("窗口化：节点数不随滚动变多", secondCount <= WINDOW_MAX_ITEMS, "items=" + secondCount);
   check("窗口化：总高撑得起来", parseInt(secondTop) > 1000, "padTop=" + secondTop);
+
+  // resize：容器尺寸变化会重新上报几何（observeResize 接线）
+  const geoBefore = Number(
+    ((await page.locator("#status").textContent()) ?? "").match(/geo (\d+)/)?.[1] ?? -1,
+  );
+  await page.setViewportSize({ width: 980, height: 620 });
+  const geoChanged = await waitUntil(
+    page,
+    (prev) => {
+      const m = (document.querySelector("#status")?.textContent ?? "").match(/geo (\d+)/);
+      return m ? Number(m[1]) > prev : false;
+    },
+    "resize 触发几何回流",
+    geoBefore,
+  );
+  check(
+    "resize：容器尺寸变化会重报几何",
+    geoChanged && geoBefore >= 0,
+    "geo=" + geoBefore + " -> " + ((await page.locator("#status").textContent()) ?? ""),
+  );
 
   // 分块装载：同一棵大树，一次装 vs 分块装，逐节点一致
   await page.goto(new URL("chunked.html", BASE).href, { waitUntil: "load" });

@@ -1,4 +1,10 @@
-import { Engine, DomHost, bindEvents, defaultKinds } from "../../packages/engine/dist/index.js";
+import {
+  Engine,
+  DomHost,
+  bindEvents,
+  defaultKinds,
+  observeResize,
+} from "../../packages/engine/dist/index.js";
 import { basicKinds } from "../../packages/components-basic/dist/index.js";
 import { Sdk } from "../../packages/sdk-ts/dist/index.js";
 import { createThemeController, defineTheme } from "../../packages/theme/dist/index.js";
@@ -82,7 +88,8 @@ document.documentElement.dataset.galleryKinds = String(Object.keys(ALL_KINDS).le
 
 const engine = new Engine({ host, container, kinds: basicKinds });
 engine.install(doc);
-bindEvents(container, engine);
+bindEvents(container, engine, host);
+observeResize(container, engine);
 
 const theme = createThemeController({
   themes: [

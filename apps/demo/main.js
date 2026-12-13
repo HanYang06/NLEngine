@@ -1,4 +1,4 @@
-import { Engine, DomHost, bindEvents } from "../../packages/engine/dist/index.js";
+import { Engine, DomHost, bindEvents, observeResize } from "../../packages/engine/dist/index.js";
 import { basicKinds } from "../../packages/components-basic/dist/index.js";
 import { Sdk } from "../../packages/sdk-ts/dist/index.js";
 import { createThemeController, defineTheme } from "../../packages/theme/dist/index.js";
@@ -34,6 +34,7 @@ let feed = [
 ];
 let seq = 0;
 let pointerCount = 0;
+let geometryCount = 0;
 let pages = { home: null, notes: null, big: null };
 
 const BIG_TOTAL = 50000;
@@ -117,11 +118,33 @@ function buildDoc() {
     text: "move 到最上面",
     on: { click: "action.move" },
   });
+  const sourceInput = sdk.node("input", {
+    order: 45,
+    placeholder: "输入会写进 data",
+    value: "",
+    on: { input: "action.label" },
+  });
+  const boundInput = sdk.node("input", {
+    order: 46,
+    placeholder: "受控：value 来自 data",
+    value: "",
+    bind: { value: "notes.label" },
+  });
   const notes = sdk.node("column", {
     order: 20,
     class: "grow",
     slot: { gap: 10 },
-    layout: [notesTitle, notesBody, demoText, removeMe, btnReplace, btnRemove, btnMove],
+    layout: [
+      notesTitle,
+      notesBody,
+      demoText,
+      removeMe,
+      sourceInput,
+      boundInput,
+      btnReplace,
+      btnRemove,
+      btnMove,
+    ],
   });
 
   pages = { home: home.id, notes: notes.id };
@@ -228,7 +251,7 @@ function buildDoc() {
         { id: big.id, title: "大数据", route: "/big" },
       ],
       active: home.id,
-      data: { ideas: { feed, query: "" }, big: bigWindow(0) },
+      data: { ideas: { feed, query: "" }, big: bigWindow(0), notes: { label: "" } },
     }),
     btnHome,
     btnNotes,
@@ -306,6 +329,9 @@ sdk.onEvent((e) => {
     case "action.move":
       sdk.move(built.demoText.id, pages.notes, undefined, built.notesTitle.id);
       break;
+    case "action.label":
+      sdk.data({ notes: { label: e.value ?? "" } });
+      break;
     case "action.add":
       feed = [{ id: "n" + ++seq, title: "新的一条 #" + seq, meta: "刚刚" }, ...feed];
       sdk.data({ ideas: { feed } });
@@ -322,6 +348,8 @@ sdk.onEvent((e) => {
 
 let lastOffset = -1;
 sdk.onGeometry((g) => {
+  geometryCount += 1;
+  render();
   if (g.nodeId !== built.scroller) return;
   const offset = Math.floor(g.y / BIG_ROW) * BIG_ROW;
   if (offset === lastOffset) return;
@@ -334,7 +362,8 @@ sdk.onFault((code, message) => {
 });
 
 sdk.install(built.doc);
-bindEvents(container, engine);
+bindEvents(container, engine, host);
+observeResize(container, engine);
 theme.onChange((name) => {
   sdk.patch(built.btnTheme.id, { "settings.text": name === "dark" ? "浅色" : "深色" });
   render();
@@ -354,5 +383,7 @@ function render() {
     " · fault " +
     counters.faults +
     " · resync " +
-    counters.resyncs;
+    counters.resyncs +
+    " · geo " +
+    geometryCount;
 }

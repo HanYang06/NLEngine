@@ -35,6 +35,8 @@ export default tseslint.config(
         fetch: "readonly",
         performance: "readonly",
         Event: "readonly",
+        CompositionEvent: "readonly",
+        InputEvent: "readonly",
       },
     },
   },

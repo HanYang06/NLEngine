@@ -1,4 +1,11 @@
-import { Engine, DomHost, attachEngine, bindEvents, reconnect } from "../../packages/engine/dist/index.js";
+import {
+  Engine,
+  DomHost,
+  attachEngine,
+  bindEvents,
+  observeResize,
+  reconnect,
+} from "../../packages/engine/dist/index.js";
 import { basicKinds } from "../../packages/components-basic/dist/index.js";
 
 /**
@@ -49,4 +56,5 @@ reconnect({
   },
 });
 
-bindEvents(container, engine);
+bindEvents(container, engine, host);
+observeResize(container, engine);
