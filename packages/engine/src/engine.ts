@@ -18,7 +18,16 @@ import type { InboundMessage, OutboundMessage } from "./protocol.js";
 
 /** 出错分类：外面可以按这个做重试/降级策略 */
 export type FaultCode =
-  "kind" | "settings" | "collection" | "bind" | "move" | "page" | "tree" | "unimplemented" | "stale";
+  | "kind"
+  | "settings"
+  | "collection"
+  | "bind"
+  | "move"
+  | "page"
+  | "tree"
+  | "runtime"
+  | "unimplemented"
+  | "stale";
 
 export interface EngineOptions {
   host: Host;
@@ -100,7 +109,13 @@ export class Engine {
       const fields = kind.fields ?? KIND_FIELDS[name as keyof typeof KIND_FIELDS];
       if (fields) this.kindFields.set(name, fields);
     }
-    this.renderer = new Renderer(this.store, opts.host, this.kinds, (rec) => !this.isParked(rec.node.id));
+    this.renderer = new Renderer(
+      this.store,
+      opts.host,
+      this.kinds,
+      (rec) => !this.isParked(rec.node.id),
+      (message) => this.fault("runtime", message),
+    );
   }
 
   // ---------- 装载 ----------
@@ -701,40 +716,49 @@ export class Engine {
       return;
     }
     this.renderer.resetCounts();
-    switch (msg.t) {
-      case "install":
-        this.install(msg.doc);
-        this.version = 1;
-        break;
-      case "replace":
-        this.replace(msg.at, msg.node);
-        this.version++;
-        break;
-      case "insert":
-        this.insert(msg.parent, msg.node, msg.before);
-        this.version++;
-        break;
-      case "patch":
-        this.patch(msg.at, msg.set, msg.unset ?? []);
-        this.version++;
-        break;
-      case "remove":
-        this.remove(msg.at);
-        this.version++;
-        break;
-      case "move":
-        this.move(msg.at, msg.parent, msg.order, msg.before);
-        this.version++;
-        break;
-      case "data":
-        this.applyData(msg.patch);
-        this.version++;
-        break;
-      case "activate":
-        this.activate(msg.page);
-        this.version++;
-        break;
+    const before = this.version;
+    // 单条消息里的意外异常（组件、宿主、内部不一致）不许冲出 receive：
+    // 记 fault(runtime)，版本不推进——外面按 base 重发即可。
+    try {
+      switch (msg.t) {
+        case "install":
+          this.install(msg.doc);
+          break;
+        case "replace":
+          this.replace(msg.at, msg.node);
+          break;
+        case "insert":
+          this.insert(msg.parent, msg.node, msg.before);
+          break;
+        case "patch":
+          this.patch(msg.at, msg.set, msg.unset ?? []);
+          break;
+        case "remove":
+          this.remove(msg.at);
+          break;
+        case "move":
+          this.move(msg.at, msg.parent, msg.order, msg.before);
+          break;
+        case "data":
+          this.applyData(msg.patch);
+          break;
+        case "activate":
+          this.activate(msg.page);
+          break;
+      }
+    } catch (error) {
+      this.fault(
+        "runtime",
+        "消息 " +
+          msg.t +
+          " 应用失败：" +
+          (error instanceof Error ? error.message : String(error)) +
+          "；版本仍是 " +
+          before,
+      );
+      return;
     }
+    this.version = msg.t === "install" ? 1 : before + 1;
     this.emit({ t: "version", v: this.version });
   }
 

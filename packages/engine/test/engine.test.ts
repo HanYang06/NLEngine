@@ -943,3 +943,101 @@ describe("分块装载", () => {
     expect(engine.stats.patched).toBe(1);
   });
 });
+
+describe("运行时异常隔离", () => {
+  const boom = (phase: "create" | "update" | "destroy"): Kind => ({
+    create({ host }) {
+      if (phase === "create") throw new Error("boom-create");
+      const el = host.create("div");
+      return { el, container: el, parts: {} };
+    },
+    update() {
+      if (phase === "update") throw new Error("boom-update");
+    },
+    destroy() {
+      if (phase === "destroy") throw new Error("boom-destroy");
+    },
+  });
+
+  const isolated = (): TreeDocument => ({
+    schema: "nlengine.tree/1",
+    version: 1,
+    root: {
+      id: id(1),
+      kind: "column",
+      order: 0,
+      layout: [
+        { id: id(2), kind: "text", order: 10, settings: { text: "good" } },
+        { id: id(3), kind: "boom", order: 20 },
+      ],
+    },
+  });
+
+  const setupBoom = (phase: "create" | "update" | "destroy") => {
+    const host = new FakeHost();
+    const container = host.create("div") as FakeEl;
+    const faults: string[] = [];
+    const engine = new Engine({
+      host,
+      container,
+      kinds: { boom: boom(phase) },
+      onFault: (e) => faults.push(e.name + "：" + e.message),
+    });
+    return { host, container, faults, engine };
+  };
+
+  it("create 抛错：兜底元素 + fault(runtime)，兄弟节点照常", () => {
+    const { container, faults, engine } = setupBoom("create");
+    engine.install(isolated());
+    expect(texts(container)).toContain("good");
+    expect(byId(container, id(3))!.className).toContain("nl-unknown");
+    expect(faults.join("|")).toContain("runtime：组件创建失败");
+  });
+
+  it("update 抛错：元素还在，消息照常应用、版本照常推进", () => {
+    const { container, faults, engine } = setupBoom("update");
+    engine.receive({ t: "install", doc: isolated() });
+    expect(engine.version).toBe(1);
+    const el = byId(container, id(3))!;
+
+    engine.receive({ t: "patch", at: id(3), set: { class: "x" }, base: 1 });
+    expect(engine.version).toBe(2);
+    expect(byId(container, id(3))).toBe(el);
+    expect(faults.join("|")).toContain("runtime：组件更新失败");
+  });
+
+  it("destroy 抛错：节点照样删掉，fault 记一笔", () => {
+    const { container, faults, engine } = setupBoom("destroy");
+    engine.install(isolated());
+    engine.remove(id(3));
+    expect(byId(container, id(3))).toBeUndefined();
+    expect(faults.join("|")).toContain("runtime：组件卸载失败");
+  });
+
+  it("消息级异常：不推进版本，引擎还能继续用", () => {
+    const host = new FakeHost();
+    const container = host.create("div") as FakeEl;
+    const faults: string[] = [];
+    const engine = new Engine({ host, container, onFault: (e) => faults.push(e.name + "：" + e.message) });
+    engine.receive({ t: "install", doc: doc() });
+    expect(engine.version).toBe(1);
+
+    const original = host.insert.bind(host);
+    host.insert = () => {
+      throw new Error("dom-boom");
+    };
+    engine.receive({
+      t: "insert",
+      parent: id(2),
+      node: { id: id(40), kind: "text", settings: { text: "n" } },
+      base: 1,
+    });
+    expect(engine.version).toBe(1);
+    expect(faults.join("|")).toContain("runtime：消息 insert 应用失败");
+
+    host.insert = original;
+    engine.receive({ t: "patch", at: id(6), set: { "settings.text": "还能用" }, base: 1 });
+    expect(engine.version).toBe(2);
+    expect(byId(container, id(6))!.text).toBe("还能用");
+  });
+});

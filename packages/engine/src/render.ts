@@ -3,6 +3,8 @@ import type { Handle, Kind } from "./kinds.js";
 import { fallbackKind } from "./kinds.js";
 import type { Rec, Store } from "./store.js";
 
+const errorText = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+
 /** 最长递增子序列：返回该留下的那些下标（其余的要搬） */
 function longestIncreasing(values: number[]): Set<number> {
   const tails: number[] = [];
@@ -46,6 +48,8 @@ export class Renderer {
     private kinds: Record<string, Kind>,
     /** 此刻该不该显示：换页时收起来的子树不该被 reconcile 又塞回去 */
     private visible: (rec: Rec) => boolean = () => true,
+    /** 组件或宿主抛错：交回引擎记 fault，不中断其余节点 */
+    private onError: (message: string) => void = () => {},
   ) {}
 
   private kindOf(rec: Rec): Kind {
@@ -56,10 +60,35 @@ export class Renderer {
   ensureNode(rec: Rec): void {
     if (rec.handle) return;
     const kind = this.kindOf(rec);
-    const h: Handle = kind.create({ host: this.host, node: rec.node });
-    kind.update({ host: this.host, node: rec.node }, h);
+    let h: Handle;
+    let created = false;
+    try {
+      h = kind.create({ host: this.host, node: rec.node });
+      created = true;
+    } catch (error) {
+      this.onError("组件创建失败：" + rec.node.kind + "（节点 " + rec.node.id + "）：" + errorText(error));
+      h = this.fallbackHandle(rec);
+    }
+    if (created) {
+      try {
+        kind.update({ host: this.host, node: rec.node }, h);
+      } catch (error) {
+        this.onError("组件更新失败：" + rec.node.kind + "（节点 " + rec.node.id + "）：" + errorText(error));
+      }
+    }
     rec.handle = h;
     this.counts.created++;
+  }
+
+  /** 创建失败时的兜底：照样占一个位置，一眼能看出是坏的 */
+  private fallbackHandle(rec: Rec): Handle {
+    const h = fallbackKind.create({ host: this.host, node: rec.node });
+    try {
+      fallbackKind.update({ host: this.host, node: rec.node }, h);
+    } catch {
+      /* 兜底都失败就只能留个空元素 */
+    }
+    return h;
   }
 
   /** 建句柄（含整棵子树），不碰父容器。skip 命中时整棵子树都不建。 */
@@ -72,7 +101,11 @@ export class Renderer {
   /** 只更新自己这一层（属性、文字） */
   patchNode(rec: Rec): void {
     if (!rec.handle) return;
-    this.kindOf(rec).update({ host: this.host, node: rec.node }, rec.handle);
+    try {
+      this.kindOf(rec).update({ host: this.host, node: rec.node }, rec.handle);
+    } catch (error) {
+      this.onError("组件更新失败：" + rec.node.kind + "（节点 " + rec.node.id + "）：" + errorText(error));
+    }
     this.counts.patched++;
   }
 
@@ -122,7 +155,13 @@ export class Renderer {
   /** 真销毁：元素和子节点一起扔 */
   unmount(rec: Rec): void {
     const el = rec.handle?.el;
-    if (rec.handle) this.kindOf(rec).destroy?.({ host: this.host, node: rec.node }, rec.handle);
+    if (rec.handle) {
+      try {
+        this.kindOf(rec).destroy?.({ host: this.host, node: rec.node }, rec.handle);
+      } catch (error) {
+        this.onError("组件卸载失败：" + rec.node.kind + "（节点 " + rec.node.id + "）：" + errorText(error));
+      }
+    }
     if (el && rec.attached) {
       const p = rec.parent === null ? null : this.store.get(rec.parent);
       if (p?.handle) this.host.remove(p.handle.container, el);

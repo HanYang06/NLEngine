@@ -35,7 +35,7 @@
 | 输入法合成期间不写 value                               | 🟡   | `packages/engine/test/engine.test.ts`（输入法）                                                   | 三个 app 调 `bindEvents` 未传 host，真实页面不生效（P3-08） |
 | 深树上限（默认 1000）                                  | ✅   | `packages/engine/test/engine.test.ts`（深树）                                                     | 仍是递归挂载（P2-09）                                       |
 | settings 契约校验                                      | ✅   | `packages/engine/test/engine.test.ts`（组件契约、patch 也要守契约）                               | —                                                           |
-| 运行时异常隔离                                         | ⬜   | `—`                                                                                               | 业务 kind 抛错会冲出 `receive`（P1-02）                     |
+| 运行时异常隔离                                         | ✅   | `packages/engine/test/engine.test.ts`（运行时异常隔离）                                           | —                                                           |
 | 卸载钩子 `destroy`                                     | ⬜   | `—`                                                                                               | `install` 清空时不调用（P1-03）                             |
 | 子节点顺序语义                                         | ✅   | `packages/engine/test/engine.test.ts`（顺序语义）、`packages/sdk-ts/test/sdk.test.ts`（节点顺序） | —                                                           |
 | 保留字段 `emit` / `source`                             | ⬜   | `—`                                                                                               | 有类型、无行为（P1-09）                                     |
