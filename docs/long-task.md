@@ -30,4 +30,4 @@ await engine.installChunked(doc, {
 
 ## 实测
 
-`npm test` 覆盖了分块路径（`packages/engine/test/engine.test.ts` 的「分块装载」）；`npm run verify` **没有**覆盖它（P3-06）。`npm run bench` 量的是同步 install，分块版的总耗时只多出调度开销（每 500 个节点一次 setTimeout）。
+`npm test` 覆盖了分块路径（`packages/engine/test/engine.test.ts` 的「分块装载」）；`npm run verify` 也会打开 `apps/demo/chunked.html`，用真浏览器对比一次装载与分块装载的 DOM（逐节点一致，且中途让出主线程）。`npm run bench` 量的是同步 install，分块版的总耗时只多出调度开销。

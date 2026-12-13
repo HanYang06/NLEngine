@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>NLEngine 分块装载</title>
+    <link rel="stylesheet" href="/packages/engine/styles/base.css" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #111214;
+        color: #e7e7e9;
+        font:
+          14px/1.5 system-ui,
+          sans-serif;
+      }
+      #status {
+        padding: 16px;
+      }
+      #box-a,
+      #box-b {
+        position: absolute;
+        left: -99999px;
+        top: 0;
+        width: 200px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="status">装载中…</div>
+    <div id="box-a"></div>
+    <div id="box-b"></div>
+    <script type="module" src="./chunked.js"></script>
+  </body>
+</html>

@@ -237,6 +237,17 @@ try {
   check("窗口化：节点数不随滚动变多", secondCount <= 40, "items=" + secondCount);
   check("窗口化：总高撑得起来", parseInt(secondTop) > 1000, "padTop=" + secondTop);
 
+  // 分块装载：同一棵大树，一次装 vs 分块装，逐节点一致
+  await page.goto(new URL("chunked.html", BASE).href, { waitUntil: "load" });
+  await page.waitForFunction(() => Boolean(window.__chunkedResult), { timeout: 15000 });
+  const chunked = await page.evaluate(() => window.__chunkedResult);
+  check(
+    "分块装载：与一次装载逐节点一致",
+    chunked.ok && chunked.sync === chunked.chunked,
+    JSON.stringify(chunked),
+  );
+  check("分块装载：中途让出过主线程", chunked.yields > 0, "yields=" + chunked.yields);
+
   check("全程无 JS 报错", errors.length === 0, errors.join(" | "));
 } finally {
   await browser.close();
