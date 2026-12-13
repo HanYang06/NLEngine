@@ -2,19 +2,8 @@ import { spawn } from "node:child_process";
 import { setTimeout as sleep } from "node:timers/promises";
 import { chromium } from "playwright-core";
 
-import { existsSync } from "node:fs";
-const CANDIDATES = [
-  process.env.NL_BROWSER,
-  "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
-  "C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe",
-  "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
-  "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
-].filter(Boolean);
-const EDGE = CANDIDATES.find((p) => existsSync(p));
-if (!EDGE) {
-  console.error("找不到可用浏览器，设置环境变量 NL_BROWSER 指向 msedge.exe 或 chrome.exe");
-  process.exit(2);
-}
+import { findBrowser } from "./browser.mjs";
+const EDGE = findBrowser();
 const PORT = 5199;
 const BASE = "http://127.0.0.1:" + PORT + "/apps/demo/";
 

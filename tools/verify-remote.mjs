@@ -1,19 +1,9 @@
 import { spawn } from "node:child_process";
 import { setTimeout as sleep } from "node:timers/promises";
-import { existsSync } from "node:fs";
 import { chromium } from "playwright-core";
 
-const CANDIDATES = [
-  process.env.NL_BROWSER,
-  "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
-  "C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe",
-  "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
-].filter(Boolean);
-const BROWSER = CANDIDATES.find((p) => existsSync(p));
-if (!BROWSER) {
-  console.error("找不到浏览器");
-  process.exit(2);
-}
+import { findBrowser } from "./browser.mjs";
+const BROWSER = findBrowser();
 
 const PORT = 5183;
 const startServer = () =>
