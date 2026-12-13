@@ -1,4 +1,5 @@
 import { defineKind, type Kind } from "@nl/engine";
+import { BASIC_KIND_FIELDS } from "./generated/kinds.js";
 
 /**
  * 基础组件包：从引擎核心移出的业务/样式组件。
@@ -9,7 +10,7 @@ const card = defineKind({
   name: "card",
   tag: "article",
   baseClass: "nl-card",
-  fields: { title: "string", meta: "string", text: "string" },
+  fields: BASIC_KIND_FIELDS.card,
   create({ host }) {
     const el = host.create("article");
     const head = host.create("header");
@@ -37,7 +38,7 @@ const item = defineKind({
   name: "item",
   tag: "div",
   baseClass: "nl-item",
-  fields: { title: "string", meta: "string" },
+  fields: BASIC_KIND_FIELDS.item,
   create({ host }) {
     const el = host.create("div");
     const title = host.create("div");
@@ -54,7 +55,17 @@ const item = defineKind({
   },
 });
 
-const panel = defineKind({ name: "panel", tag: "section", baseClass: "nl-panel" });
-const split = defineKind({ name: "split", tag: "div", baseClass: "nl-split" });
+const panel = defineKind({
+  name: "panel",
+  tag: "section",
+  baseClass: "nl-panel",
+  fields: BASIC_KIND_FIELDS.panel,
+});
+const split = defineKind({
+  name: "split",
+  tag: "div",
+  baseClass: "nl-split",
+  fields: BASIC_KIND_FIELDS.split,
+});
 
 export const basicKinds: Record<string, Kind> = { card, item, panel, split };

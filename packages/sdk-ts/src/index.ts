@@ -113,10 +113,12 @@ export class Sdk {
 
     for (const [key, value] of Object.entries(init as Record<string, unknown>)) {
       if (key === "settings") continue;
-      if (NODE_KEYS.has(key)) {
-        (out as unknown as Record<string, unknown>)[key] = value;
-      } else if (key in fields) {
+      // 契约声明过的字段优先：card.title 这类和节点字段同名的，按 settings 处理，
+      // 否则会被当成节点级标题静默吞掉。节点级的 title 请创建后再设置。
+      if (key in fields) {
         settings[key] = value;
+      } else if (NODE_KEYS.has(key)) {
+        (out as unknown as Record<string, unknown>)[key] = value;
       } else {
         throw new Error("kind " + kind + " 没有 settings 字段：" + key);
       }

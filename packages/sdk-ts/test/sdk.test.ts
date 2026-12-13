@@ -34,6 +34,19 @@ describe("SDK 构建器", () => {
     expect(n.settings).toEqual({ text: "你好", kind: "title" });
   });
 
+  it("基础组件包的 kind 也有带类型的方法，同名 settings 字段优先", () => {
+    const sdk = new Sdk({ newId: counter() });
+    const card = sdk.card({ title: "标题", meta: "12:30", text: "正文" });
+    expect(card.kind).toBe("card");
+    // title 在契约里是 settings 字段，不会被当成节点级标题吞掉
+    expect(card.settings).toEqual({ title: "标题", meta: "12:30", text: "正文" });
+    expect(card.title).toBeUndefined();
+
+    expect(sdk.panel().kind).toBe("panel");
+    expect(sdk.split().kind).toBe("split");
+    expect(sdk.item({ meta: "刚刚" }).settings).toEqual({ meta: "刚刚" });
+  });
+
   it("collection() 原样带上窗口参数", () => {
     const sdk = new Sdk({ newId: counter() });
     const c = sdk.collection({ source: "feed", key: "id", templates: {}, window: { itemHeight: 20 } });

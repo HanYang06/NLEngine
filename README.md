@@ -23,7 +23,7 @@
 **SDK**（`packages/sdk-ts`）
 
 - 造节点（id 出生时发）、排 order、组装文档；settings 字段平铺，不用套一层
-- 每种核心 kind 一个带类型的方法（`sdk.button({ text })`），从 `kinds.json` 生成
+- 每种 kind（含基础组件包的 `sdk.card`）一个带类型的方法，从 `kinds.json` 生成
 - 消息协议：install / insert / replace / move / patch / remove / data / activate，每条可带 base 版本
 - 收引擎推回来的 event / fault / resync / geometry
 - 不求值：数据怎么变成节点，是引擎的事

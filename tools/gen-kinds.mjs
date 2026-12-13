@@ -1,108 +1,171 @@
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
-// 组件清单只有一个来源：schema/tree/kinds.json。
-// 引擎和 SDK 都从它生成，谁都不许手写第二份。
+// 组件契约只有一个来源：schema/tree/kinds.json。
+//   core  —— 引擎自带实现
+//   basic —— @nl/components-basic 实现
+// 生成四份产物：引擎（core）、SDK（core + basic）、SDK 构建器（全部）、基础组件包（basic）。
 
 const SRC = "schema/tree/kinds.json";
 const OUT_ENGINE = "packages/engine/src/generated/kinds.ts";
 const OUT_SDK = "packages/sdk-ts/src/generated/kinds.ts";
 const OUT_BUILDERS = "packages/sdk-ts/src/generated/builders.ts";
+const OUT_BASIC = "packages/components-basic/src/generated/kinds.ts";
 
 const raw = JSON.parse(readFileSync(SRC, "utf8"));
-const kinds = raw.kinds ?? {};
-const names = Object.keys(kinds).sort();
+const core = raw.core ?? {};
+const basic = raw.basic ?? {};
+const HEADER = "// 本文件由 tools/gen-kinds.mjs 从 " + SRC + " 生成，不要手改。";
 
 const TYPES = new Set(["string", "boolean", "integer"]);
 const tsType = (t) => (t === "integer" ? "number" : t === "string" ? "string" : "boolean");
+const settingsType = (t) => (t === "integer" ? '"integer"' : t === "string" ? '"string"' : '"boolean"');
 
 const problems = [];
-for (const [name, fields] of Object.entries(kinds)) {
-  if (!/^[a-z][a-z0-9_]*$/.test(name)) problems.push("kind 名字不合规: " + name);
-  for (const [field, t] of Object.entries(fields)) {
-    if (!TYPES.has(t)) problems.push(name + "." + field + " 的类型 " + t + " 不认识");
-    if (!/^[a-z][a-z0-9_]*$/.test(field)) problems.push(name + "." + field + " 字段名不合规");
+function check(section, kinds) {
+  for (const [name, fields] of Object.entries(kinds)) {
+    if (!/^[a-z][a-z0-9_]*$/.test(name)) problems.push(section + " 的 kind 名字不合规: " + name);
+    for (const [field, type] of Object.entries(fields)) {
+      if (!TYPES.has(type)) problems.push(name + "." + field + " 的类型 " + type + " 不认识");
+      if (!/^[a-z][a-z0-9_]*$/.test(field)) problems.push(name + "." + field + " 字段名不合规");
+    }
   }
+}
+check("core", core);
+check("basic", basic);
+for (const name of Object.keys(core)) {
+  if (name in basic) problems.push("core 和 basic 都声明了 kind: " + name);
 }
 if (problems.length) {
   console.error("kinds.json 有问题:\n  " + problems.join("\n  "));
   process.exit(1);
 }
 
-const lines = [];
-lines.push("// 本文件由 tools/gen-kinds.mjs 从 " + SRC + " 生成，不要手改。");
-lines.push("");
-lines.push("export const KIND_NAMES = [");
-for (const n of names) lines.push('  "' + n + '",');
-lines.push("] as const;");
-lines.push("");
-lines.push("export type KindName = (typeof KIND_NAMES)[number];");
-lines.push("");
-lines.push('export type SettingType = "string" | "boolean" | "integer";');
-lines.push("");
-lines.push("export interface KindSettingsMap {");
-for (const n of names) {
-  const fields = kinds[n];
-  const entries = Object.entries(fields);
-  if (entries.length === 0) {
-    lines.push("  " + n + ": Record<never, never>;");
-    continue;
+const sorted = (kinds) => Object.keys(kinds).sort();
+const coreNames = sorted(core);
+const basicNames = sorted(basic);
+const allNames = [...new Set([...coreNames, ...basicNames])].sort();
+
+const settingsMap = (lines, names, kinds) => {
+  lines.push("export interface KindSettingsMap {");
+  for (const name of names) {
+    const entries = Object.entries(kinds[name]);
+    if (entries.length === 0) {
+      lines.push("  " + name + ": Record<never, never>;");
+      continue;
+    }
+    lines.push("  " + name + ": {");
+    for (const [field, type] of entries) lines.push("    " + field + "?: " + tsType(type) + ";");
+    lines.push("  };");
   }
-  lines.push("  " + n + ": {");
-  for (const [f, t] of entries) lines.push("    " + f + "?: " + tsType(t) + ";");
-  lines.push("  };");
-}
-lines.push("}");
-lines.push("");
-lines.push("export type SettingsOf<K extends KindName> = KindSettingsMap[K];");
-lines.push("");
-lines.push("/** 每个 kind 允许的字段与类型，运行时校验也用这份 */");
-lines.push("export const KIND_FIELDS: Record<KindName, Record<string, SettingType>> = {");
-for (const n of names) {
-  const entries = Object.entries(kinds[n]);
-  const body = entries.map(([f, t]) => f + ': "' + t + '"').join(", ");
-  lines.push("  " + n + ": { " + body + " },");
-}
-lines.push("};");
-lines.push("");
+  lines.push("}");
+  lines.push("");
+};
 
-const text = lines.join("\n") + "\n";
+const fieldsMap = (lines, typeName, names, kinds) => {
+  lines.push("export const " + typeName + ": Record<string, Record<string, SettingType>> = {");
+  for (const name of names) {
+    const body = Object.entries(kinds[name])
+      .map(([field, type]) => field + ": " + settingsType(type))
+      .join(", ");
+    lines.push("  " + name + ": { " + body + " },");
+  }
+  lines.push("};");
+  lines.push("");
+};
 
-// SDK 的 per-kind 构建器：sdk.button({ text: "保存" })
-const b = [];
-b.push("// 本文件由 tools/gen-kinds.mjs 从 " + SRC + " 生成，不要手改。");
-b.push("");
-b.push('import type { NodeInit, SdkNode } from "../index.js";');
-b.push("");
-b.push("export const BUILDER_NAMES = [");
-for (const n of names) b.push('  "' + n + '",');
-b.push("] as const;");
-b.push("");
-b.push("/** 每种 kind 一个方法，参数和 settings 都带类型 */");
-b.push("export interface SdkBuilders {");
-for (const n of names) {
-  b.push("  " + n + '(init?: NodeInit<"' + n + '">): SdkNode;');
+// ---------------- 引擎：只认 core ----------------
+const engineLines = [];
+engineLines.push(HEADER, "");
+engineLines.push("export const KIND_NAMES = [");
+for (const name of coreNames) engineLines.push('  "' + name + '",');
+engineLines.push("] as const;", "");
+engineLines.push("export type KindName = (typeof KIND_NAMES)[number];", "");
+engineLines.push('export type SettingType = "string" | "boolean" | "integer";', "");
+settingsMap(engineLines, coreNames, core);
+engineLines.push("export type SettingsOf<K extends KindName> = KindSettingsMap[K];", "");
+engineLines.push("/** 每个核心 kind 允许的字段与类型，运行时校验也用这份 */");
+fieldsMap(engineLines, "KIND_FIELDS", coreNames, core);
+
+// ---------------- SDK：core + basic ----------------
+const sdkLines = [];
+sdkLines.push(HEADER, "");
+sdkLines.push("/** 引擎自带实现的 kind */");
+sdkLines.push("export const CORE_KIND_NAMES = [");
+for (const name of coreNames) sdkLines.push('  "' + name + '",');
+sdkLines.push("] as const;", "");
+sdkLines.push("/** 基础组件包实现的 kind */");
+sdkLines.push("export const BASIC_KIND_NAMES = [");
+for (const name of basicNames) sdkLines.push('  "' + name + '",');
+sdkLines.push("] as const;", "");
+sdkLines.push("/** 全部 kind：核心 + 基础 */");
+sdkLines.push("export const KIND_NAMES = [");
+for (const name of allNames) sdkLines.push('  "' + name + '",');
+sdkLines.push("] as const;", "");
+sdkLines.push("export type KindName = (typeof KIND_NAMES)[number];", "");
+sdkLines.push("export type CoreKindName = (typeof CORE_KIND_NAMES)[number];");
+sdkLines.push("export type BasicKindName = (typeof BASIC_KIND_NAMES)[number];", "");
+sdkLines.push('export type SettingType = "string" | "boolean" | "integer";', "");
+settingsMap(sdkLines, allNames, { ...core, ...basic });
+sdkLines.push("export type SettingsOf<K extends KindName> = KindSettingsMap[K];", "");
+sdkLines.push("/** 每个 kind 允许的字段与类型（含基础组件包），运行时校验也用这份 */");
+fieldsMap(sdkLines, "KIND_FIELDS", allNames, { ...core, ...basic });
+
+// ---------------- 基础组件包：只认 basic ----------------
+const basicLines = [];
+basicLines.push(HEADER, "");
+basicLines.push("export const BASIC_KIND_NAMES = [");
+for (const name of basicNames) basicLines.push('  "' + name + '",');
+basicLines.push("] as const;", "");
+basicLines.push("export type BasicKindName = (typeof BASIC_KIND_NAMES)[number];", "");
+basicLines.push('export type SettingType = "string" | "boolean" | "integer";', "");
+basicLines.push("/** 基础组件的字段契约；defineKind 直接用它，不要另抄一份 */");
+fieldsMap(basicLines, "BASIC_KIND_FIELDS", basicNames, basic);
+
+// ---------------- SDK 的 per-kind 构建器：全部 ----------------
+const builderLines = [];
+builderLines.push(HEADER, "");
+builderLines.push('import type { NodeInit, SdkNode } from "../index.js";', "");
+builderLines.push("export const BUILDER_NAMES = [");
+for (const name of allNames) builderLines.push('  "' + name + '",');
+builderLines.push("] as const;", "");
+builderLines.push("/** 每种 kind 一个方法（含基础组件包），参数和 settings 都带类型 */");
+builderLines.push("export interface SdkBuilders {");
+for (const name of allNames) builderLines.push("  " + name + '(init?: NodeInit<"' + name + '">): SdkNode;');
+builderLines.push("}", "");
+builderLines.push("/** 把这些方法挂到 Sdk.prototype 上 */");
+builderLines.push(
+  "export function installBuilders(proto: Record<string, unknown>, names: readonly string[]): void {",
+);
+builderLines.push("  for (const name of names) {");
+builderLines.push('    if (typeof proto[name] === "function") continue;');
+builderLines.push("    Object.defineProperty(proto, name, {");
+builderLines.push(
+  "      value: function (this: { node: (k: string, i?: unknown) => SdkNode }, init?: unknown) {",
+);
+builderLines.push("        return this.node(name, init ?? {});");
+builderLines.push("      },");
+builderLines.push("      writable: true,");
+builderLines.push("      configurable: true,");
+builderLines.push("    });");
+builderLines.push("  }");
+builderLines.push("}", "");
+
+const outputs = [
+  [OUT_ENGINE, engineLines.join("\n") + "\n"],
+  [OUT_SDK, sdkLines.join("\n") + "\n"],
+  [OUT_BUILDERS, builderLines.join("\n")],
+  [OUT_BASIC, basicLines.join("\n") + "\n"],
+];
+for (const [path, text] of outputs) {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, text, "utf8");
 }
-b.push("}");
-b.push("");
-b.push("/** 把这些方法挂到 Sdk.prototype 上 */");
-b.push("export function installBuilders(proto: Record<string, unknown>, names: readonly string[]): void {");
-b.push("  for (const name of names) {");
-b.push('    if (typeof proto[name] === "function") continue;');
-b.push("    Object.defineProperty(proto, name, {");
-b.push("      value: function (this: { node: (k: string, i?: unknown) => SdkNode }, init?: unknown) {");
-b.push("        return this.node(name, init ?? {});");
-b.push("      },");
-b.push("      writable: true,");
-b.push("      configurable: true,");
-b.push("    });");
-b.push("  }");
-b.push("}");
-b.push("");
-const buildersText = b.join("\n");
-for (const out of [OUT_ENGINE, OUT_SDK]) {
-  mkdirSync(dirname(out), { recursive: true });
-  writeFileSync(out, text, "utf8");
-}
-writeFileSync(OUT_BUILDERS, buildersText, "utf8");
-console.log("生成 " + names.length + " 个 kind -> " + OUT_ENGINE + " / " + OUT_SDK + " / " + OUT_BUILDERS);
+console.log(
+  "生成 " +
+    coreNames.length +
+    " 个核心 + " +
+    basicNames.length +
+    " 个基础 kind -> " +
+    outputs.map(([p]) => p).join(" / "),
+);

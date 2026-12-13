@@ -40,8 +40,8 @@ export interface KindSettingsMap {
 
 export type SettingsOf<K extends KindName> = KindSettingsMap[K];
 
-/** 每个 kind 允许的字段与类型，运行时校验也用这份 */
-export const KIND_FIELDS: Record<KindName, Record<string, SettingType>> = {
+/** 每个核心 kind 允许的字段与类型，运行时校验也用这份 */
+export const KIND_FIELDS: Record<string, Record<string, SettingType>> = {
   app: { name: "string", version: "string" },
   button: { text: "string", variant: "string" },
   column: {  },

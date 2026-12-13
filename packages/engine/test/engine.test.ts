@@ -312,6 +312,17 @@ describe("组件契约", () => {
     }
   });
 
+  it("基础组件包与 kinds.json 的 basic 段一一对应", async () => {
+    const [{ BASIC_KIND_FIELDS, BASIC_KIND_NAMES }, { basicKinds }] = await Promise.all([
+      import("../../components-basic/src/generated/kinds.ts"),
+      import("../../components-basic/src/index.ts"),
+    ]);
+    expect(Object.keys(basicKinds).sort()).toEqual([...BASIC_KIND_NAMES].sort());
+    for (const [name, kind] of Object.entries(basicKinds)) {
+      expect(kind.fields, name).toEqual(BASIC_KIND_FIELDS[name]);
+    }
+  });
+
   it("settings 里有契约外的字段就报错", () => {
     const faults: string[] = [];
     const host = new FakeHost();

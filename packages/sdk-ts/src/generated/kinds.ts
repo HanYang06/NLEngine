@@ -1,6 +1,7 @@
 // 本文件由 tools/gen-kinds.mjs 从 schema/tree/kinds.json 生成，不要手改。
 
-export const KIND_NAMES = [
+/** 引擎自带实现的 kind */
+export const CORE_KIND_NAMES = [
   "app",
   "button",
   "column",
@@ -10,7 +11,33 @@ export const KIND_NAMES = [
   "text",
 ] as const;
 
+/** 基础组件包实现的 kind */
+export const BASIC_KIND_NAMES = [
+  "card",
+  "item",
+  "panel",
+  "split",
+] as const;
+
+/** 全部 kind：核心 + 基础 */
+export const KIND_NAMES = [
+  "app",
+  "button",
+  "card",
+  "column",
+  "input",
+  "item",
+  "list",
+  "panel",
+  "row",
+  "split",
+  "text",
+] as const;
+
 export type KindName = (typeof KIND_NAMES)[number];
+
+export type CoreKindName = (typeof CORE_KIND_NAMES)[number];
+export type BasicKindName = (typeof BASIC_KIND_NAMES)[number];
 
 export type SettingType = "string" | "boolean" | "integer";
 
@@ -23,15 +50,26 @@ export interface KindSettingsMap {
     text?: string;
     variant?: string;
   };
+  card: {
+    title?: string;
+    meta?: string;
+    text?: string;
+  };
   column: Record<never, never>;
   input: {
     placeholder?: string;
     value?: string;
   };
+  item: {
+    title?: string;
+    meta?: string;
+  };
   list: Record<never, never>;
+  panel: Record<never, never>;
   row: {
     spread?: boolean;
   };
+  split: Record<never, never>;
   text: {
     text?: string;
     kind?: string;
@@ -40,14 +78,18 @@ export interface KindSettingsMap {
 
 export type SettingsOf<K extends KindName> = KindSettingsMap[K];
 
-/** 每个 kind 允许的字段与类型，运行时校验也用这份 */
-export const KIND_FIELDS: Record<KindName, Record<string, SettingType>> = {
+/** 每个 kind 允许的字段与类型（含基础组件包），运行时校验也用这份 */
+export const KIND_FIELDS: Record<string, Record<string, SettingType>> = {
   app: { name: "string", version: "string" },
   button: { text: "string", variant: "string" },
+  card: { title: "string", meta: "string", text: "string" },
   column: {  },
   input: { placeholder: "string", value: "string" },
+  item: { title: "string", meta: "string" },
   list: {  },
+  panel: {  },
   row: { spread: "boolean" },
+  split: {  },
   text: { text: "string", kind: "string" },
 };
 

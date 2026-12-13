@@ -1,7 +1,7 @@
 {
-  "format": "nlengine.kinds/1",
-  "note": "引擎只带把树摆出来的核心原语；业务 / 样式组件放在 @nl/components-basic 或应用自己的包。",
-  "kinds": {
+  "format": "nlengine.kinds/2",
+  "note": "core 由引擎实现，basic 由 @nl/components-basic 实现；两边共用这一份字段契约，不要再手写第二份。",
+  "core": {
     "app": {
       "name": "string",
       "version": "string"
@@ -23,5 +23,18 @@
       "placeholder": "string",
       "value": "string"
     }
+  },
+  "basic": {
+    "card": {
+      "title": "string",
+      "meta": "string",
+      "text": "string"
+    },
+    "item": {
+      "title": "string",
+      "meta": "string"
+    },
+    "panel": {},
+    "split": {}
   }
 }

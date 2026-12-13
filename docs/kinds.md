@@ -15,31 +15,38 @@
 ## 契约源在哪
 
 ```
-schema/tree/kinds.json          核心 7 个的字段与类型
+schema/tree/kinds.json
+  ├─ core   七个核心组件（引擎实现）
+  └─ basic  四个基础组件（@nl/components-basic 实现）
         │  npm run gen
-        ├──► packages/engine/src/generated/kinds.ts   kind 名单 + 字段类型 + 运行时校验表
-        └──► packages/sdk-ts/src/generated/kinds.ts   同一份
+        ├──► packages/engine/src/generated/kinds.ts             core 名单 + 字段 + 校验表
+        ├──► packages/sdk-ts/src/generated/kinds.ts             core + basic（SDK 两边都能造）
+        ├──► packages/sdk-ts/src/generated/builders.ts          全部 kind 的带类型方法
+        └──► packages/components-basic/src/generated/kinds.ts   basic 的字段契约
 ```
 
-基础组件的字段**不在** `kinds.json` 里，而是在 `defineKind({ fields })` 里声明：
+基础组件的 `defineKind` 直接用生成的表，不再手写第二份：
 
 ```ts
+import { BASIC_KIND_FIELDS } from "./generated/kinds.js";
+
 const card = defineKind({
   name: "card",
   tag: "article",
   baseClass: "nl-card",
-  fields: { title: "string", meta: "string", text: "string" },
+  fields: BASIC_KIND_FIELDS.card,
   // create / update 可以省略
 });
-export const basicKinds = { card, item, panel, split };
 ```
 
-于是「契约只有一个来源」这句话现在只对核心组件成立。基础组件是**第二个声明点**，
-由此带来两个已知问题（都要修，见 [backlog.md](backlog.md) P1-04）：
+所以契约只有一个来源：改字段只改 `kinds.json`，跑 `npm run gen`，四份产物一起更新；
+`npm test` 里两条「一一对应」测试会兜住漏实现、漏生成。
 
-- SDK 的 `KIND_FIELDS` 只看得到核心 7 个，`sdk.node("card", { meta })` 会抛错，
-  而 `sdk.node("card", { title })` 会被当成节点级 `title` 静默吞掉。
-- 没有任何检查保证 `defineKind.fields` 与文档/样式一致。
+### 节点字段与 settings 同名时
+
+`title` 既是节点字段（开发期标签、`data-nl-title`），又是 `card` / `item` 的 settings 字段。
+`Sdk.node()` 的规则是**契约声明过的字段优先**：`sdk.card({ title: "x" })` 进 `settings.title`，
+不会再被当成节点级标题静默吞掉。节点级的 `title` 请在创建之后直接设置。
 
 ## settings 越界就报错
 

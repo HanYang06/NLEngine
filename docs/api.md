@@ -117,15 +117,15 @@ interface Kind {
 const sdk = new Sdk({ newId? });
 ```
 
-| 方法                                                                | 说明                                                                                                                   |
-| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `sdk.button({ text })` 等                                           | 每种核心 kind 一个方法，参数带类型（从 kinds.json 生成）；基础 kind（card/item/panel/split）**没有**便捷方法，见 P1-04 |
-| `sdk.node(kind, init)`                                              | 泛型版；settings 字段平铺写，契约外字段当场抛错                                                                        |
-| `sdk.collection({ source, key, templates, select?, window? })`      | 数据驱动的子节点                                                                                                       |
-| `sdk.stack(children)`                                               | 顺手把 order 排成 10、20、30                                                                                           |
-| `sdk.document(root, { pages?, active?, data? })`                    | 组装成可发的文档；为没写 `order` 的节点按 layout 位置补 `10 / 20 / 30…`                                                |
-| `sdk.windowSlice(all, { offset, viewport, itemHeight, overscan? })` | 窗口化切片                                                                                                             |
-| `sdk.createId()`                                                    | 和 `node()` 共用的 id 出生器                                                                                           |
+| 方法                                                                | 说明                                                                                         |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `sdk.button({ text })` 等                                           | 每种 kind 一个方法（含基础组件包的 card/item/panel/split），参数带类型（从 kinds.json 生成） |
+| `sdk.node(kind, init)`                                              | 泛型版；settings 字段平铺写，契约外字段当场抛错                                              |
+| `sdk.collection({ source, key, templates, select?, window? })`      | 数据驱动的子节点                                                                             |
+| `sdk.stack(children)`                                               | 顺手把 order 排成 10、20、30                                                                 |
+| `sdk.document(root, { pages?, active?, data? })`                    | 组装成可发的文档；为没写 `order` 的节点按 layout 位置补 `10 / 20 / 30…`                      |
+| `sdk.windowSlice(all, { offset, viewport, itemHeight, overscan? })` | 窗口化切片                                                                                   |
+| `sdk.createId()`                                                    | 和 `node()` 共用的 id 出生器                                                                 |
 
 发消息（`connect(send)` 之后）：`install` / `replace` / `insert` / `patch` / `remove` / `move` / `data` / `activate`，每条自动带 `base`。
 
