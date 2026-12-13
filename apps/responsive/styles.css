@@ -1,0 +1,68 @@
+html,
+body {
+  height: 100%;
+  margin: 0;
+  background: var(--nl-bg);
+  color: var(--nl-text);
+  font: var(--nl-font);
+}
+body {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+#app {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+#status {
+  flex: none;
+  padding: 6px 12px;
+  border-top: 1px solid var(--nl-border);
+  color: var(--nl-muted);
+  font-size: 12px;
+}
+.nl-page {
+  padding: 16px;
+}
+.resp-row {
+  align-items: stretch;
+}
+.resp-box {
+  border: 1px solid var(--nl-border-strong);
+  border-radius: var(--nl-radius);
+  background: var(--nl-surface);
+}
+.resp-box--plain {
+  flex: 0 1 auto;
+}
+.resp-cq {
+  border: 1px dashed var(--nl-border-strong);
+  border-radius: var(--nl-radius);
+}
+.resp-probe {
+  color: rgb(46, 160, 90);
+}
+@container (width < 480px) {
+  .resp-probe {
+    color: rgb(200, 60, 60);
+  }
+}
+.resp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px;
+}
+@media (width >= 1024px) {
+  .resp-grid {
+    gap: 12px;
+  }
+}
+.resp-card {
+  border: 1px solid var(--nl-border);
+  border-radius: var(--nl-radius);
+  background: var(--nl-surface);
+}
+.resp-foot {
+  font-size: 12px;
+}

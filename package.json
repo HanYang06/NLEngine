@@ -31,7 +31,8 @@
     "verify:py": "node tools/verify-py.mjs",
     "verify:theme": "node tools/verify-theme.mjs",
     "verify:notes": "node tools/verify-notes.mjs",
-    "verify:gallery": "node tools/verify-gallery.mjs"
+    "verify:gallery": "node tools/verify-gallery.mjs",
+    "verify:responsive": "node tools/verify-responsive.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.34.0",

@@ -169,8 +169,10 @@
   cursor: pointer;
   flex: var(--nl-grow, 0) var(--nl-shrink, 0) var(--nl-basis, auto);
 }
-.nl-button:hover {
-  background: var(--nl-surface-hover);
+@media (hover: hover) {
+  .nl-button:hover {
+    background: var(--nl-surface-hover);
+  }
 }
 .nl-button:focus-visible {
   outline: 2px solid var(--nl-accent);
@@ -180,8 +182,10 @@
   background: var(--nl-accent);
   color: #fff;
 }
-.nl-button[data-variant="primary"]:hover {
-  filter: brightness(1.08);
+@media (hover: hover) {
+  .nl-button[data-variant="primary"]:hover {
+    filter: brightness(1.08);
+  }
 }
 
 /* 选中态用 class 表达：SDK 里 patch 一下 class 就行，不用额外字段 */
@@ -263,6 +267,7 @@
   align-items: center;
   justify-content: center;
   padding: var(--nl-pad, 24px);
+  padding-bottom: max(var(--nl-pad, 24px), env(safe-area-inset-bottom));
   background: rgba(0, 0, 0, 0.55);
 }
 .nl-modal[data-open="true"] {
@@ -276,6 +281,7 @@
   padding: var(--nl-pad, 16px);
   max-width: var(--nl-max-w, min(520px, 100%));
   max-height: var(--nl-max-h, calc(100vh - 48px));
+  max-height: var(--nl-max-h, calc(100dvh - 48px));
   overflow: auto;
 }
 
@@ -283,6 +289,7 @@
 .nl-tabs {
   display: flex;
   gap: 4px;
+  overflow-x: auto;
   border-bottom: 1px solid var(--nl-border);
 }
 .nl-tab {
@@ -295,9 +302,11 @@
   cursor: pointer;
   border-radius: var(--nl-radius-sm) var(--nl-radius-sm) 0 0;
 }
-.nl-tab:hover {
-  color: var(--nl-text);
-  background: var(--nl-surface-hover);
+@media (hover: hover) {
+  .nl-tab:hover {
+    color: var(--nl-text);
+    background: var(--nl-surface-hover);
+  }
 }
 .nl-tab[aria-selected="true"] {
   color: var(--nl-text);
@@ -319,4 +328,30 @@
 .nl-unknown {
   outline: 1px dashed #ef4444;
   padding: 4px;
+}
+
+/* 移动端基线：滚动隔离、容器查询开关、触摸目标与字号 */
+.nl-app {
+  -webkit-text-size-adjust: 100%;
+}
+[data-scroll] {
+  overscroll-behavior: contain;
+}
+/* 只有显式标了 .nl-cq 的节点才建容器上下文，避免给所有容器加 containment */
+.nl-cq {
+  container-type: inline-size;
+}
+@media (pointer: coarse) {
+  .nl-button,
+  .nl-tab,
+  .nl-input,
+  .nl-select,
+  .nl-checkbox {
+    min-height: 44px;
+  }
+  .nl-input,
+  .nl-textarea,
+  .nl-select {
+    font-size: 16px;
+  }
 }

@@ -5,6 +5,7 @@
   flex-direction: column;
   min-height: 0;
   height: 100%;
+  flex: var(--nl-grow, 1) var(--nl-shrink, 1) var(--nl-basis, auto);
   gap: var(--nl-gap-lg, 12px);
 }
 .nl-page__header,
@@ -115,4 +116,15 @@
   display: flex;
   align-items: center;
   gap: var(--nl-gap, 8px);
+}
+
+/* 手机：页面骨架从「侧栏 + 主区」变成上下堆叠（断点与 BREAKPOINTS 一致） */
+@media (width < 640px) {
+  .nl-page__body {
+    flex-direction: column;
+  }
+  .nl-page__aside {
+    flex: var(--nl-grow, 0) 0 auto;
+    max-width: none;
+  }
 }
