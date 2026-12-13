@@ -15,7 +15,11 @@
           "size": {
             "width": 220
           },
-          "gap": 4
+          "gap": 4,
+          "padding": 12,
+          "maxSize": {
+            "width": 320
+          }
         },
         "layout": [
           {

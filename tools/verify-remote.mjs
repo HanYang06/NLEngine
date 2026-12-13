@@ -14,6 +14,20 @@ await runScript("remote", async ({ browser, check }) => {
     const start = await page.locator(".nl-item").count();
     check("服务端发的树在浏览器里渲染出来", start === 5, "items=" + start);
 
+    // 视口：浏览器 → 引擎 → WebSocket → Node 里的 SDK → data 回到树上
+    let vpShown = false;
+    try {
+      await page.waitForFunction(
+        () => (document.body.textContent ?? "").includes("服务端收到视口 1000×700"),
+        null,
+        { timeout: 6000 },
+      );
+      vpShown = true;
+    } catch {
+      vpShown = false;
+    }
+    check("服务端收到浏览器视口并改树", vpShown);
+
     await page.getByRole("button", { name: "+ 加一条（服务端处理）" }).click();
     await page.waitForFunction(() => document.querySelectorAll(".nl-item").length === 6, null, {
       timeout: 6000,

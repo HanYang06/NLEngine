@@ -22,6 +22,7 @@ type SettingsOf
 type Slot
 type TransportSocket
 type TreeDocument
+type ViewportSize
 value DomHost
 value Engine
 value KIND_FIELDS
@@ -33,4 +34,6 @@ value defaultKinds
 value defineKind
 value fallbackKind
 value observeResize
+value observeViewport
+value readViewport
 value reconnect

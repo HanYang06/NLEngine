@@ -7,12 +7,14 @@
 body {
   margin: 0;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
   background: var(--nl-bg);
   color: var(--nl-text);
 }
 #app {
   height: 100vh;
+  height: 100dvh;
 }
 #status {
   position: fixed;

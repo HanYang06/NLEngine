@@ -1,4 +1,10 @@
-import { Engine, DomHost, bindEvents, observeResize } from "../../packages/engine/dist/index.js";
+import {
+  Engine,
+  DomHost,
+  bindEvents,
+  observeResize,
+  observeViewport,
+} from "../../packages/engine/dist/index.js";
 import { basicKinds } from "../../packages/components-basic/dist/index.js";
 import { Sdk } from "../../packages/sdk-ts/dist/index.js";
 import { createThemeController, defineTheme } from "../../packages/theme/dist/index.js";
@@ -364,6 +370,7 @@ sdk.onFault((code, message) => {
 sdk.install(built.doc);
 bindEvents(container, engine, host);
 observeResize(container, engine);
+observeViewport(engine);
 theme.onChange((name) => {
   sdk.patch(built.btnTheme.id, { "settings.text": name === "dark" ? "浅色" : "深色" });
   render();

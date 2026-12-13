@@ -95,8 +95,8 @@
 | ✅ 回调只进不出（已修）                 | `Sdk.onEvent` 等没有退订口，`Ui` 的 resync 回调永久注册，同 Sdk 换 Ui 会互相重装            | `onX` 返回退订函数 + `offX`；`Ui.dispose()` 解绑 resync（P1-08）                      |
 | ✅ 本地与远端会分叉（已修）             | `Handle.set({settings})` 本地合并、引擎整值替换，`variant` 在远端丢失，下次 resync 又装回来 | `set` 把对象字段展开成 `settings.text` 这类点号 patch，本地与引擎逐子键替换（P1-06）  |
 | ✅ 异步通道必 stale（已修）             | 客户端只在收到 version 后推进 `base`，连发两条写操作第二条被丢并触发全树重装                | `base` = 已确认版本 + 在途条数；回执晚到只清在途、不回拨，resync 以引擎为准（P1-05）  |
-| ⚠️ 输入法在真实页面从未生效             | 三个 app 都 `bindEvents(container, engine)`，没传 host                                      | P3-08                                                                                 |
-| ⚠️ 装树不卸载                           | `install` 清空 store / DOM 时不调 kind 的 `destroy`                                         | P1-03                                                                                 |
+| ✅ 输入法在真实页面从未生效（已修）     | 三个 app 都 `bindEvents(container, engine)`，没传 host                                      | 四个 app 都 `bindEvents(container, engine, host)`（P3-08）                            |
+| ✅ 装树不卸载（已修）                   | `install` 清空 store / DOM 时不调 kind 的 `destroy`                                         | `install` / `installChunked` 先逐个 `destroy`（P1-03）                                |
 | ✅ 业务组件抛错会把树卡在半更新（已修） | 引擎原本没有任何 `try/catch`，异常直接冲出 `receive`                                        | 组件 create/update/destroy 与单条消息都包住：记 `fault(runtime)`，版本不推进（P1-02） |
 
 ## 现在还剩什么

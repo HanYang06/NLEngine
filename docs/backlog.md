@@ -58,14 +58,30 @@
 | P3-11 | 公开面与发布策略未写清                                               | `README.md`                                                                               | 明确「内部包、不发布 npm」；`private: true` 保持                                                              | 完成 |
 | P3-12 | theme 的 DOM 分支（link 交换、preload、竞态）零单测                  | `packages/theme/test/theme.test.ts`                                                       | 用假 document 补 link 交换 / 失败 / 竞态 / preload（不引入 jsdom）；顺带修「早退不推进 generation」的竞态 bug | 完成 |
 
-## P4 工程基础加固
+## P4 布局、组件与响应式
+
+| 编号  | 问题                                                                                                               | 证据                                                                       | 验收                                                                                                                                              | 状态 |
+| ----- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| P4-01 | slot 四处静默失效：`span` 无消费、`items=baseline` 无规则、`list` 不读 gap、`size` 只对 row/column 生效            | `schema/tree/tree.schema.json`、`packages/engine/src/kinds.ts`             | `packages/engine/test/engine.test.ts` 新增「slot 盒模型」；`schema/tree/invalid/slot-span.json` 被 schema 拒绝                                    | 完成 |
+| P4-02 | 盒模型只有 size/gap：没有 padding、min/max、flex 子项；base.css 没有 border-box                                    | `packages/engine/styles/base.css`、`packages/sdk-ts/styles/layout.css`     | `packages/engine/test/engine.test.ts`（slot 盒模型变量）；`tools/verify-responsive.mjs` 断言 padding/gap/min/max/grow 的计算样式                  | 完成 |
+| P4-03 | 响应式没有视口来源：协议没有 viewport，服务端 SDK 看不到 window                                                    | `packages/protocol/src/index.ts`、`packages/engine/src/host-dom.ts`        | `packages/engine/test/engine.test.ts`（视口回流不推进版本）；`packages/sdk-ts/test/viewport.test.ts`；`tools/verify-remote.mjs`「服务端收到视口」 | 完成 |
+| P4-04 | 移动端与断点基线缺失：没有媒体/容器查询、100vh、hover 粘连、触摸目标偏小                                           | `packages/engine/styles/base.css`、`packages/sdk-ts/styles/layout.css`     | `packages/sdk-ts/test/responsive.test.ts`（断点与 CSS 同步）；`tools/verify-responsive.mjs` 在 390/900/1180 三档断言骨架、网格、容器查询          | 完成 |
+| P4-05 | 组件面缺内容与表单件：没有 image / link / radio / spinner，控件没有 disabled，input 没有 type                      | `schema/tree/kinds.json`、`packages/engine/src/kinds.ts`                   | `packages/engine/test/engine.test.ts` 新增「组件第一批」；`tools/verify-gallery.mjs` 覆盖全部 kind                                                | 完成 |
+| P4-06 | 文档口径过期：kinds.md 还写 P1-01 缺陷、api.md 还说没有 app 用高层层、status 引用已删字段                          | `docs/kinds.md`、`docs/api.md`、`docs/status.md`                           | `npm run check:docs`；旧句子 grep 为空；新增 `docs/responsive.md` 并登记进索引                                                                    | 完成 |
+| P4-07 | RTL / 书写方向完全没做                                                                                             | —                                                                          | 根节点 `dir` 落成属性；`tools/verify-responsive.mjs` 增加一条 RTL 断言                                                                            | 未做 |
+| P4-08 | 组件第二批未做：table / date / popover / drawer / toast / skeleton                                                 | —                                                                          | 每个 kind 有 `packages/engine/test/engine.test.ts` 用例与 gallery 条目                                                                            | 未做 |
+| P4-09 | 真机与可访问性没有自动化：pointer: coarse 在 headless 里不可靠，没有 axe                                           | —                                                                          | `docs/responsive.md` 记录 iOS Safari / Android Chrome 走查结论；axe 脚本输出 0 critical                                                           | 未做 |
+| P4-10 | Python SDK 只有裸文件：没有 pyproject / README / 包布局，导入靠 sys.path                                           | `packages/sdk-py/pyproject.toml`、`packages/sdk-py/src/nl_sdk/__init__.py` | `uv build` 产出 `nl_sdk-0.0.1` wheel；`npm run verify:py` 新增「包按 src 布局可导入」                                                             | 完成 |
+| P4-11 | 两个 SDK 还没到可发布状态：TS 的 package.json 是 private，Python 的 README 仍写内部包；包名/版本/许可证/发布物未定 | `packages/sdk-ts/package.json`、`packages/sdk-py/pyproject.toml`           | 两个包页 README 可直接读；`npm pack --dry-run` 与 `uv build` 的产物装得上；发布策略在 README 里写清                                               | 未做 |
+
+## P5 工程基础加固
 
 这一轮不加框架功能，只把「记得先跑」变成机器保证。每条都可以单独回滚。
 
 | 编号  | 问题                                                                 | 证据                                                        | 验收                                                                                                | 状态 |
 | ----- | -------------------------------------------------------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ---- |
-| P4-01 | 单测隐式依赖 `dist/`；构建顺序、清理与生成物漂移检查散在脚本里       | `vitest.config.ts`、`package.json`                          | 删掉 `dist` 后 `npm test` 全绿；`clean + check` 一条命令；`check:generated` 能抓未跟踪生成物        | 完成 |
-| P4-02 | 严格 TS 选项、type-aware lint、公共 API 快照、包清单与质量门自测缺位 | `tsconfig.base.json`、`docs/api.md`、`tools/check-docs.mjs` | 收紧编译与 lint；API 快照漂移失败；新增包漏登记失败；坏文档/坏 token 必须让门禁失败                 | 完成 |
-| P4-03 | schema 反例样本无入口且已过期；覆盖率无门槛；页面非法状态静默接受    | `schema/tree/invalid/`、`packages/sdk-ts/src/ui.ts`         | 样本由 manifest 驱动；覆盖率有阈值与产物；`mergeData` 有测试；非法 pages/active 记 `fault(page)`    | 完成 |
-| P4-04 | e2e 六个脚本各写一套启动/重试/收尾；端口写死；Python SDK 无单测      | `tools/verify*.mjs`、`packages/sdk-py/`                     | 抽公共 harness 与失败截图；端口不冲突；`test:py` 全绿；TS/Python 的 order 规则一致                  | 完成 |
-| P4-05 | CI 重复跑测试、无覆盖率/产物/矩阵；依赖有 critical 告警              | `.github/workflows/ci.yml`、`package-lock.json`             | unit/check/e2e 三类 job 与矩阵；失败有产物；`npm audit --audit-level=critical` 通过；文档与状态同步 | 完成 |
+| P5-01 | 单测隐式依赖 `dist/`；构建顺序、清理与生成物漂移检查散在脚本里       | `vitest.config.ts`、`package.json`                          | 删掉 `dist` 后 `npm test` 全绿；`clean + check` 一条命令；`check:generated` 能抓未跟踪生成物        | 完成 |
+| P5-02 | 严格 TS 选项、type-aware lint、公共 API 快照、包清单与质量门自测缺位 | `tsconfig.base.json`、`docs/api.md`、`tools/check-docs.mjs` | 收紧编译与 lint；API 快照漂移失败；新增包漏登记失败；坏文档/坏 token 必须让门禁失败                 | 完成 |
+| P5-03 | schema 反例样本无入口且已过期；覆盖率无门槛；页面非法状态静默接受    | `schema/tree/invalid/`、`packages/sdk-ts/src/ui.ts`         | 样本由 manifest 驱动；覆盖率有阈值与产物；`mergeData` 有测试；非法 pages/active 记 `fault(page)`    | 完成 |
+| P5-04 | e2e 脚本各写一套启动/重试/收尾；端口写死；Python SDK 无单测          | `tools/verify*.mjs`、`packages/sdk-py/`                     | 抽公共 harness 与失败截图；端口不冲突；`test:py` 全绿；TS/Python 的 order 规则一致                  | 完成 |
+| P5-05 | CI 重复跑测试、无覆盖率/产物/矩阵；依赖有 critical 告警              | `.github/workflows/ci.yml`、`package-lock.json`             | unit/check/e2e 三类 job 与矩阵；失败有产物；`npm audit --audit-level=critical` 通过；文档与状态同步 | 完成 |

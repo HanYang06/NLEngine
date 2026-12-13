@@ -815,6 +815,24 @@ export class Engine {
     this.emit({ t: "geometry", nodeId, x: scroll.x, y: scroll.y, width: size.width, height: size.height });
   }
 
+  /**
+   * 视口尺寸变化：报给外面。服务端 SDK 看不到 window，响应式分叉只能靠这条。
+   * 和 geometry 一样是旁路消息，不推进版本、不计入 messages。
+   */
+  reportViewport(v: { width: number; height: number; dpr?: number }): void {
+    const width = Number(v.width);
+    const height = Number(v.height);
+    if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return;
+    const dpr = Number(v.dpr);
+    this.emit({
+      t: "viewport",
+      width,
+      height,
+      dpr: Number.isFinite(dpr) && dpr > 0 ? dpr : 1,
+      orientation: width > height ? "landscape" : "portrait",
+    });
+  }
+
   node(id: Id): Node | undefined {
     return this.store.get(id)?.node;
   }

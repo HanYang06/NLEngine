@@ -4,16 +4,16 @@
   display: flex;
   flex-direction: column;
   gap: var(--nl-gap, 8px);
-  padding: 12px;
+  padding: var(--nl-pad, 12px);
   background: var(--nl-surface);
   border: 1px solid var(--nl-border);
   border-radius: var(--nl-radius);
 }
 .nl-split {
   display: flex;
-  flex: 1 1 auto;
-  min-height: 0;
-  min-width: 0;
+  flex: var(--nl-grow, 1) var(--nl-shrink, 1) var(--nl-basis, auto);
+  min-height: var(--nl-min-h, 0);
+  min-width: var(--nl-min-w, 0);
   gap: var(--nl-gap, 0px);
 }
 
@@ -21,12 +21,14 @@
   border: 1px solid var(--nl-border);
   background: var(--nl-surface);
   border-radius: var(--nl-radius);
-  padding: 10px 12px;
+  padding: var(--nl-pad, 10px 12px);
   cursor: pointer;
 }
-.nl-card:hover {
-  border-color: var(--nl-border-strong);
-  background: var(--nl-surface-hover);
+@media (hover: hover) {
+  .nl-card:hover {
+    border-color: var(--nl-border-strong);
+    background: var(--nl-surface-hover);
+  }
 }
 .nl-card__head {
   display: flex;
@@ -60,11 +62,13 @@
   display: flex;
   justify-content: space-between;
   gap: 10px;
-  padding: 8px 10px;
+  padding: var(--nl-pad, 8px 10px);
   border-radius: var(--nl-radius-sm);
 }
-.nl-item:hover {
-  background: var(--nl-surface-hover);
+@media (hover: hover) {
+  .nl-item:hover {
+    background: var(--nl-surface-hover);
+  }
 }
 .nl-item__title {
   font-weight: 500;

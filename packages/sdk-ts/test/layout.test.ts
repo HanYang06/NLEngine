@@ -109,4 +109,13 @@ describe("布局组件", () => {
     expect(tokens.tokens["--nl-gap"]).toBeDefined();
     expect(tokens.tokens["--nl-gap-lg"]).toBeDefined();
   });
+
+  it("盒模型变量被核心样式消费，死字段已有兜底", () => {
+    const base = readFileSync("packages/engine/styles/base.css", "utf8");
+    expect(base).toMatch(/--nl-pad/);
+    expect(base).toMatch(/box-sizing:\s*border-box/);
+    expect(base).toMatch(/\[data-items="baseline"\]/);
+    expect(base).toMatch(/\.nl-list\s*\{[^}]*gap:\s*var\(--nl-gap/);
+    expect(base).toMatch(/--nl-min-w/);
+  });
 });

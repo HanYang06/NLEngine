@@ -21,7 +21,7 @@
 - `npm run check:ci`：clean 后从生成物检查开始跑 `check`
 - `npm test`：单测；`npm run test:coverage` 带 v8 覆盖率与阈值
 - `npm run test:py`：Python SDK 的 `unittest`（零额外依赖）
-- `npm run verify:all`：六个浏览器验收脚本顺序跑；`NL_SKIP_PY=1` 跳过 Python
+- `npm run verify:all`：七个端到端脚本顺序跑；`NL_SKIP_PY=1` 跳过 Python
 - 找不到浏览器时以退出码 2 提示设置 `NL_BROWSER`
 
 ## 覆盖率口径

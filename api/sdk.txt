@@ -1,6 +1,7 @@
 # @nl/sdk 的公共导出（tools/check-api.mjs 生成，不要手改）
 type AppOptions
 type AttachSdkOptions
+type Breakpoint
 type ComponentDefinition
 type ComponentFactory
 type ComponentIdentity
@@ -21,6 +22,7 @@ type ShellHandle
 type UiOptions
 type Up
 value App
+value BREAKPOINTS
 value CardDef
 value ComponentRegistry
 value FormDef
@@ -34,6 +36,7 @@ value SectionDef
 value StackDef
 value Ui
 value attachSdk
+value breakpointOf
 value createApp
 value createUi
 value defineComponent

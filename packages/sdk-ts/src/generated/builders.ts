@@ -8,13 +8,17 @@ export const BUILDER_NAMES = [
   "card",
   "checkbox",
   "column",
+  "image",
   "input",
   "item",
+  "link",
   "list",
   "modal",
   "panel",
+  "radio",
   "row",
   "select",
+  "spinner",
   "split",
   "tab",
   "tabs",
@@ -29,13 +33,17 @@ export interface SdkBuilders {
   card(init?: NodeInit<"card">): SdkNode;
   checkbox(init?: NodeInit<"checkbox">): SdkNode;
   column(init?: NodeInit<"column">): SdkNode;
+  image(init?: NodeInit<"image">): SdkNode;
   input(init?: NodeInit<"input">): SdkNode;
   item(init?: NodeInit<"item">): SdkNode;
+  link(init?: NodeInit<"link">): SdkNode;
   list(init?: NodeInit<"list">): SdkNode;
   modal(init?: NodeInit<"modal">): SdkNode;
   panel(init?: NodeInit<"panel">): SdkNode;
+  radio(init?: NodeInit<"radio">): SdkNode;
   row(init?: NodeInit<"row">): SdkNode;
   select(init?: NodeInit<"select">): SdkNode;
+  spinner(init?: NodeInit<"spinner">): SdkNode;
   split(init?: NodeInit<"split">): SdkNode;
   tab(init?: NodeInit<"tab">): SdkNode;
   tabs(init?: NodeInit<"tabs">): SdkNode;

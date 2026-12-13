@@ -6,6 +6,7 @@ const scripts = [
   "verify-theme.mjs",
   "verify-notes.mjs",
   "verify-gallery.mjs",
+  "verify-responsive.mjs",
   "verify-py.mjs",
 ];
 const failed = [];

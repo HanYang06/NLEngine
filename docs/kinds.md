@@ -2,13 +2,15 @@
 
 ## 现在有哪两层
 
-| 层                 | 包                          | 组件                                                                                                                                          |
-| ------------------ | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| 核心（引擎自带）   | `packages/engine`           | 结构件 `app` `column` `row` `list`；内容件 `text` `button` `input` `textarea` `checkbox` `select`；浮层 `modal`；导航件 `tabs` `tab` —— 13 个 |
-| 基础（可选组件包） | `packages/components-basic` | `card` `item` `panel` `split` —— 4 个                                                                                                         |
+| 层                 | 包                          | 组件                                                                                                                                                                           |
+| ------------------ | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 核心（引擎自带）   | `packages/engine`           | 结构件 `app` `column` `row` `list`；内容件 `text` `button` `input` `textarea` `checkbox` `select` `image` `link` `radio` `spinner`；浮层 `modal`；导航件 `tabs` `tab` —— 17 个 |
+| 基础（可选组件包） | `packages/components-basic` | `card` `item` `panel` `split` —— 4 个                                                                                                                                          |
 
 核心只带「把树摆出来」所必需的那一层：容器、文字、按钮、输入框。
 有业务味道的（卡片、列表条目、面板、分栏）搬到 `@nl/components-basic`，应用不需要就不装。
+
+`image` / `link` 是不可再拆的叶子内容件，`radio` 是表单语义，`spinner` 是状态反馈——这些没有替代品，所以留在 core。表格、日期、浮层定位这类组合件不进 core。
 
 历史上 `kinds.json` 里有过 25 个 kind（audio / waveform / hotkey / tile …），那是从隔壁项目复制来的界面，不是这个引擎该决定的东西，已经删掉。
 
@@ -16,7 +18,7 @@
 
 ```
 schema/tree/kinds.json
-  ├─ core   十三个核心组件（引擎实现）
+  ├─ core   十七个核心组件（引擎实现）
   └─ basic  四个基础组件（@nl/components-basic 实现）
         │  npm run gen
         ├──► packages/engine/src/generated/kinds.ts             core 名单 + 字段 + 校验表
@@ -71,9 +73,8 @@ const card = defineKind({
 ## order：权威顺序是 order，不是 layout
 
 - 引擎按 `order` 升序排兄弟；同 `order` 时用 id 兜底。
-- `order` 在 schema 里是可选的，但**缺省时行为不一致**：`install` 会按 layout 里的位置，
-  而 `replace` / `insert` / `move` 之后会按 id 重排（实测 A,B → B,A）。
-  这是缺陷，编号 P1-01；修好之前，手写树请显式给 `order`（`10` / `20` / `30`）。
+- `order` 在 schema 里可省：`Sdk.document()` 会按 layout 位置补 `10 / 20 / 30…`，
+  引擎装载时也会归一化；`replace` / `insert` / `move` 之后顺序按 `order` 稳定（P1-01 完成）。
 
 ## 树格式的重置
 
@@ -86,4 +87,4 @@ const card = defineKind({
 - 「注册表与 kinds.json 一一对应」——少一个实现、多一个契约，`npm test` 立刻红
 - 「每个 kind 都能造出元素并更新」——防止某个 kind 写了一半
 - 「settings 里有契约外的字段就报错」
-- 基础组件目前没有单测（P1-04 补）
+- 基础组件包有自己的单测：`packages/components-basic/test/kinds.test.ts`

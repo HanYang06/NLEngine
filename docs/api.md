@@ -45,18 +45,34 @@ new Engine({
 
 ### 其它
 
-| 成员                             | 说明                                                                                                                                                                                                 |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `receive(msg)`                   | 收一条协议消息，带 `base` 时会校验版本                                                                                                                                                               |
-| `onOutbound(cb)`                 | 订阅引擎发出去的消息，返回取消订阅的函数                                                                                                                                                             |
-| `version`                        | 当前版本号，apply 一条消息 +1（`install` 后为 1）                                                                                                                                                    |
-| `stats`                          | 最近一次更新实际动了几个节点：`{ created, patched, removed }`                                                                                                                                        |
-| `node(id)`                       | 按 id 拿节点数据                                                                                                                                                                                     |
-| `dispatch(nodeId, type, value?)` | 手动触发一个事件（宿主做事件委托时用）；会向上找最近的、绑了该类型事件的祖先。目标节点是标签页（`tab` kind 或 `a11y.role="tab"`）时，ArrowLeft/Right/Home/End 由引擎做焦点漫游并自动触发它的 `click` |
-| `reportGeometry(id)`             | 把某个节点的滚动位置和尺寸报出去                                                                                                                                                                     |
-| `reportAllGeometry()`            | 所有滚动节点重报一遍（窗口尺寸变化时用）                                                                                                                                                             |
-| `store`                          | 平表 `id → 记录`，调试用                                                                                                                                                                             |
-| `counters`                       | 累计计数：`messages` / `faults` / `resyncs` / `byCode`；回退率 = `resyncs / messages`                                                                                                                |
+| 成员                                  | 说明                                                                                                                                                                                                 |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `receive(msg)`                        | 收一条协议消息，带 `base` 时会校验版本                                                                                                                                                               |
+| `onOutbound(cb)`                      | 订阅引擎发出去的消息，返回取消订阅的函数                                                                                                                                                             |
+| `version`                             | 当前版本号，apply 一条消息 +1（`install` 后为 1）                                                                                                                                                    |
+| `stats`                               | 最近一次更新实际动了几个节点：`{ created, patched, removed }`                                                                                                                                        |
+| `node(id)`                            | 按 id 拿节点数据                                                                                                                                                                                     |
+| `dispatch(nodeId, type, value?)`      | 手动触发一个事件（宿主做事件委托时用）；会向上找最近的、绑了该类型事件的祖先。目标节点是标签页（`tab` kind 或 `a11y.role="tab"`）时，ArrowLeft/Right/Home/End 由引擎做焦点漫游并自动触发它的 `click` |
+| `reportGeometry(id)`                  | 把某个节点的滚动位置和尺寸报出去                                                                                                                                                                     |
+| `reportAllGeometry()`                 | 所有滚动节点重报一遍（窗口尺寸变化时用）                                                                                                                                                             |
+| `reportViewport({width,height,dpr?})` | 视口尺寸报给外面（`{ t: "viewport" }`）。和几何一样是旁路消息：不推进版本、不计入 `messages`；服务端 SDK 靠它做响应式分叉                                                                            |
+| `store`                               | 平表 `id → 记录`，调试用                                                                                                                                                                             |
+| `counters`                            | 累计计数：`messages` / `faults` / `resyncs` / `byCode`；回退率 = `resyncs / messages`                                                                                                                |
+
+### slot：节点盒子
+
+节点级覆盖只做布局相关的字段；数字按 px，字符串原样进 CSS（`%`、`clamp()` 都行）：
+
+| 字段                                              | CSS 变量                                   | 语义                   |
+| ------------------------------------------------- | ------------------------------------------ | ---------------------- |
+| `size.width/height`                               | `--nl-w` / `--nl-h`                        | 宽高；所有 kind 都消费 |
+| `minSize.*` / `maxSize.*`                         | `--nl-min-w/h` / `--nl-max-w/h`            | 最小 / 最大尺寸        |
+| `padding`                                         | `--nl-pad`                                 | 内边距                 |
+| `gap`                                             | `--nl-gap`                                 | 容器间距               |
+| `grow` / `shrink` / `basis`                       | `--nl-grow` / `--nl-shrink` / `--nl-basis` | flex 子项              |
+| `flow` / `justify` / `items` / `align` / `scroll` | `data-*`                                   | 排布与滚动             |
+
+引擎树里的节点统一 `box-sizing: border-box`，默认 `padding: 0`；组件自己的 CSS 用 `var(--nl-*, 默认值)` 保留默认值，节点给了值就覆盖。颜色、圆角、定位不在树里——那些归 kind 的 CSS，`class` 是逃生口。响应式口径见 [responsive.md](responsive.md)。
 
 ## Host：换一个渲染目标要实现什么
 
@@ -90,14 +106,16 @@ interface Host {
 
 浏览器实现见 `packages/engine/src/host-dom.ts`，测试用的假宿主见 `packages/engine/test/fake-host.ts` 与 `tools/fake-dom.mjs`。
 
-### 浏览器侧的两个辅助函数
+### 浏览器侧的辅助函数
 
 ```ts
 bindEvents(root, engine, host?);       // 事件委托；host 用于 compositionstart/end 标记
 const stop = observeResize(root, engine); // 容器尺寸变化时 reportAllGeometry；返回取消函数
+const stopViewport = observeViewport(engine); // window / visualViewport 变化 → reportViewport
+const vp = readViewport();                    // { width, height, dpr }
 ```
 
-注意：**不传 `host` 时输入法保护不会生效**。三个 app 目前都没传（P3-08）。
+注意：**不传 `host` 时输入法保护不会生效**。四个 app 都按 `bindEvents(container, engine, host)` 接线。
 
 ## 无障碍
 
@@ -130,7 +148,7 @@ interface Kind {
 - 想省掉样板代码用 `defineKind({ name, tag?, baseClass?, fields?, create?, update?, destroy? })`：
   自动补公共属性、settings 校验表、boolean 的 `data-*`，并提供默认的 `create`
 - 字段契约在 `schema/tree/kinds.json`（核心）或 `defineKind.fields`（业务），跑 `npm run gen` 生成类型和校验表
-- `defaultKinds` 是 13 个核心 kind 的注册表；`KIND_NAMES` / `KIND_FIELDS` 是生成契约（名称表与字段表）
+- `defaultKinds` 是 17 个核心 kind 的注册表；`KIND_NAMES` / `KIND_FIELDS` 是生成契约（名称表与字段表）
 - `applyCommon(ctx, h, baseClass)` 负责通用属性、class 与 a11y；`fallbackKind` 是未知 kind 的兜底渲染
 - 基础组件包 `@nl/components-basic` 导出 `basicKinds`（card / item / panel / split），和 `defaultKinds` 合并后传给 Engine
 
@@ -152,11 +170,13 @@ const sdk = new Sdk({ newId? });
 
 发消息（`connect(send)` 之后）：`install` / `replace` / `insert` / `patch` / `remove` / `move` / `data` / `activate`，每条自动带 `base = 已确认版本 + 在途条数`——同步直连和异步通道连发都不会 stale；收到 `resync` 时以引擎的版本为准。
 
-收消息：`receive(msg)` 之后用 `onEvent` / `onFault` / `onResync` / `onGeometry` 注册回调（各自返回退订函数，另有 `offEvent` / `offFault` / `offResync` / `offGeometry`）；`version` 是引擎回执的当前版本。
+收消息：`receive(msg)` 之后用 `onEvent` / `onFault` / `onResync` / `onGeometry` / `onViewport` 注册回调（各自返回退订函数，另有对应的 `offX`）；`version` 是引擎回执的当前版本。
+
+断点：`BREAKPOINTS` 是 `{ md: 640, lg: 1024 }`，`breakpointOf(width)` 返回 `sm` / `md` / `lg`。CSS 媒体查询里必须写同样的字面量（自定义属性不能进媒体条件），`packages/sdk-ts/test/responsive.test.ts` 会核对两边一致。
 
 ## 高层应用层（实验）
 
-从 `@nl/sdk` 一并导出，但**没有稳定承诺**；`apps/notes` 是 dogfood 示例，仍按实验层使用，先看 [status.md](status.md) 里标 ⚠️ 的条目。
+从 `@nl/sdk` 一并导出，**没有文档承诺**：`apps/notes` 与 `apps/responsive` 在用，P1-06 / P1-07 / P1-08 的缺陷已修，但仍按实验层对待。
 
 | 导出                                                                                                              | 作用                                                                                                         | 已知问题                                                        |
 | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------- |
@@ -208,7 +228,10 @@ theme.destroy();
 { t: "fault", code, message }
 { t: "resync", expect }
 { t: "geometry", nodeId, x, y, width, height }
+{ t: "viewport", width, height, dpr, orientation }
 ```
+
+`viewport` 和 `geometry` 一样是旁路消息：不推进版本、不计入 `messages`。引擎本身不看窗口，浏览器适配器用 `observeViewport(engine)` 把它接进来；服务端收到后就可以决定发哪棵树（见 [responsive.md](responsive.md)）。
 
 类型定义只有一份：`packages/protocol/src/index.ts`（引擎与 SDK 都从这里取）。
 
@@ -245,11 +268,11 @@ attachSdk(sdk, { send, onMessage }, { reinstall: () => sdk.install(doc) });
 
 ## Python
 
-`packages/sdk-py/nl_sdk.py`，覆盖：`node` / `collection` / `document` / `window_slice` / 8 条消息 / `receive` / `on_event` / `on_fault` / `on_resync` / `on_geometry` / `version`。
+`packages/sdk-py/src/nl_sdk/__init__.py`（按 `src` 布局的包），覆盖：`node` / `collection` / `document` / `window_slice` / 8 条消息 / `receive` / `on_event` / `on_fault` / `on_resync` / `on_geometry` / `version`。
 
 与 TS 版的差异：
 
-- 没有 `stack`，没有 per-kind 构建器（P3-03）
+- 没有 `stack`，没有 per-kind 构建器（缺口见 [status.md](status.md) 的「Python 方法覆盖」）
 - `node(kind, ...)` 的 kind 是**位置参数专用**（因为 text 有个 settings 字段就叫 `kind`）
 - 不校验 settings 契约：未知字段会原样进 settings（TS 版会抛错）
 

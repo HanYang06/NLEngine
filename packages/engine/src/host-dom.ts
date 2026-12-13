@@ -209,6 +209,47 @@ export function observeResize(root: El, engine: Engine): () => void {
   return () => ro.disconnect();
 }
 
+export interface ViewportSize {
+  width: number;
+  height: number;
+  dpr: number;
+}
+
+/** 读当前视口。只在浏览器适配器里碰 window。 */
+export function readViewport(): ViewportSize {
+  return {
+    width: window.innerWidth,
+    height: window.innerHeight,
+    dpr: window.devicePixelRatio || 1,
+  };
+}
+
+/**
+ * 视口变化回流：窗口 resize（含浏览器缩放）与 visualViewport resize 都算，
+ * 一帧内合并，默认先立刻报一次。返回取消函数。
+ * 远程驱动时如果通道还没 OPEN，用 `immediate: false`，等收到 version 再手动报。
+ */
+export function observeViewport(engine: Engine, opts: { immediate?: boolean } = {}): () => void {
+  let raf = 0;
+  const report = (): void => {
+    raf = 0;
+    engine.reportViewport(readViewport());
+  };
+  const schedule = (): void => {
+    if (raf) return;
+    raf = requestAnimationFrame(report);
+  };
+  window.addEventListener("resize", schedule, { passive: true });
+  window.visualViewport?.addEventListener("resize", schedule, { passive: true });
+  if (opts.immediate !== false) report();
+  return () => {
+    window.removeEventListener("resize", schedule);
+    window.visualViewport?.removeEventListener("resize", schedule);
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0;
+  };
+}
+
 /** 模态里可以拿焦点的元素，按文档顺序 */
 function focusables(root: HTMLElement): HTMLElement[] {
   const selector =

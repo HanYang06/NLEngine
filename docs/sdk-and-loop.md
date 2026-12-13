@@ -11,7 +11,8 @@ SDK 只做四件事：摆节点、复用、声明绑定、把消息发出去。*
 import { Engine, DomHost, bindEvents } from "@nl/engine";
 import { Sdk } from "@nl/sdk";
 
-const engine = new Engine({ host: new DomHost(), container });
+const host = new DomHost();
+const engine = new Engine({ host, container });
 const sdk = new Sdk();
 
 // 通道：同进程直连。换成 WebSocket 就是远程
@@ -27,14 +28,14 @@ const page = sdk.node("column", { class: "grow", layout: [title, list] });
 sdk.install(
   sdk.document(root, { pages: [{ id: page.id, title: "首页", route: "/" }], active: page.id, data }),
 );
-bindEvents(container, engine);
+bindEvents(container, engine, host);
 
 sdk.onEvent((e) => {
   if (e.action === "action.add") sdk.data({ ideas: { feed: next } });
 });
 ```
 
-**要写的东西只有这些。** 没有 id、没有 chain——那些是 SDK 的事；`order` 现在仍可能要手写（缺省行为有缺陷，见 P1-01）。
+**要写的东西只有这些。** 没有 id、没有 chain——那些是 SDK 的事；`order` 也可以省，`document()` 会按 layout 位置补 `10 / 20 / 30…`（P1-01 完成）。
 
 ## 两种写法，一样的东西
 

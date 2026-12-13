@@ -17,27 +17,42 @@
       "pattern": "^[0-9a-f]{16}$",
       "description": "稳定身份：16 位小写十六进制。出生时由造它的一方分配，之后不重算、不复用。"
     },
+    "slotSize": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "width": {
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "height": {
+          "type": [
+            "string",
+            "number"
+          ]
+        }
+      }
+    },
     "slot": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "size": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "width": {
-              "type": [
-                "string",
-                "number"
-              ]
-            },
-            "height": {
-              "type": [
-                "string",
-                "number"
-              ]
-            }
-          }
+          "$ref": "#/$defs/slotSize"
+        },
+        "minSize": {
+          "$ref": "#/$defs/slotSize"
+        },
+        "maxSize": {
+          "$ref": "#/$defs/slotSize"
+        },
+        "padding": {
+          "type": [
+            "string",
+            "number"
+          ]
         },
         "align": {
           "enum": [
@@ -45,10 +60,6 @@
             "center",
             "stretch"
           ]
-        },
-        "span": {
-          "type": "integer",
-          "minimum": 1
         },
         "flow": {
           "enum": [
@@ -59,6 +70,20 @@
           ]
         },
         "gap": {
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "grow": {
+          "type": "number",
+          "minimum": 0
+        },
+        "shrink": {
+          "type": "number",
+          "minimum": 0
+        },
+        "basis": {
           "type": [
             "string",
             "number"

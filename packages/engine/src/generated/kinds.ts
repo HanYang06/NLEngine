@@ -5,11 +5,15 @@ export const KIND_NAMES = [
   "button",
   "checkbox",
   "column",
+  "image",
   "input",
+  "link",
   "list",
   "modal",
+  "radio",
   "row",
   "select",
+  "spinner",
   "tab",
   "tabs",
   "text",
@@ -34,19 +38,39 @@ export interface KindSettingsMap {
   button: {
     text?: string;
     variant?: string;
+    disabled?: boolean;
   };
   checkbox: {
     label?: string;
     checked?: boolean;
+    disabled?: boolean;
   };
   column: Record<never, never>;
+  image: {
+    src?: string;
+    alt?: string;
+    fit?: string;
+  };
   input: {
     placeholder?: string;
     value?: string;
+    type?: string;
+    disabled?: boolean;
+  };
+  link: {
+    text?: string;
+    href?: string;
+    external?: boolean;
   };
   list: Record<never, never>;
   modal: {
     open?: boolean;
+  };
+  radio: {
+    label?: string;
+    value?: string;
+    options?: SelectOption[];
+    disabled?: boolean;
   };
   row: {
     spread?: boolean;
@@ -54,6 +78,10 @@ export interface KindSettingsMap {
   select: {
     value?: string;
     options?: SelectOption[];
+    disabled?: boolean;
+  };
+  spinner: {
+    label?: string;
   };
   tab: {
     label?: string;
@@ -69,6 +97,7 @@ export interface KindSettingsMap {
     placeholder?: string;
     value?: string;
     rows?: number;
+    disabled?: boolean;
   };
 }
 
@@ -77,17 +106,21 @@ export type SettingsOf<K extends KindName> = KindSettingsMap[K];
 /** 每个核心 kind 允许的字段与类型，运行时校验也用这份 */
 export const KIND_FIELDS: Record<string, Record<string, SettingType>> = {
   app: { name: "string", version: "string" },
-  button: { text: "string", variant: "string" },
-  checkbox: { label: "string", checked: "boolean" },
+  button: { text: "string", variant: "string", disabled: "boolean" },
+  checkbox: { label: "string", checked: "boolean", disabled: "boolean" },
   column: {  },
-  input: { placeholder: "string", value: "string" },
+  image: { src: "string", alt: "string", fit: "string" },
+  input: { placeholder: "string", value: "string", type: "string", disabled: "boolean" },
+  link: { text: "string", href: "string", external: "boolean" },
   list: {  },
   modal: { open: "boolean" },
+  radio: { label: "string", value: "string", options: "options", disabled: "boolean" },
   row: { spread: "boolean" },
-  select: { value: "string", options: "options" },
+  select: { value: "string", options: "options", disabled: "boolean" },
+  spinner: { label: "string" },
   tab: { label: "string", selected: "boolean", controls: "string" },
   tabs: {  },
   text: { text: "string", kind: "string" },
-  textarea: { placeholder: "string", value: "string", rows: "integer" },
+  textarea: { placeholder: "string", value: "string", rows: "integer", disabled: "boolean" },
 };
 

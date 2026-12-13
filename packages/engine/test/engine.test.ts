@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { basicKinds } from "../../components-basic/src/index.ts";
 import { Engine } from "../src/engine.ts";
-import type { TreeDocument } from "../src/types.ts";
+import type { Node, TreeDocument } from "../src/types.ts";
 import { defineKind, type Kind } from "../src/kinds.ts";
 import { FakeHost, byId, count, texts, type FakeEl } from "./fake-host.ts";
 
@@ -1580,5 +1580,220 @@ describe("无障碍属性", () => {
 
     engine.patch(id(2), { "a11y.live": null });
     expect(el.attrs.get("aria-live")).toBeUndefined();
+  });
+});
+
+describe("slot 盒模型", () => {
+  const slotDoc = (): TreeDocument => ({
+    schema: "nlengine.tree/1",
+    version: 1,
+    root: {
+      id: id(1),
+      kind: "app",
+      order: 0,
+      layout: [
+        {
+          id: id(2),
+          kind: "row",
+          order: 10,
+          slot: {
+            size: { width: 200, height: "10rem" },
+            minSize: { height: 40 },
+            maxSize: { width: 600 },
+            padding: 12,
+            gap: 4,
+            grow: 2,
+            shrink: 0,
+            basis: "50%",
+            flow: "row-wrap",
+            justify: "between",
+            items: "baseline",
+            align: "center",
+            scroll: "y",
+          },
+          layout: [{ id: id(3), kind: "text", order: 10, settings: { text: "x" } }],
+        },
+      ],
+    },
+  });
+
+  it("slot 映射成属性与 CSS 变量", () => {
+    const { container } = setup(slotDoc());
+    const el = byId(container, id(2))!;
+    expect(el.attrs.get("data-flow")).toBe("row-wrap");
+    expect(el.attrs.get("data-items")).toBe("baseline");
+    expect(el.attrs.get("data-scroll")).toBe("y");
+    expect(el.attrs.has("data-span")).toBe(false);
+    expect(el.vars.get("--nl-w")).toBe("200px");
+    expect(el.vars.get("--nl-h")).toBe("10rem");
+    expect(el.vars.get("--nl-min-h")).toBe("40px");
+    expect(el.vars.get("--nl-max-w")).toBe("600px");
+    expect(el.vars.get("--nl-pad")).toBe("12px");
+    expect(el.vars.get("--nl-gap")).toBe("4px");
+    expect(el.vars.get("--nl-grow")).toBe("2");
+    expect(el.vars.get("--nl-shrink")).toBe("0");
+    expect(el.vars.get("--nl-basis")).toBe("50%");
+  });
+
+  it("没写的字段不产生变量，改 slot 会同步", () => {
+    const d = slotDoc();
+    d.root.layout![0]!.slot = { padding: 6 };
+    const { container, engine } = setup(d);
+    const el = byId(container, id(2))!;
+    expect(el.vars.get("--nl-pad")).toBe("6px");
+    expect(el.vars.has("--nl-w")).toBe(false);
+    engine.patch(id(2), { slot: { gap: 8 } });
+    expect(el.vars.get("--nl-gap")).toBe("8px");
+    expect(el.vars.has("--nl-pad")).toBe(false);
+  });
+});
+describe("视口回流", () => {
+  it("reportViewport 发消息、算朝向、不推进版本", () => {
+    const { engine } = setup();
+    const seen: unknown[] = [];
+    engine.onOutbound((m) => {
+      if (m.t === "viewport") seen.push(m);
+    });
+    const version = engine.version;
+    const messages = engine.counters.messages;
+    engine.reportViewport({ width: 1024, height: 768, dpr: 2 });
+    expect(seen).toHaveLength(1);
+    expect(seen[0]).toMatchObject({
+      t: "viewport",
+      width: 1024,
+      height: 768,
+      dpr: 2,
+      orientation: "landscape",
+    });
+    expect(engine.version).toBe(version);
+    expect(engine.counters.messages).toBe(messages);
+  });
+
+  it("非法宽高忽略；dpr 缺失按 1；方形归竖屏", () => {
+    const { engine } = setup();
+    const seen: unknown[] = [];
+    engine.onOutbound((m) => {
+      if (m.t === "viewport") seen.push(m);
+    });
+    engine.reportViewport({ width: 0, height: 800 });
+    engine.reportViewport({ width: Number.NaN, height: 800 });
+    expect(seen).toHaveLength(0);
+    engine.reportViewport({ width: 600, height: 600 });
+    expect(seen).toHaveLength(1);
+    expect(seen[0]).toMatchObject({ dpr: 1, orientation: "portrait" });
+  });
+});
+describe("组件第一批", () => {
+  const rootWith = (children: Node[]): TreeDocument => ({
+    schema: "nlengine.tree/1",
+    version: 1,
+    root: { id: id(1), kind: "app", order: 0, layout: children },
+  });
+
+  it("image：src / alt / fit 落到属性，空 src 不写", () => {
+    const d = rootWith([
+      {
+        id: id(2),
+        kind: "image",
+        order: 10,
+        settings: { src: "/a.png", alt: "示例", fit: "contain" },
+      },
+    ]);
+    const { container, engine } = setup(d);
+    const el = byId(container, id(2))!;
+    expect(el.tag).toBe("img");
+    expect(el.attrs.get("src")).toBe("/a.png");
+    expect(el.attrs.get("alt")).toBe("示例");
+    expect(el.attrs.get("data-fit")).toBe("contain");
+    expect(el.attrs.get("loading")).toBe("lazy");
+    engine.patch(id(2), { "settings.src": "" });
+    expect(el.attrs.get("src")).toBeUndefined();
+  });
+
+  it("link：external 加 target/rel，危险 scheme 不写 href", () => {
+    const d = rootWith([
+      {
+        id: id(2),
+        kind: "link",
+        order: 10,
+        settings: { text: "官网", href: "https://example.com", external: true },
+      },
+    ]);
+    const { container, engine } = setup(d);
+    const el = byId(container, id(2))!;
+    expect(el.tag).toBe("a");
+    expect(el.attrs.get("href")).toBe("https://example.com");
+    expect(el.attrs.get("target")).toBe("_blank");
+    expect(el.attrs.get("rel")).toBe("noopener noreferrer");
+    engine.patch(id(2), { "settings.href": "javascript:alert(1)" });
+    expect(el.attrs.get("href")).toBeUndefined();
+    expect(el.attrs.get("data-href-invalid")).toBe("true");
+  });
+
+  it("radio：组名用节点 id，value 决定选中，改了会重建", () => {
+    const d = rootWith([
+      {
+        id: id(2),
+        kind: "radio",
+        order: 10,
+        settings: {
+          label: "口味",
+          value: "b",
+          options: [
+            { value: "a", label: "A" },
+            { value: "b", label: "B" },
+          ],
+        },
+      },
+    ]);
+    const { container, engine } = setup(d);
+    const el = byId(container, id(2))!;
+    expect(el.tag).toBe("fieldset");
+    expect(el.children[0]!.text).toBe("口味");
+    const options = el.children[1]!;
+    expect(options.children).toHaveLength(2);
+    const first = options.children[0]!.children[0]!;
+    const second = options.children[1]!.children[0]!;
+    expect(first.attrs.get("type")).toBe("radio");
+    expect(first.attrs.get("name")).toBe(id(2));
+    expect(first.props.get("checked")).toBe(false);
+    expect(second.props.get("checked")).toBe(true);
+    engine.patch(id(2), { "settings.value": "a", "settings.disabled": true });
+    expect(options.children[0]!.children[0]!.props.get("checked")).toBe(true);
+    expect(options.children[1]!.children[0]!.props.get("checked")).toBe(false);
+    expect(options.children[0]!.children[0]!.props.get("disabled")).toBe(true);
+    expect(el.attrs.get("data-disabled")).toBe("true");
+  });
+
+  it("spinner：默认 role=status / aria-live=polite", () => {
+    const d = rootWith([{ id: id(2), kind: "spinner", order: 10, settings: { label: "加载中" } }]);
+    const { container } = setup(d);
+    const el = byId(container, id(2))!;
+    expect(el.attrs.get("role")).toBe("status");
+    expect(el.attrs.get("aria-live")).toBe("polite");
+    expect(el.children[1]!.text).toBe("加载中");
+  });
+
+  it("disabled 与 input.type 能落到真实控件", () => {
+    const d = rootWith([
+      { id: id(2), kind: "button", order: 10, settings: { text: "保存", disabled: true } },
+      {
+        id: id(3),
+        kind: "input",
+        order: 20,
+        settings: { placeholder: "密码", value: "", type: "password", disabled: true },
+      },
+      { id: id(4), kind: "textarea", order: 30, settings: { value: "", disabled: true } },
+      { id: id(5), kind: "checkbox", order: 40, settings: { label: "同意", disabled: true } },
+      { id: id(6), kind: "select", order: 50, settings: { value: "a", disabled: true } },
+    ]);
+    const { container } = setup(d);
+    expect(byId(container, id(2))!.props.get("disabled")).toBe(true);
+    const input = byId(container, id(3))!;
+    expect(input.attrs.get("type")).toBe("password");
+    expect(input.props.get("disabled")).toBe(true);
+    expect(byId(container, id(4))!.props.get("disabled")).toBe(true);
+    expect(byId(container, id(5))!.children[0]!.props.get("disabled")).toBe(true);
+    expect(byId(container, id(6))!.props.get("disabled")).toBe(true);
   });
 });

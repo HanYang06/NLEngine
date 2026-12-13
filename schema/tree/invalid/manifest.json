@@ -36,5 +36,10 @@
     "file": "collection-empty-templates.json",
     "type": "node",
     "scope": "schema"
+  },
+  {
+    "file": "slot-span.json",
+    "type": "node",
+    "scope": "schema"
   }
 ]

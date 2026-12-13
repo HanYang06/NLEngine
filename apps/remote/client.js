@@ -4,6 +4,8 @@ import {
   attachEngine,
   bindEvents,
   observeResize,
+  observeViewport,
+  readViewport,
   reconnect,
 } from "../../packages/engine/dist/index.js";
 import { basicKinds } from "../../packages/components-basic/dist/index.js";
@@ -37,10 +39,17 @@ reconnect({
   attach: (socket) => {
     status.textContent = "已连接，等服务端发树…";
     const offTransport = attachEngine(engine, socket);
+    // 视口在通道 OPEN 之前发会丢：等第一条 version 回执再补；之后的 resize 交给 observeViewport
+    const offViewport = observeViewport(engine, { immediate: false });
+    let reported = false;
     // 状态栏跟着引擎版本走；服务端把几何也当成一条 event 发回来
     const offUi = engine.onOutbound((m) => {
       if (m.t === "version") {
         status.textContent = "v" + m.v + " · 节点 " + engine.store.nodes.size + " · 消息来自服务端";
+        if (!reported) {
+          reported = true;
+          engine.reportViewport(readViewport());
+        }
       } else if (m.t === "event" && m.action === "log.geometry") {
         status.textContent =
           "v" + engine.version + " · 几何 " + m.value + " · 节点 " + engine.store.nodes.size;
@@ -48,6 +57,7 @@ reconnect({
     });
     return () => {
       offTransport();
+      offViewport();
       offUi();
     };
   },

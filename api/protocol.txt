@@ -9,4 +9,6 @@ type NodeAction
 type OutboundMessage
 type Page
 type Slot
+type SlotSize
 type TreeDocument
+type ViewportInfo
