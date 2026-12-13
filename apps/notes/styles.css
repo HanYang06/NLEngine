@@ -1,0 +1,54 @@
+/* 这个示例自己的样式；颜色和间距走主题 token。 */
+html,
+body {
+  height: 100%;
+  margin: 0;
+  background: var(--nl-bg);
+  color: var(--nl-text);
+  font: var(--nl-font);
+}
+body {
+  display: flex;
+  flex-direction: column;
+}
+#app {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+#status {
+  flex: none;
+  padding: 6px 12px;
+  border-top: 1px solid var(--nl-border);
+  color: var(--nl-muted);
+  font-size: 12px;
+}
+.grow {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+}
+.shell {
+  height: 100%;
+}
+.nav {
+  flex: none;
+  width: 180px;
+  padding: 12px;
+  border-right: 1px solid var(--nl-border);
+  background: var(--nl-surface);
+}
+.outlet {
+  padding: 16px;
+  overflow: auto;
+}
+.page {
+  min-width: 0;
+}
+.hint {
+  color: var(--nl-muted);
+  font-size: 13px;
+}
+.nav-btn.is-active {
+  background: #23262b;
+  color: #fff;
+}

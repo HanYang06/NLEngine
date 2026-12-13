@@ -36,4 +36,5 @@ jobs:
       - run: npm run verify
       - run: npm run verify:remote
       - run: npm run verify:theme
+      - run: npm run verify:notes
       - run: npm run verify:py

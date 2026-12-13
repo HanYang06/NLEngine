@@ -158,7 +158,7 @@ const sdk = new Sdk({ newId? });
 | `Handle`                                                                                                          | 可变子树：`add` / `insertBefore` / `remove` / `moveTo` / `set` / `on` / `bind` / `find` / `clone` / `toNode` | `bind` 挂载后禁用；构造器收到 `layout` 会直接报错（用 `add()`） |
 | `Ui` / `createUi(sdk)`                                                                                            | 句柄树 + 组件工厂 + 一次性 `mount()`；`dispose()` 解绑 resync 并停用                                         | —                                                               |
 | `defineComponent` / `ComponentRegistry` / `definePackage`                                                         | 组件定义、登记、打包                                                                                         | 同名重复登记会抛错（P1-07）                                     |
-| `App` / `createApp` / `Router` / `Outlet` / `definePage`                                                          | 壳 + 路由 + 页面加载；页面槽常驻，换页只走引擎 `activate`                                                    | —                                                               |
+| `App` / `createApp` / `Router` / `Outlet` / `definePage`                                                          | 壳 + 路由 + 页面加载；页面槽常驻，换页只走引擎 `activate`；`apps/notes` 是 dogfood 示例                      | —                                                               |
 | `layoutComponents` / `layoutPackage`（`PageDef` / `SectionDef` / `CardDef` / `StackDef` / `GridDef` / `FormDef`） | 预置布局组件；样式在 `@nl/sdk/styles.css`（layout.css），类名统一 `nl-layout-*` / `nl-page*` / `nl-section*` | —                                                               |
 
 ## 主题（`@nl/theme`）

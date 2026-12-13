@@ -39,7 +39,7 @@
 **验收**
 
 - 单测跑在假宿主上，不需要浏览器：`npm test`（具体条数以输出为准）
-- 四个端到端脚本跑真浏览器：`verify`、`verify:remote`、`verify:theme`、`verify:py`
+- 五个端到端脚本跑真浏览器：`verify`、`verify:remote`、`verify:theme`、`verify:notes`、`verify:py`
 - 每项能力的实现状态、验证证据与缺口见 [docs/status.md](docs/status.md)
 
 ## 快速开始
@@ -53,6 +53,7 @@ npm run verify     # 真浏览器端到端（需要本机 Edge / Chrome，或用
 npm run remote     # 远程驱动样例（SDK 在 Node，引擎在浏览器）→ http://127.0.0.1:5182/
 npm run verify:remote
 npm run verify:theme
+npm run verify:notes # 高层层示例（createApp + Router）的端到端
 npm run verify:py  # Python 造树 → JS 引擎渲染，需要 Python ≥ 3.10
 ```
 
@@ -60,21 +61,21 @@ npm run verify:py  # Python 造树 → JS 引擎渲染，需要 Python ≥ 3.10
 
 ## 脚本
 
-| 脚本                                                                   | 做什么                                                           |
-| ---------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| `npm run gen`                                                          | 从 `schema/tree/kinds.json` 生成引擎与 SDK 的契约代码            |
-| `npm run build`                                                        | gen + 编译 protocol / engine / components-basic / theme / sdk-ts |
-| `npm run typecheck`                                                    | gen + 全部包（含测试）类型检查                                   |
-| `npm test`                                                             | 单测；`pretest` 会自动 gen 与检查主题                            |
-| `npm run lint` / `npm run format`                                      | ESLint / Prettier                                                |
-| `npm run demo`                                                         | 静态 demo 服务器（demo 与 gallery）                              |
-| `npm run verify`                                                       | 真浏览器端到端（demo 的功能与窗口化）                            |
-| `npm run verify:remote` / `npm run verify:theme` / `npm run verify:py` | 远程驱动 / 主题切换 / 跨语言                                     |
-| `npm run shot`                                                         | 给 gallery 截一张图                                              |
-| `npm run bench`                                                        | 性能基准（装载、更新、窗口化、map）                              |
-| `npm run nl`                                                           | 列组件目录：list / find / tree 三个子命令                        |
-| `npm run check:themes`                                                 | 主题 CSS 与 tokens 一致性                                        |
-| `npm run check:docs`                                                   | 文档防腐：禁用计数、死链、状态表编号                             |
+| 脚本                                                                    | 做什么                                                           |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `npm run gen`                                                           | 从 `schema/tree/kinds.json` 生成引擎与 SDK 的契约代码            |
+| `npm run build`                                                         | gen + 编译 protocol / engine / components-basic / theme / sdk-ts |
+| `npm run typecheck`                                                     | gen + 全部包（含测试）类型检查                                   |
+| `npm test`                                                              | 单测；`pretest` 会自动 gen 与检查主题                            |
+| `npm run lint` / `npm run format`                                       | ESLint / Prettier                                                |
+| `npm run demo`                                                          | 静态 demo 服务器（demo 与 gallery）                              |
+| `npm run verify`                                                        | 真浏览器端到端（demo 的功能与窗口化）                            |
+| `npm run verify:remote` / `verify:theme` / `verify:notes` / `verify:py` | 远程驱动 / 主题切换 / 高层层示例 / 跨语言                        |
+| `npm run shot`                                                          | 给 gallery 截一张图                                              |
+| `npm run bench`                                                         | 性能基准（装载、更新、窗口化、map）                              |
+| `npm run nl`                                                            | 列组件目录：list / find / tree 三个子命令                        |
+| `npm run check:themes`                                                  | 主题 CSS 与 tokens 一致性                                        |
+| `npm run check:docs`                                                    | 文档防腐：禁用计数、死链、状态表编号                             |
 
 ## 目录
 
@@ -98,6 +99,7 @@ packages/sdk-py/        Python 版 SDK
 apps/demo/              功能 demo
 apps/gallery/           组件展台
 apps/remote/            远程驱动样例（Node + WebSocket）
+apps/notes/             高层层示例：createApp + Router + Handle
 docs/                   状态表、待办账、设计与决策记录
 tools/                  gen-kinds / serve / verify* / shot / bench / nl / check-*
 .github/workflows/      CI：check（Linux）+ e2e（Windows）

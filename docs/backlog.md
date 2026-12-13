@@ -39,7 +39,7 @@
 | P2-09 | 深树仍是递归挂载                                                                              | `packages/engine/src/render.ts`                                          | 改成迭代；`packages/engine/test/engine.test.ts` 在 2000 层下不爆栈                                                      | 完成 |
 | P2-10 | 没有独立传输层：SDK 只能同进程直连，远程样例服务端不处理 resync                               | `packages/sdk-ts/src/index.ts`、`apps/remote/server.mjs`                 | 抽 `attachEngine` / `attachSdk` / `reconnect`；`tools/verify-remote.mjs` 覆盖断开重连一次                               | 完成 |
 | P2-11 | 窗口化只支持固定行高，变量行高没有「先量后补」                                                | `docs/windowing.md`                                                      | 记为已知限制：引擎拒绝非正 itemHeight，文档给替代方案                                                                   | 完成 |
-| P2-12 | 高层层没有被任何真实 app 用过（dogfood）                                                      | `apps/demo/main.js`                                                      | demo 或 gallery 至少有一个页面用 `createApp` + `Router` 构建，并进 e2e                                                  | 未做 |
+| P2-12 | 高层层没有被任何真实 app 用过（dogfood）                                                      | `apps/demo/main.js`                                                      | `apps/notes` 用 `createApp` + `Router` 构建，`npm run verify:notes` 覆盖换页复用、数据增删与绑定                        | 完成 |
 
 ## P3 工程化与验收
 

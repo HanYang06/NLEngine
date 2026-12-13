@@ -29,7 +29,8 @@
     "remote": "node apps/remote/server.mjs",
     "verify:remote": "node tools/verify-remote.mjs",
     "verify:py": "node tools/verify-py.mjs",
-    "verify:theme": "node tools/verify-theme.mjs"
+    "verify:theme": "node tools/verify-theme.mjs",
+    "verify:notes": "node tools/verify-notes.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.34.0",

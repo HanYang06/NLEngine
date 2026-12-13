@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>NLEngine notes</title>
+    <link id="nl-theme" rel="stylesheet" href="/packages/theme/styles/themes/dark.css" />
+    <link rel="stylesheet" href="/packages/engine/styles/base.css" />
+    <link rel="stylesheet" href="/packages/components-basic/styles/basic.css" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div id="app"></div>
+    <div id="status">—</div>
+    <script type="importmap">
+      {
+        "imports": {
+          "@nl/engine": "/packages/engine/dist/index.js",
+          "@nl/protocol": "/packages/protocol/dist/index.js"
+        }
+      }
+    </script>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
