@@ -152,6 +152,63 @@ describe("Handle", () => {
     expect(byId(container, late.id)?.text).toBe("changed");
   });
 
+  it("set 展开成点号 patch：本地与引擎一致，兄弟字段不丢", () => {
+    const { sdk, ui } = setup();
+    const host = new FakeHost();
+    const container = host.create("div") as FakeEl;
+    const engine = new Engine({ host, container });
+    const sent: Up[] = [];
+    sdk.connect((m) => {
+      sent.push(m);
+      engine.receive(m as never);
+    });
+    engine.onOutbound((m) => sdk.receive(m as never));
+
+    const page = ui.page({ title: "首页", route: "/" });
+    ui.root.add(page);
+    const button = ui.button({ text: "A", variant: "primary" });
+    page.add(button);
+    ui.mount();
+
+    button.set({ settings: { text: "B" } });
+    const patch = sent.at(-1);
+    expect(patch?.t).toBe("patch");
+    if (!patch || patch.t !== "patch") throw new Error("expected patch");
+    expect(patch.set).toEqual({ "settings.text": "B" });
+
+    // 引擎侧与本地都保留 variant，不再一边合并一边整块替换
+    expect(engine.node(button.id)?.settings).toEqual({ text: "B", variant: "primary" });
+    expect(button.toNode().settings).toEqual({ text: "B", variant: "primary" });
+    expect(byId(container, button.id)?.text).toBe("B");
+  });
+
+  it("set 的非法 settings 字段由引擎报 fault", () => {
+    const { sdk, ui } = setup();
+    const host = new FakeHost();
+    const container = host.create("div") as FakeEl;
+    const faults: string[] = [];
+    const engine = new Engine({ host, container, onFault: (e) => faults.push(e.message) });
+    sdk.connect((m) => engine.receive(m as never));
+    engine.onOutbound((m) => sdk.receive(m as never));
+
+    const page = ui.page({ title: "首页", route: "/" });
+    ui.root.add(page);
+    const button = ui.button({ text: "A" });
+    page.add(button);
+    ui.mount();
+
+    button.set({ settings: { nope: 1 } });
+    expect(faults.join("|")).toContain("不在契约里");
+  });
+
+  it("点号路径不再在本地节点上留字面量键", () => {
+    const { ui } = setup();
+    const text = ui.text({ text: "a" });
+    text.set({ "settings.text": "b" });
+    expect(Object.keys(text.node)).not.toContain("settings.text");
+    expect(text.toNode().settings).toEqual({ text: "b" });
+  });
+
   it("resync 默认用当前 Handle 树重装", () => {
     const { sdk, ui } = setup();
     const host = new FakeHost();

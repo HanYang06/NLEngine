@@ -17,6 +17,18 @@ export interface HandleHost {
 
 const OBJECT_FIELDS = ["settings", "bind", "on", "emit", "slot", "collection", "a11y"] as const;
 
+/** 本地按路径写，和引擎 setPath 同一套语义 */
+function setPathOn(target: Record<string, unknown>, segs: string[], value: unknown): void {
+  let cur = target;
+  for (let i = 0; i < segs.length - 1; i++) {
+    const key = segs[i]!;
+    const next = cur[key];
+    if (next === null || typeof next !== "object" || Array.isArray(next)) cur[key] = {};
+    cur = cur[key] as Record<string, unknown>;
+  }
+  cur[segs[segs.length - 1]!] = value;
+}
+
 function randomId(): string {
   const bytes = new Uint8Array(8);
   crypto.getRandomValues(bytes);
@@ -152,31 +164,47 @@ export class Handle {
     return this;
   }
 
-  /** 改节点字段；settings / slot / a11y / on / bind 按对象合并。 */
+  /**
+   * 改节点字段。对象字段（settings / slot / a11y / on / bind …）**按子键**更新：
+   * 本地合并，线上发点号路径（`settings.text`），和引擎「按路径替换」的语义一致——
+   * 不然本地留着 variant、引擎整块换掉，resync 时会看到回跳。
+   */
   set(patch: Record<string, unknown>): this {
     this.assertAlive();
     this.assertMutable("patch");
     const node = this.node as unknown as Record<string, unknown>;
+    const wire: Record<string, unknown> = {};
     for (const [key, value] of Object.entries(patch)) {
       if (key === "id" || key === "kind" || key === "layout" || key === "children") {
         throw new Error("set 不能修改 " + key);
       }
-      const current = node[key];
-      if (
-        (OBJECT_FIELDS as readonly string[]).includes(key) &&
-        value !== null &&
-        typeof value === "object" &&
-        !Array.isArray(value) &&
-        current !== null &&
-        typeof current === "object" &&
-        !Array.isArray(current)
-      ) {
-        node[key] = { ...(current as Record<string, unknown>), ...(value as Record<string, unknown>) };
-      } else {
+      const segs = key.split(".");
+      if (segs.length > 1) {
+        // 直接写点号路径时也只改那一层，不在本地留一个 "settings.text" 字面量键
+        setPathOn(node, segs, value);
+        wire[key] = value;
+        continue;
+      }
+      if (!(OBJECT_FIELDS as readonly string[]).includes(key)) {
         node[key] = value;
+        wire[key] = value;
+        continue;
+      }
+      if (value === null || typeof value !== "object" || Array.isArray(value)) {
+        node[key] = value;
+        wire[key] = value;
+        continue;
+      }
+      const current = node[key];
+      if (current === null || typeof current !== "object" || Array.isArray(current)) {
+        node[key] = {};
+      }
+      for (const [sub, subValue] of Object.entries(value as Record<string, unknown>)) {
+        setPathOn(node, [key, sub], subValue);
+        wire[key + "." + sub] = subValue;
       }
     }
-    if (this.host?.mounted) this.host.patch?.(this, patch);
+    if (this.host?.mounted) this.host.patch?.(this, wire);
     return this;
   }
 
