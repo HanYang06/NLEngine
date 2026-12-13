@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { basicKinds } from "../packages/components-basic/dist/index.js";
 import { Engine } from "../packages/engine/dist/index.js";
 import { Sdk } from "../packages/sdk-ts/dist/index.js";
@@ -10,15 +11,15 @@ import { makeHost, byId, texts } from "./fake-dom.mjs";
  * 这条通过，就说明协议真的可移植 —— 换语言只要照形状发 JSON。
  */
 
-const CANDIDATES = [
-  process.env.NL_PYTHON,
-  "python",
-  "python3",
-  "py",
-  "C:\\Users\\Hy06\\.dsh\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\python\\python.exe",
-].filter(Boolean);
+// 本机装了 DSH 时，它带的 Python 也能直接用（用环境变量拼路径，不写死用户目录）
+const harnessPython = process.env.DSH_HOME
+  ? join(process.env.DSH_HOME, "dsh-runtimes", "dsh-primary-runtime", "dependencies", "python", "python.exe")
+  : null;
+
+const CANDIDATES = [process.env.NL_PYTHON, harnessPython, "python", "python3", "py"].filter(Boolean);
 
 let py = null;
+let pyVersion = "";
 for (const c of CANDIDATES) {
   if (c.includes("\\") || c.includes("/")) {
     if (existsSync(c)) {
@@ -28,7 +29,7 @@ for (const c of CANDIDATES) {
     continue;
   }
   try {
-    execFileSync(c, ["--version"], { stdio: "ignore" });
+    pyVersion = String(execFileSync(c, ["--version"], { encoding: "utf8" })).trim();
     py = c;
     break;
   } catch {
@@ -37,6 +38,24 @@ for (const c of CANDIDATES) {
 }
 if (!py) {
   console.error("找不到 Python（设置 NL_PYTHON）");
+  process.exit(2);
+}
+
+// SDK 用了 3.10+ 的语法（X | None、list[...]）；版本不对时给一句人话，别抛语法错
+if (!pyVersion) {
+  try {
+    pyVersion = String(execFileSync(py, ["--version"], { encoding: "utf8" })).trim();
+  } catch {
+    pyVersion = "";
+  }
+}
+const versionMatch = pyVersion.match(/(\d+)\.(\d+)/);
+if (
+  !versionMatch ||
+  Number(versionMatch[1]) < 3 ||
+  (Number(versionMatch[1]) === 3 && Number(versionMatch[2]) < 10)
+) {
+  console.error("需要 Python >= 3.10，当前是 " + (pyVersion || "未知版本") + "（设置 NL_PYTHON 指定解释器）");
   process.exit(2);
 }
 

@@ -54,7 +54,7 @@ npm run remote     # 远程驱动样例（SDK 在 Node，引擎在浏览器）�
 npm run verify:remote
 npm run verify:theme
 npm run verify:notes # 高层层示例（createApp + Router）的端到端
-npm run verify:py  # Python 造树 → JS 引擎渲染，需要 Python ≥ 3.10
+npm run verify:py  # Python 造树 → JS 引擎渲染，需要 Python ≥ 3.10（或用 NL_PYTHON 指定解释器）
 ```
 
 `verify` 系列依赖 `npm run build` 的产物；找不到浏览器时会以退出码 2 提示设置 `NL_BROWSER`。
