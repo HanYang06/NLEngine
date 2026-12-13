@@ -2,7 +2,7 @@ import js from "@eslint/js";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["**/dist/**", "**/node_modules/**", "**/generated/**", "**/*.d.ts"] },
+  { ignores: ["**/dist/**", "**/node_modules/**", "**/generated/**", "**/*.d.ts", ".agents/**"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
@@ -30,6 +30,7 @@ export default tseslint.config(
         URL: "readonly",
         document: "readonly",
         window: "readonly",
+        getComputedStyle: "readonly",
         setTimeout: "readonly",
         clearTimeout: "readonly",
         fetch: "readonly",
