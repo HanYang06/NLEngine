@@ -24,6 +24,27 @@
   --nl-font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
+/*
+ * 树里每个节点都当盒子：默认 border-box，节点级覆盖全部走 --nl-* 变量。
+ * :where 的 0 specificity 保证组件自己的规则永远能压过这些默认值。
+ */
+:where([data-nl-id]),
+:where([data-nl-id] *) {
+  box-sizing: border-box;
+}
+:where([data-nl-id]) {
+  width: var(--nl-w, auto);
+  height: var(--nl-h, auto);
+  min-width: var(--nl-min-w, auto);
+  min-height: var(--nl-min-h, auto);
+  max-width: var(--nl-max-w, none);
+  max-height: var(--nl-max-h, none);
+  padding: var(--nl-pad, 0);
+  flex-grow: var(--nl-grow, 0);
+  flex-shrink: var(--nl-shrink, 1);
+  flex-basis: var(--nl-basis, auto);
+}
+
 .nl-app {
   display: flex;
   height: 100%;
@@ -37,17 +58,13 @@
   display: flex;
   flex-direction: column;
   gap: var(--nl-gap, 0px);
-  min-height: 0;
-  width: var(--nl-w, auto);
-  height: var(--nl-h, auto);
+  min-height: var(--nl-min-h, 0px);
 }
 .nl-row {
   display: flex;
   flex-direction: row;
   gap: var(--nl-gap, 0px);
-  min-width: 0;
-  width: var(--nl-w, auto);
-  height: var(--nl-h, auto);
+  min-width: var(--nl-min-w, 0px);
 }
 .nl-row[data-spread="true"] {
   justify-content: space-between;
@@ -55,7 +72,7 @@
 .nl-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--nl-gap, 8px);
 }
 
 [data-flow="row"] {
@@ -96,6 +113,9 @@
 }
 [data-items="stretch"] {
   align-items: stretch;
+}
+[data-items="baseline"] {
+  align-items: baseline;
 }
 [data-align="start"] {
   align-self: flex-start;
@@ -144,10 +164,10 @@
   color: inherit;
   font: inherit;
   text-align: left;
-  padding: 8px 10px;
+  padding: var(--nl-pad, 8px 10px);
   border-radius: var(--nl-radius-sm);
   cursor: pointer;
-  flex: none;
+  flex: var(--nl-grow, 0) var(--nl-shrink, 0) var(--nl-basis, auto);
 }
 .nl-button:hover {
   background: var(--nl-surface-hover);
@@ -176,7 +196,7 @@
   border: 1px solid var(--nl-border-strong);
   background: #16181b;
   color: inherit;
-  padding: 8px 10px;
+  padding: var(--nl-pad, 8px 10px);
   border-radius: var(--nl-radius-sm);
   font: inherit;
 }
@@ -191,7 +211,7 @@
   border: 1px solid var(--nl-border-strong);
   background: #16181b;
   color: inherit;
-  padding: 8px 10px;
+  padding: var(--nl-pad, 8px 10px);
   border-radius: var(--nl-radius-sm);
   font: inherit;
   resize: vertical;
@@ -225,7 +245,7 @@
   border: 1px solid var(--nl-border-strong);
   background: #16181b;
   color: inherit;
-  padding: 8px 10px;
+  padding: var(--nl-pad, 8px 10px);
   border-radius: var(--nl-radius-sm);
   font: inherit;
 }
@@ -242,7 +262,7 @@
   z-index: 50;
   align-items: center;
   justify-content: center;
-  padding: 24px;
+  padding: var(--nl-pad, 24px);
   background: rgba(0, 0, 0, 0.55);
 }
 .nl-modal[data-open="true"] {
@@ -253,9 +273,9 @@
   border: 1px solid var(--nl-border);
   border-radius: var(--nl-radius);
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
-  padding: 16px;
-  max-width: min(520px, 100%);
-  max-height: calc(100vh - 48px);
+  padding: var(--nl-pad, 16px);
+  max-width: var(--nl-max-w, min(520px, 100%));
+  max-height: var(--nl-max-h, calc(100vh - 48px));
   overflow: auto;
 }
 
@@ -271,7 +291,7 @@
   background: transparent;
   color: var(--nl-muted);
   font: inherit;
-  padding: 8px 12px;
+  padding: var(--nl-pad, 8px 12px);
   cursor: pointer;
   border-radius: var(--nl-radius-sm) var(--nl-radius-sm) 0 0;
 }

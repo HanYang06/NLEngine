@@ -27,6 +27,7 @@ export interface Kind {
 
 const px = (v: string | number | undefined): string | null =>
   v === undefined ? null : typeof v === "number" ? v + "px" : v;
+const num = (v: number | undefined): string | null => (v === undefined ? null : String(v));
 
 const val = (n: Node, key: string): unknown => n.settings?.[key];
 const str = (n: Node, key: string, fallback = ""): string => {
@@ -42,10 +43,17 @@ function applySlot(ctx: KindCtx, h: Handle): void {
   host.setAttr(h.el, "data-justify", s?.justify ?? null);
   host.setAttr(h.el, "data-items", s?.items ?? null);
   host.setAttr(h.el, "data-scroll", s?.scroll ?? null);
-  host.setAttr(h.el, "data-span", s?.span === undefined ? null : String(s.span));
   host.setVar(h.el, "--nl-gap", s?.gap === undefined ? null : px(s.gap));
   host.setVar(h.el, "--nl-w", px(s?.size?.width));
   host.setVar(h.el, "--nl-h", px(s?.size?.height));
+  host.setVar(h.el, "--nl-min-w", px(s?.minSize?.width));
+  host.setVar(h.el, "--nl-min-h", px(s?.minSize?.height));
+  host.setVar(h.el, "--nl-max-w", px(s?.maxSize?.width));
+  host.setVar(h.el, "--nl-max-h", px(s?.maxSize?.height));
+  host.setVar(h.el, "--nl-pad", px(s?.padding));
+  host.setVar(h.el, "--nl-grow", num(s?.grow));
+  host.setVar(h.el, "--nl-shrink", num(s?.shrink));
+  host.setVar(h.el, "--nl-basis", px(s?.basis));
 }
 
 export function applyCommon(ctx: KindCtx, h: Handle, base: string): void {

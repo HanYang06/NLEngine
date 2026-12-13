@@ -13,29 +13,29 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--nl-gap-lg, 12px);
-  flex: none;
+  flex: var(--nl-grow, 0) var(--nl-shrink, 0) var(--nl-basis, auto);
 }
 .nl-page__body {
   display: flex;
-  flex: 1 1 auto;
-  min-height: 0;
-  min-width: 0;
+  flex: var(--nl-grow, 1) var(--nl-shrink, 1) var(--nl-basis, auto);
+  min-height: var(--nl-min-h, 0);
+  min-width: var(--nl-min-w, 0);
   gap: var(--nl-gap-lg, 12px);
 }
 .nl-page__main {
   display: flex;
   flex-direction: column;
-  flex: 1 1 auto;
-  min-width: 0;
-  min-height: 0;
+  flex: var(--nl-grow, 1) var(--nl-shrink, 1) var(--nl-basis, auto);
+  min-width: var(--nl-min-w, 0);
+  min-height: var(--nl-min-h, 0);
   gap: var(--nl-gap-lg, 12px);
 }
 .nl-page__aside {
   display: flex;
   flex-direction: column;
-  flex: 0 0 240px;
-  max-width: 40%;
-  min-height: 0;
+  flex: var(--nl-grow, 0) var(--nl-shrink, 0) var(--nl-basis, 240px);
+  max-width: var(--nl-max-w, 40%);
+  min-height: var(--nl-min-h, 0);
   gap: var(--nl-gap-lg, 12px);
 }
 /* 没往里放东西的侧栏不占位 */
@@ -47,7 +47,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--nl-gap, 8px);
-  min-width: 0;
+  min-width: var(--nl-min-w, 0);
 }
 .nl-section__header,
 .nl-section__actions {
@@ -60,7 +60,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--nl-gap, 8px);
-  min-width: 0;
+  min-width: var(--nl-min-w, 0);
 }
 
 /* 布局卡片：和基础组件包里的业务卡片是两种东西，类名刻意不同 */
@@ -68,8 +68,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--nl-gap, 8px);
-  min-width: 0;
-  padding: 12px;
+  min-width: var(--nl-min-w, 0);
+  padding: var(--nl-pad, 12px);
   border: 1px solid var(--nl-border);
   border-radius: var(--nl-radius);
   background: var(--nl-surface);
@@ -92,14 +92,14 @@
   display: flex;
   flex-direction: column;
   gap: var(--nl-gap, 8px);
-  min-width: 0;
+  min-width: var(--nl-min-w, 0);
 }
 /* 换行由 slot.flow=row-wrap（data-flow）负责，这里只管网格的排布特性 */
 .nl-grid {
   display: flex;
   align-content: flex-start;
   gap: var(--nl-gap, 8px);
-  min-width: 0;
+  min-width: var(--nl-min-w, 0);
 }
 .nl-form {
   display: flex;

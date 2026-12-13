@@ -46,5 +46,11 @@
     "type": "node",
     "scope": "semantic",
     "code": "E-TREE-DUP-ID"
+  },
+  {
+    "file": "slot-span.json",
+    "type": "node",
+    "scope": "shape",
+    "code": "E-TREE-PAYLOAD"
   }
 ]

@@ -1485,3 +1485,68 @@ describe("无障碍属性", () => {
     expect(el.attrs.get("aria-live")).toBeUndefined();
   });
 });
+
+describe("slot 盒模型", () => {
+  const slotDoc = (): TreeDocument => ({
+    schema: "nlengine.tree/1",
+    version: 1,
+    root: {
+      id: id(1),
+      kind: "app",
+      order: 0,
+      layout: [
+        {
+          id: id(2),
+          kind: "row",
+          order: 10,
+          slot: {
+            size: { width: 200, height: "10rem" },
+            minSize: { height: 40 },
+            maxSize: { width: 600 },
+            padding: 12,
+            gap: 4,
+            grow: 2,
+            shrink: 0,
+            basis: "50%",
+            flow: "row-wrap",
+            justify: "between",
+            items: "baseline",
+            align: "center",
+            scroll: "y",
+          },
+          layout: [{ id: id(3), kind: "text", order: 10, settings: { text: "x" } }],
+        },
+      ],
+    },
+  });
+
+  it("slot 映射成属性与 CSS 变量", () => {
+    const { container } = setup(slotDoc());
+    const el = byId(container, id(2))!;
+    expect(el.attrs.get("data-flow")).toBe("row-wrap");
+    expect(el.attrs.get("data-items")).toBe("baseline");
+    expect(el.attrs.get("data-scroll")).toBe("y");
+    expect(el.attrs.has("data-span")).toBe(false);
+    expect(el.vars.get("--nl-w")).toBe("200px");
+    expect(el.vars.get("--nl-h")).toBe("10rem");
+    expect(el.vars.get("--nl-min-h")).toBe("40px");
+    expect(el.vars.get("--nl-max-w")).toBe("600px");
+    expect(el.vars.get("--nl-pad")).toBe("12px");
+    expect(el.vars.get("--nl-gap")).toBe("4px");
+    expect(el.vars.get("--nl-grow")).toBe("2");
+    expect(el.vars.get("--nl-shrink")).toBe("0");
+    expect(el.vars.get("--nl-basis")).toBe("50%");
+  });
+
+  it("没写的字段不产生变量，改 slot 会同步", () => {
+    const d = slotDoc();
+    d.root.layout![0]!.slot = { padding: 6 };
+    const { container, engine } = setup(d);
+    const el = byId(container, id(2))!;
+    expect(el.vars.get("--nl-pad")).toBe("6px");
+    expect(el.vars.has("--nl-w")).toBe(false);
+    engine.patch(id(2), { slot: { gap: 8 } });
+    expect(el.vars.get("--nl-gap")).toBe("8px");
+    expect(el.vars.has("--nl-pad")).toBe(false);
+  });
+});

@@ -14,12 +14,27 @@ export interface A11y {
   live?: "polite" | "assertive" | "off";
 }
 
+export interface SlotSize {
+  width?: string | number;
+  height?: string | number;
+}
+
+/**
+ * 节点级的盒子覆盖：数字按 px，字符串原样进 CSS（% / clamp() 都行）。
+ * 颜色、圆角、定位不在这里——那些归 kind 的 CSS。
+ */
 export interface Slot {
-  size?: { width?: string | number; height?: string | number };
+  size?: SlotSize;
+  minSize?: SlotSize;
+  maxSize?: SlotSize;
+  padding?: string | number;
   align?: "start" | "center" | "stretch";
-  span?: number;
   flow?: "row" | "column" | "row-wrap" | "column-wrap";
   gap?: string | number;
+  /** flex 子项：grow / shrink 无量纲，basis 数字按 px */
+  grow?: number;
+  shrink?: number;
+  basis?: string | number;
   justify?: "start" | "center" | "end" | "between" | "around";
   items?: "start" | "center" | "end" | "stretch" | "baseline";
   scroll?: "x" | "y" | "both";

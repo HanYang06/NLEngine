@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { describe, expect, it } from "vitest";
@@ -10,6 +10,7 @@ const ajv = new Ajv2020({ allErrors: true, strict: false });
 const validate = ajv.compile(SCHEMA);
 
 const exampleDir = "schema/tree/example";
+const invalidDir = "schema/tree/invalid";
 
 describe("树格式", () => {
   for (const file of readdirSync(exampleDir)) {
@@ -52,4 +53,19 @@ describe("树格式", () => {
     ).toBe(true);
     expect(validate({ ...base, a11y: { live: "loud" } })).toBe(false);
   });
+
+  // 非法样本必须真的非法：shape 类由 schema 兜住，semantic 类只保证文件在（没有语义校验器）。
+  const manifest = JSON.parse(readFileSync(join(invalidDir, "manifest.json"), "utf8")) as Array<{
+    file: string;
+    scope: string;
+  }>;
+  for (const entry of manifest) {
+    it("非法样本按约定失败：" + entry.file, () => {
+      const path = join(invalidDir, entry.file);
+      expect(existsSync(path), path + " 不存在").toBe(true);
+      if (entry.scope !== "shape") return;
+      const value = JSON.parse(readFileSync(path, "utf8"));
+      expect(validate(value), entry.file + " 应该被 schema 拒绝").toBe(false);
+    });
+  }
 });
