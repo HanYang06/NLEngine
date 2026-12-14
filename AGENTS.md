@@ -1,6 +1,6 @@
 # AGENTS.md
 
-NLEngine turns a serializable UI tree into DOM. This file is the root instruction for agents: it contains only what every task needs. Details belong in `.agents/skills/` and `docs/`.
+NLFramework (NL for short) is a UI framework; the engine is its runtime core. It turns a serializable UI tree into DOM. This file is the root instruction for agents: it contains only what every task needs. Details belong in `.agents/skills/` and `docs/`.
 
 `docs/` is the source of truth for behavior, status, and design intent. This file and the matching skill are the source of truth for how to work. If they disagree with the code, do not silently pick one: fix the stale artifact in the same change or stop and ask. Agent instructions are written in English; repository docs and commit messages remain in Simplified Chinese.
 
@@ -41,29 +41,32 @@ NLEngine turns a serializable UI tree into DOM. This file is the root instructio
 - **The contract has one source.** Settings fields come from `schema/tree/kinds.json`. Run `npm run gen`; never hand-edit generated files. Unknown settings must produce a fault, not be dropped.
 - **Keep dependencies removable.** The engine runtime stays zero-dependency. Do not add React/Vue/Svelte, a vdom library, or an external state store. Borrow only behavior that can be removed without changing core semantics.
 - **Evidence over claims.** Run the relevant checks before calling work done. Never weaken a test, threshold, or gate to make a change pass. Report commands actually run and gaps honestly.
-- **One change at a time.** Work on one `docs/backlog.md` item, implement its acceptance criteria, and update `docs/status.md` evidence and gaps in the same change. Keep unrelated refactoring out.
+- **One change at a time.** Work on one `docs/backlog.md` item, implement its acceptance criteria, and ensure `docs/status.md` evidence and gaps are updated in the same change; in Team work the Lead owns these shared files. Keep unrelated refactoring out.
 
 ## Workflow
 
 1. Read `docs/README.md`, `docs/status.md`, the relevant backlog row, and the matching skill below. Read the topic document before changing that area.
 2. State the behavior change, why it is needed, and how it will be verified. For engine semantics, write a failing behavior test first.
 3. Run the smallest useful test while iterating. Before delivery run `npm run check`; for browser-visible behavior run the relevant `verify:*` script or `npm run verify:all`. If a gate could not run, say exactly what was not verified.
-4. Update `docs/status.md` and the backlog row using the note skill. Keep repository docs in Simplified Chinese.
-5. Commit only when asked. For backlog work use a Chinese conventional commit with the backlog ID, for example `fix(engine): 修复异步通道版本推进（P1-05）`. See the git skill.
+4. Update `docs/status.md` and the backlog row using the note skill. In Team work the Lead owns these shared files; workers report evidence and gaps instead. Keep repository docs in Simplified Chinese.
+5. Git work follows `nlframework-git`: for backlog work use a Chinese conventional commit with the backlog ID, for example `fix(engine): 修复异步通道版本推进（P1-05）`. On an assigned task you may commit, push your owned branch, and merge into branches you own without asking again. Only the Lead merges accepted work into the integration branch. Never merge into `main` without the user's explicit approval; never rewrite integrated or `main` history. For multi-agent execution, branch, and review rules, read `nlframework-team`.
 6. Report what changed, why, which commands ran with what result, what was not verified, and remaining risk or next step.
 
 ## Skills
 
 Read the matching skill before editing; if it conflicts with `docs/`, the docs win for current behavior and you fix the stale skill.
 
-| Skill                                                        | Read it when                                                                                                              |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
-| [nlengine-project](.agents/skills/nlengine-project/SKILL.md) | Starting any non-trivial task; deciding where code belongs; handling a change end to end.                                 |
-| [nlengine-rules](.agents/skills/nlengine-rules/SKILL.md)     | Changing engine architecture, protocol, SDK boundaries, data flow, kinds, or dependencies.                                |
-| [nlengine-dom](.agents/skills/nlengine-dom/SKILL.md)         | Touching `host-dom.ts`, renderer reconciliation, kind DOM updates, events, focus, IME, scroll, viewport, a11y, or styles. |
-| [nlengine-test](.agents/skills/nlengine-test/SKILL.md)       | Writing, changing, or reviewing tests; choosing a verification layer; coverage or e2e failures.                           |
-| [nlengine-note](.agents/skills/nlengine-note/SKILL.md)       | Updating docs, status, backlog, decisions, or handoff notes.                                                              |
-| [nlengine-git](.agents/skills/nlengine-git/SKILL.md)         | Staging or committing; checking commit format, scope, or generated files.                                                 |
+| Skill                                                              | Read it when                                                                                                                                                                                 |
+| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [nlframework-project](.agents/skills/nlframework-project/SKILL.md) | Starting any non-trivial task; deciding where code belongs; handling a change end to end.                                                                                                    |
+| [nlframework-team](.agents/skills/nlframework-team/SKILL.md)       | Considering or running Team: deciding whether a task qualifies for parallel work, assigning workstreams or branches, integrating team work, or waiting for a user decision during Team work. |
+| [nlframework-rules](.agents/skills/nlframework-rules/SKILL.md)     | Changing engine architecture, protocol, SDK boundaries, data flow, kinds, or dependencies.                                                                                                   |
+| [nlframework-dom](.agents/skills/nlframework-dom/SKILL.md)         | Touching `host-dom.ts`, renderer reconciliation, kind DOM updates, events, focus, IME, scroll, viewport, a11y, or styles.                                                                    |
+| [nlframework-test](.agents/skills/nlframework-test/SKILL.md)       | Writing, changing, or reviewing tests; choosing a verification layer; coverage or e2e failures.                                                                                              |
+| [nlframework-note](.agents/skills/nlframework-note/SKILL.md)       | Updating docs, status, backlog, decisions, or handoff notes.                                                                                                                                 |
+| [nlframework-git](.agents/skills/nlframework-git/SKILL.md)         | Staging or committing; checking commit format, scope, or generated files.                                                                                                                    |
+
+Standing authorization: during Team work, the project owner explicitly authorizes the Lead to arm one-shot scheduled timers for pending user questions as described in [nlframework-team](.agents/skills/nlframework-team/SKILL.md). A timer is never user approval.
 
 ## Stop and ask
 

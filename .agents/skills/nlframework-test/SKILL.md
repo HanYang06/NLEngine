@@ -1,6 +1,6 @@
 ---
-name: nlengine-test
-description: Testing and verification rules for NLEngine. Read before writing, changing, or reviewing tests; choosing a test layer; chasing coverage; fixing a flaky test; adding samples; or running unit, browser, Python, or full-gate verification. Use whenever you need evidence that a behavior actually works.
+name: nlframework-test
+description: Testing and verification rules for NLFramework. Read before writing, changing, or reviewing tests; choosing a test layer; chasing coverage; fixing a flaky test; adding samples; or running unit, browser, Python, or full-gate verification. Use whenever you need evidence that a behavior actually works.
 ---
 
 # Testing and Verification
@@ -66,7 +66,7 @@ Use descriptive names. One test should prove one behavior; several assertions ar
 - Cross-language: `npm run test:py`, `npm run verify:py`.
 - Browser: `npm run build` then the relevant `npm run verify:*`; `npm run verify:all` for the full set; set `NL_SKIP_PY=1` only when intentionally skipping Python.
 
-Before calling work complete, run the relevant behavior tests and full gate that the change warrants. Update `docs/status.md` with actual evidence and gaps, and mark the backlog row only when its acceptance is truly met. In the handoff report, list the commands actually run and their outcomes, then state plainly what could not be verified here.
+Before calling work complete, run the relevant behavior tests and full gate that the change warrants. Update `docs/status.md` with actual evidence and gaps, and mark the backlog row only when its acceptance is truly met. In Team work the Lead owns these shared files; workers report evidence and gaps to the Lead instead of editing them. In the handoff report, list the commands actually run and their outcomes, then state plainly what could not be verified here.
 
 ## Known blind spots to respect
 

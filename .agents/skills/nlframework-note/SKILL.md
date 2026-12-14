@@ -1,6 +1,6 @@
 ---
-name: nlengine-note
-description: Documentation, status, backlog, and handoff-note rules for NLEngine. Read before editing docs or README, changing docs/status.md or docs/backlog.md, recording a design decision or limitation, closing a backlog item, or writing a progress/handoff note. Use whenever a change creates a fact, evidence, gap, or decision that another agent will need.
+name: nlframework-note
+description: Documentation, status, backlog, and handoff-note rules for NLFramework. Read before editing docs or README, changing docs/status.md or docs/backlog.md, recording a design decision or limitation, closing a backlog item, or writing a progress/handoff note. Use whenever a change creates a fact, evidence, gap, or decision that another agent will need.
 ---
 
 # Documentation, Status, and Handoff Notes
@@ -16,7 +16,7 @@ The repository separates current truth, the work queue, and design rationale. Ke
 - Topic documents under `docs/` explain behavior, constraints, and rationale. Put future work only in the backlog; do not scatter "will do later" lists through other documents.
 - Code comments explain non-obvious constraints or why a trade-off exists. Do not duplicate a whole topic document in comments.
 
-Repository documentation is written in Simplified Chinese. Agent instruction files (`AGENTS.md` and `.agents/skills/*/SKILL.md`) are written in English. Commit messages follow [nlengine-git](../nlengine-git/SKILL.md).
+Repository documentation is written in Simplified Chinese. Agent instruction files (`AGENTS.md` and `.agents/skills/*/SKILL.md`) are written in English. Commit messages follow [nlframework-git](../nlframework-git/SKILL.md). In Team work the Lead owns `docs/status.md` and `docs/backlog.md`; workers report evidence and gaps to the Lead instead of editing those shared files.
 
 ## Status marks and evidence
 

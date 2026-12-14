@@ -1,9 +1,9 @@
 ---
-name: nlengine-rules
-description: NLEngine architecture invariants and boundary rules. Read before changing engine semantics, protocol or tree shapes, SDK responsibilities, component contracts, dependencies, or data flow—and before approving such a change in review. Use when a design seems to need an exception, a second store, direct DOM access, a new dependency, or a new tree/message field.
+name: nlframework-rules
+description: NLFramework architecture invariants and boundary rules. Read before changing engine semantics, protocol or tree shapes, SDK responsibilities, component contracts, dependencies, or data flow—and before approving such a change in review. Use when a design seems to need an exception, a second store, direct DOM access, a new dependency, or a new tree/message field.
 ---
 
-# NLEngine Architecture Rules
+# NLFramework Architecture Rules
 
 These are invariants, not style preferences. If a request seems to require breaking one, stop and make the design change explicit with the user. Do not add a local exception and explain why this one time is different.
 

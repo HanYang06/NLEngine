@@ -1,6 +1,6 @@
 ---
-name: nlengine-git
-description: Git staging and commit conventions for NLEngine. Read before staging or committing: it defines the Chinese conventional-commit format, backlog IDs, one-change-per-commit boundaries, generated artifacts, and pre-commit checks. Also use when checking whether generated files or API snapshots belong in a commit.
+name: nlframework-git
+description: Git staging and commit conventions for NLFramework. Read before staging or committing. It defines the Chinese conventional-commit format, backlog IDs, one-change-per-commit boundaries, generated artifacts, and pre-commit checks. Also use when checking whether generated files, API snapshots, pushes, or non-main merges belong in a commit.
 ---
 
 # Git and Commit Conventions
@@ -58,14 +58,23 @@ The last two fail for different reasons: one mixes unrelated changes, the other 
 
 1. Confirm the change is scoped to the intended backlog item or maintenance reason.
 2. Run the verification the change requires: focused tests, `npm run check`, and the relevant real-browser `verify*` script for browser-visible behavior. Do not claim checks you did not run.
-3. Update `docs/status.md` evidence/gaps and the relevant `docs/backlog.md` row. Follow [nlengine-note](../nlengine-note/SKILL.md).
+3. Update `docs/status.md` evidence/gaps and the relevant `docs/backlog.md` row. Follow [nlframework-note](../nlframework-note/SKILL.md). In Team work the Lead owns these shared files; workers send evidence and gaps to the Lead instead of editing them.
 4. Inspect `git status --short` and `git diff`. Run `git diff --check` to catch whitespace errors. Confirm no secrets, local data, coverage output, `dist/`, or other ignored artifacts are staged.
 5. Stage only the intended files. Review `git diff --cached --stat` and the cached diff. Commit with a message that follows the format above.
 6. After the commit, confirm the working tree is clean and, when schema or generated files changed, run `npm run check:generated` to prove regeneration produces no drift.
 
-## Scope limits
+## Branches, pushes, and main
 
-This repository currently records commit-content and message conventions, not a project-specific branch naming, worktree, PR, or merge policy. Follow the current user's instructions and hosting settings for those operations; do not assume another project's rules apply. Do not commit unless the user asks or the active task explicitly includes committing.
+Team branch topology, worktrees, integration, review, and user-wait rules live in [nlframework-team](../nlframework-team/SKILL.md).
+
+- On an assigned task, commit, push your owned branch, and merge into branches you own without asking again. Workers may merge integration into their task branch; only the Lead merges accepted work into the integration branch. Pushing and owned non-main merges are normal execution, not an escalation.
+- Never push directly to `main` or merge into `main`; that requires the user's explicit approval on the PR.
+- Once merged into integration or `main`, history is append-only and immutable: use merge commits, preserve all merged branches and commits, and never amend, rebase, squash, force-push, or delete that history. Before merge, a task branch is private to its owner; the owner may clean it up (amend, rebase, squash, or force-with-lease), but approval applies to a specific head SHA—notify the Lead and have the new head re-reviewed. Never rewrite a branch someone else is building on.
+- Solo work follows the user's delivery request and the same main-merge restriction. Do not treat a silent user or an expired timer as approval.
+
+## Scope
+
+This skill owns commit messages, staging, generated artifacts, and commit checks. It does not define team composition, worktree setup, integration topology, or review assignment; those live in [nlframework-team](../nlframework-team/SKILL.md).
 
 ## References
 
@@ -73,3 +82,4 @@ This repository currently records commit-content and message conventions, not a 
 - [docs/backlog.md](../../../docs/backlog.md) — real backlog IDs and acceptance criteria.
 - [tools/check-generated.mjs](../../../tools/check-generated.mjs) — exact generated-file drift check.
 - [docs/testing.md](../../../docs/testing.md) — what must be verified before delivery.
+- [nlframework-team](../nlframework-team/SKILL.md) — branch, worktree, integration, review, and user-wait policy.

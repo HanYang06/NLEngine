@@ -1,9 +1,9 @@
 ---
-name: nlengine-project
-description: Operating manual for work in the NLEngine repository. Read this at the start of any non-trivial task—engine, protocol, SDK, kinds, apps, tools, tests, or docs—to find the right files, respect project boundaries, and choose the verification path. Also read before adding a component or changing shared contracts, scripts, or agent guidance.
+name: nlframework-project
+description: Operating manual for work in the NLFramework repository. Read this at the start of any non-trivial task—engine, protocol, SDK, kinds, apps, tools, tests, or docs—to find the right files, respect project boundaries, and choose the verification path. Also read before adding a component or changing shared contracts, scripts, or agent guidance.
 ---
 
-# NLEngine Project Guide
+# NLFramework Project Guide
 
 This is an operating manual, not a second architecture spec. Use `docs/` for current behavior and this skill for how to change it without creating another source of truth.
 
@@ -11,7 +11,7 @@ This is an operating manual, not a second architecture spec. Use `docs/` for cur
 
 1. Read `docs/README.md` for the document map.
 2. Read `docs/status.md` for current capabilities, evidence, and gaps, and `docs/backlog.md` for the queue. Pick one backlog item and read its acceptance criteria.
-3. Read the relevant topic doc and the matching skill: [rules](../nlengine-rules/SKILL.md), [DOM](../nlengine-dom/SKILL.md), [testing](../nlengine-test/SKILL.md), [notes](../nlengine-note/SKILL.md), or [git](../nlengine-git/SKILL.md).
+3. Read the relevant topic doc and the matching skill: [rules](../nlframework-rules/SKILL.md), [DOM](../nlframework-dom/SKILL.md), [testing](../nlframework-test/SKILL.md), [notes](../nlframework-note/SKILL.md), [git](../nlframework-git/SKILL.md), or — when considering or running Team (parallel workers, integration branch, team review/recovery) — [team](../nlframework-team/SKILL.md).
 4. Check `git status --short` and the current source files. Do not rely on memory from an earlier session.
 
 Before editing, be able to state: what behavior changes, why, how it will be verified, and what is out of scope.
@@ -43,30 +43,7 @@ TypeScript SDK public exports are snapshot-checked. When they change, update `do
 
 ## Change recipes
 
-### Fix a behavior bug
-
-1. Reproduce it at the lowest layer that can fail for the right reason. Engine semantics normally belong in `packages/engine/test/` with `FakeHost`.
-2. Make the regression test fail before the fix.
-3. Fix the smallest responsible path. Do not change an existing assertion unless the test premise itself is wrong; if so, explain why.
-4. Run the focused test, then the relevant full gate, then update status/backlog.
-
-### Add or change a component
-
-For a core kind, follow `docs/kinds.md`: declare fields in `schema/tree/kinds.json`, implement `create` / `update` through `Host` in `packages/engine/src/kinds.ts`, add styles in `packages/engine/styles/base.css`, run `npm run gen`, and cover registry correspondence plus behavior. For an optional or business kind, use `defineKind` and pass it through `EngineOptions.kinds`; ship its own CSS and namespaced classes.
-
-If a settings field is declared, it must have behavior. Do not add a field that is accepted but silently ignored. A settings field outside the contract must produce a settings fault.
-
-### Add a Host capability
-
-Extend the `Host` interface in `packages/engine/src/host.ts`, implement it in `DomHost`, and teach `FakeHost` the minimum needed for core tests. Keep browser-specific logic behind the port. Add real-browser assertions for behavior that only exists in a browser. A missing browser capability must not be reached around from `engine.ts`, `render.ts`, or `kinds.ts`.
-
-### Change the protocol or SDK surface
-
-Update the shared types, engine handling and validation, SDK send/receive behavior, and tests together. Keep `base` accounting and resync handling intact. Update `docs/api.md` and the API snapshot when the public surface changes. Treat side-channel data such as geometry and viewport according to the existing protocol: they do not advance the version.
-
-### Change a dependency or tool
-
-Read `docs/tech-stack.md` first. Prefer the browser, platform, or Node capability; then an existing project tool; only then a new dependency with a concrete gap and a removal story. Engine runtime dependencies stay at zero. Confirm dev-only dependencies do not enter runtime imports, and keep installs reproducible.
+Read [references/change-recipes.md](references/change-recipes.md) only for the recipe that matches the change: behavior bug, component, Host capability, protocol/SDK surface, or dependency/tool. Each recipe assumes the boundaries and placement in this file.
 
 ## Commands while iterating
 
@@ -81,9 +58,9 @@ Read `docs/tech-stack.md` first. Prefer the browser, platform, or Node capabilit
 ## Delivery standards
 
 - Run what you claim. Prefer the full `npm run check`, plus the relevant real-browser check for browser-visible work. If the environment lacks a browser or Python, report the gap instead of asserting success.
-- Keep the change tied to one backlog item. Update `docs/status.md` evidence and gaps, then close or annotate the backlog row according to its acceptance criteria.
+- Keep the change tied to one backlog item. Update `docs/status.md` evidence and gaps, then close or annotate the backlog row according to its acceptance criteria. In Team work the Lead owns these shared files; workers report evidence and gaps to the Lead instead of editing them.
 - Report: behavior changed, why, actual commands and results, what was not verified, and remaining risk or next step.
-- Do not commit unless asked. When committing, follow [nlengine-git](../nlengine-git/SKILL.md).
+- Git work follows [nlframework-git](../nlframework-git/SKILL.md): on an assigned task you may commit, push your owned branch, and merge into branches you own without asking again. Only the Lead merges accepted work into the integration branch. Never merge into `main` without the user's explicit approval, and never rewrite integrated or `main` history. For multi-agent work, also follow [nlframework-team](../nlframework-team/SKILL.md).
 
 ## When to update this skill
 

@@ -1,6 +1,6 @@
 ---
-name: nlengine-dom
-description: DOM boundary and browser-behavior guide for NLEngine. Read before editing host-dom.ts, the Host port, renderer reconciliation, kind create/update/destroy, event delegation, focus, IME, scrolling, geometry, viewport, accessibility, or CSS-driven behavior. Also use for browser-only bugs involving input, keyboard navigation, modals, resize, or responsive behavior.
+name: nlframework-dom
+description: DOM boundary and browser-behavior guide for NLFramework. Read before editing host-dom.ts, the Host port, renderer reconciliation, kind create/update/destroy, event delegation, focus, IME, scrolling, geometry, viewport, accessibility, or CSS-driven behavior. Also use for browser-only bugs involving input, keyboard navigation, modals, resize, or responsive behavior.
 ---
 
 # DOM and Browser Behavior
