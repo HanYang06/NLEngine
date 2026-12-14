@@ -12,6 +12,22 @@ export interface A11y {
   describedBy?: string;
   /** 对应 aria-live：polite / assertive / off */
   live?: "polite" | "assertive" | "off";
+  /** 对应 aria-level：标题层级，整数 1–6 */
+  level?: 1 | 2 | 3 | 4 | 5 | 6;
+  /** 对应 aria-expanded：false 写 "false"，未写或移除则清除属性 */
+  expanded?: boolean;
+  /** 对应 aria-controls：被控制节点的 id，可用空格分隔多个 */
+  controls?: string;
+  /** 对应 aria-current */
+  current?: "page" | "step" | "location" | "date" | "time" | "true" | "false";
+  /** 对应 aria-haspopup */
+  hasPopup?: "menu" | "listbox" | "tree" | "grid" | "dialog";
+  /** 对应 aria-invalid：false 写 "false"，未写或移除则清除属性 */
+  invalid?: boolean;
+  /** 对应 aria-required：false 写 "false"，未写或移除则清除属性 */
+  required?: boolean;
+  /** 对应 aria-errormessage：错误信息节点的 id，可用空格分隔多个 */
+  errormessage?: string;
 }
 
 export interface SlotSize {
@@ -73,7 +89,7 @@ export interface Node {
   layout?: Node[];
   settings?: Record<string, unknown>;
   bind?: Record<string, string>;
-  on?: Record<string, NodeAction>;
+  on?: Partial<Record<EventType, NodeAction>>;
   slot?: Slot;
   collection?: Collection;
   a11y?: A11y;
@@ -130,6 +146,8 @@ export interface EventPayload {
   button?: number;
   buttons?: number;
   pointerType?: string;
+  /** 事件 relatedTarget 映射到的树内节点 id；找不到或不在本树内时不出现 */
+  relatedTargetId?: string;
   deltaX?: number;
   deltaY?: number;
   value?: string;
@@ -159,6 +177,8 @@ export const EVENT_TYPES = [
   "pointerup",
   "pointermove",
   "pointercancel",
+  "pointerenter",
+  "pointerleave",
   "wheel",
   "mouseenter",
   "mouseleave",

@@ -20,7 +20,7 @@
 // 每条都可以带 base：发送方以为引擎停在第几版
 ```
 
-`on` 的值可以写 `"action.x"`，也可以写 `{ action: "action.x", prevent: true, stop?: true }`：`prevent` 让宿主对原始 DOM 事件调 `preventDefault()`，`stop` 在当前处理器之后停止向祖先冒泡。事件按 target→root 依次调用所有绑定者；`dispatch` 的返回值表示沿途是否有 `prevent`。`on` 中出现事件表之外的名字会产生 `fault("event")`。
+`on` 的值可以写 `"action.x"`，也可以写 `{ action: "action.x", prevent: true, stop?: true }`：`prevent` 让宿主对原始 DOM 事件调 `preventDefault()`，`stop` 在当前处理器之后停止向祖先冒泡。除 `mouseenter` / `mouseleave` / `pointerenter` / `pointerleave` 只调用目标节点自身 handler 外，事件按 target→root 依次调用所有绑定者；`Node.on` 与 `SdkNode.on` 在 TS 里是 `Partial<Record<EventType, NodeAction>>`，未知事件名编译期报错（运行时仍记 `fault("event")`）；`dispatch` 的返回值表示沿途是否有 `prevent`。`on` 中出现事件表之外的名字会产生 `fault("event")`。
 
 事件名与载荷来自 `EVENT_TYPES`、`EventPayload`、`EventType`（完整口径见 [events.md](events.md)）；`event` 消息在旧的字符串 `value` 之外可带结构化 `payload`。
 

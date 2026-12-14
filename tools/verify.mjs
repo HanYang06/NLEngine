@@ -39,9 +39,10 @@ await runScript("demo", async ({ browser, check }) => {
       "笔记页上屏",
     );
     const created1 = await readCreated(page);
+    // P9-01 后 text/button 各多建一个内部 text span；这一页有 7 个文本对象，旧上限 12 + 7 = 19。
     check(
       "首次进入页面只建这一页的元素",
-      notesShown && created1 > created0 && created1 - created0 <= 12,
+      notesShown && created1 > created0 && created1 - created0 <= 19,
       "delta=" + (created1 - created0),
     );
     await page.screenshot({ path: "apps/demo/shot-2.png" });
@@ -115,6 +116,42 @@ await runScript("demo", async ({ browser, check }) => {
       "无障碍：对话框 role / aria-modal / aria-label 正确",
       modalA11y.role === "dialog" && modalA11y.modal === "true" && modalA11y.label === "示例对话框",
     );
+    const modalIsolation = await page.evaluate(() => {
+      const modal = document.querySelector('.nl-modal[data-open="true"]');
+      if (!modal) return null;
+      const path = new Set();
+      for (let el = modal; el && el !== document.body; el = el.parentElement) path.add(el);
+      let total = 0;
+      let missing = 0;
+      for (const node of path) {
+        const parent = node.parentElement;
+        if (!parent) continue;
+        for (const sibling of parent.children) {
+          if (sibling === node) continue;
+          total++;
+          if (!sibling.hasAttribute("inert")) missing++;
+        }
+      }
+      return {
+        htmlOverflow: document.documentElement.style.overflow,
+        bodyOverflow: document.body.style.overflow,
+        total,
+        missing,
+      };
+    });
+    check(
+      "对话框：背景 inert 且滚动锁生效",
+      Boolean(modalIsolation) &&
+        modalIsolation.total > 0 &&
+        modalIsolation.missing === 0 &&
+        modalIsolation.htmlOverflow === "hidden" &&
+        modalIsolation.bodyOverflow === "hidden",
+      JSON.stringify(modalIsolation),
+    );
+    const scrollBefore = await page.evaluate(() => window.scrollY);
+    await page.mouse.wheel(0, 600);
+    const scrollAfter = await page.evaluate(() => window.scrollY);
+    check("对话框：背景滚轮被锁住", scrollBefore === scrollAfter, scrollBefore + " -> " + scrollAfter);
     await page.keyboard.press("Tab");
     const tabInModal = await page.evaluate(() => !!document.activeElement?.closest(".nl-modal"));
     check("对话框：Tab 不跑出框", tabInModal);
@@ -130,6 +167,18 @@ await runScript("demo", async ({ browser, check }) => {
     check("对话框：Esc 关闭", closed);
     const focusBack = await page.evaluate(() => document.activeElement?.textContent?.trim() === "打开对话框");
     check("对话框：关闭后焦点回到触发按钮", focusBack);
+    const isolationRestored = await page.evaluate(() => ({
+      htmlOverflow: document.documentElement.style.overflow,
+      bodyOverflow: document.body.style.overflow,
+      inert: document.querySelectorAll("[inert]").length,
+    }));
+    check(
+      "对话框：关闭后滚动锁与 inert 恢复",
+      isolationRestored.htmlOverflow !== "hidden" &&
+        isolationRestored.bodyOverflow !== "hidden" &&
+        isolationRestored.inert === 0,
+      JSON.stringify(isolationRestored),
+    );
 
     // 标签页：方向键漫游 + 自动激活
     const tabButtons = page.locator('.nl-tabs [role="tab"]');

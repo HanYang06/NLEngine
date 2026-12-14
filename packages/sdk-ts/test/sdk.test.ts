@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { Engine, defineKind } from "../../engine/src/index.ts";
+import { FakeHost, byId, textContent, type FakeEl } from "../../engine/test/fake-host.ts";
 import { Sdk, type Up } from "../src/index.ts";
 
 const counter = () => {
@@ -126,6 +128,110 @@ describe("节点顺序", () => {
     const node = doc.root.layout?.[0];
     expect(node?.order).toBe(10);
     expect(node?.collection?.templates["item"]?.order).toBe(40);
+  });
+});
+
+type VideoSettings = { src: string; poster?: string };
+
+describe("customNode 自定义 kind", () => {
+  it("customNode<Settings> 分配 id、接受任意 kind、透传 settings 与节点字段", () => {
+    const sdk = new Sdk({ newId: counter() });
+    const n = sdk.customNode<VideoSettings>("video", {
+      order: 30,
+      class: "hero",
+      a11y: { label: "演示视频" },
+      settings: { src: "movie.mp4", poster: "cover.png" },
+    });
+    expect(n.id).toBe("0000000000000001");
+    expect(n.kind).toBe("video");
+    expect(n.order).toBe(30);
+    expect(n.class).toBe("hero");
+    expect(n.a11y).toEqual({ label: "演示视频" });
+    expect(n.settings).toEqual({ src: "movie.mp4", poster: "cover.png" });
+
+    // 不传 init 也能造；settings 不凭空出现
+    const bare = sdk.customNode("video");
+    expect(bare.kind).toBe("video");
+    expect(bare.id).toBe("0000000000000002");
+    expect(bare.settings).toBeUndefined();
+  });
+
+  it("类型层：settings 按泛型校验，内置 sdk.node 仍然封闭，init 只收节点字段与 settings", () => {
+    const sdk = new Sdk({ newId: counter() });
+    const ok = sdk.customNode<VideoSettings>("video", { settings: { src: "a.mp4" } });
+    expect(ok.settings).toEqual({ src: "a.mp4" });
+
+    // 仅做类型检查，不实际执行（运行时的非法入参行为另有测试）
+    const typeOnly = () => {
+      // @ts-expect-error settings.src 必须是 string
+      sdk.customNode<VideoSettings>("video", { settings: { src: 1 } });
+      // @ts-expect-error settings 不能带泛型里没有的字段
+      sdk.customNode<VideoSettings>("video", { settings: { src: "a.mp4", nope: true } });
+      // @ts-expect-error 自定义 settings 字段不能平铺在 init 顶层
+      sdk.customNode<VideoSettings>("video", { src: "a.mp4" });
+      // @ts-expect-error 内置 sdk.node 的 KindName 联合仍然封闭
+      sdk.node("video", {});
+    };
+    expect(typeof typeOnly).toBe("function");
+  });
+
+  it("运行时不按内置 KIND_FIELDS 校验 customNode 的 settings", () => {
+    const sdk = new Sdk({ newId: counter() });
+    // 即使 kind 与内置同名为 button，customNode 也不套 button 的字段契约
+    const n = sdk.customNode<{ myFlag: boolean; extra?: string }>("button", {
+      settings: { myFlag: true, extra: "保留" },
+    });
+    expect(n.kind).toBe("button");
+    expect(n.settings).toEqual({ myFlag: true, extra: "保留" });
+
+    // 顶层非节点字段仍然报错（自定义 settings 只能放进 settings）
+    expect(() => sdk.customNode<VideoSettings>("video", { src: "a.mp4" } as never)).toThrow();
+  });
+
+  it("与 defineKind 注册的自定义 kind 经 sdk.document/install 安装到 Engine", () => {
+    const video = defineKind({
+      name: "video",
+      tag: "section",
+      baseClass: "nl-video",
+      fields: { src: "string", poster: "string" },
+      update({ host, node }, h) {
+        host.setAttr(h.el, "data-src", String(node.settings?.src ?? ""));
+        host.setAttr(h.el, "data-poster", node.settings?.poster ? String(node.settings.poster) : null);
+      },
+    });
+    const host = new FakeHost();
+    const container = host.create("div") as FakeEl;
+    const faults: string[] = [];
+    const engine = new Engine({
+      host,
+      container,
+      kinds: { video },
+      onFault: (e) => faults.push(e.name + ":" + e.message),
+    });
+    const sdk = new Sdk({ newId: counter() });
+    sdk.connect((m) => engine.receive(m as never));
+    engine.onOutbound((m) => sdk.receive(m as never));
+
+    const player = sdk.customNode<VideoSettings>("video", {
+      class: "hero",
+      a11y: { label: "演示视频" },
+      settings: { src: "movie.mp4", poster: "cover.png" },
+    });
+    const title = sdk.text({ text: "视频" });
+    sdk.install(sdk.document(sdk.column({ layout: [title, player] })));
+
+    expect(faults).toEqual([]);
+    const el = byId(container, player.id);
+    expect(el).toBeDefined();
+    expect(el?.tag).toBe("section");
+    expect(el?.attrs.get("data-kind")).toBe("video");
+    expect(el?.attrs.get("data-src")).toBe("movie.mp4");
+    expect(el?.attrs.get("data-poster")).toBe("cover.png");
+    expect(el?.attrs.get("aria-label")).toBe("演示视频");
+    expect(el?.className).toContain("hero");
+    expect(textContent(byId(container, title.id)!)).toBe("视频");
+    expect(engine.node(player.id)?.kind).toBe("video");
+    expect(engine.node(player.id)?.settings).toEqual({ src: "movie.mp4", poster: "cover.png" });
   });
 });
 

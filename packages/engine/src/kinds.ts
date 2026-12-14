@@ -40,6 +40,13 @@ const setDisabled = (host: Host, el: El, disabled: boolean): void => {
   if (host.setProp) host.setProp(el, "disabled", disabled);
   else host.setAttr(el, "disabled", disabled ? "true" : null);
 };
+const intAttr = (v: unknown): string | null =>
+  typeof v === "number" && Number.isFinite(v) ? String(v) : null;
+/** 原生布尔属性走 property；没有 setProp 的宿主退回布尔 attribute。 */
+const setFlag = (host: Host, el: El, prop: string, attr: string, on: boolean): void => {
+  if (host.setProp) host.setProp(el, prop, on);
+  else host.setAttr(el, attr, on ? "true" : null);
+};
 
 function applySlot(ctx: KindCtx, h: Handle): void {
   const { host, node } = ctx;
@@ -139,6 +146,14 @@ export function applyCommon(ctx: KindCtx, h: Handle, base: string): void {
   host.setAttr(h.el, "aria-labelledby", a?.labelledBy ?? null);
   host.setAttr(h.el, "aria-describedby", a?.describedBy ?? null);
   host.setAttr(h.el, "aria-live", a?.live ?? null);
+  host.setAttr(h.el, "aria-level", typeof a?.level === "number" ? String(a.level) : null);
+  host.setAttr(h.el, "aria-expanded", typeof a?.expanded === "boolean" ? String(a.expanded) : null);
+  host.setAttr(h.el, "aria-controls", a?.controls ?? null);
+  host.setAttr(h.el, "aria-current", a?.current ?? null);
+  host.setAttr(h.el, "aria-haspopup", a?.hasPopup ?? null);
+  host.setAttr(h.el, "aria-invalid", typeof a?.invalid === "boolean" ? String(a.invalid) : null);
+  host.setAttr(h.el, "aria-required", typeof a?.required === "boolean" ? String(a.required) : null);
+  host.setAttr(h.el, "aria-errormessage", a?.errormessage ?? null);
   // 布尔类 settings 统一落成 data-*，样式只认一套
   const fields = KIND_FIELDS[node.kind as keyof typeof KIND_FIELDS] ?? {};
   for (const key of Object.keys(fields)) {
@@ -226,15 +241,26 @@ const grid: Kind = {
 
 // ---------------------------------------------------------------- 内容件
 
+/**
+ * 文本类 kind 的根元素还要接收 layout 子节点：文字放在内部 span 里，
+ * 避免 setText(根) 的 textContent 赋值把已挂的子节点清空。
+ */
+function withTextPart(host: Host, el: El, partClass: string): Handle {
+  const text = host.create("span");
+  host.setClass(text, partClass);
+  host.insert(el, text, null);
+  return { el, container: el, parts: { text } };
+}
+
 const textKind: Kind = {
   create({ host }) {
     const el = host.create("span");
-    return { el, container: el, parts: {} };
+    return withTextPart(host, el, "nl-text__label");
   },
   update(ctx, h) {
     applyCommon(ctx, h, "nl-text");
     ctx.host.setAttr(h.el, "data-variant", str(ctx.node, "kind", "body"));
-    ctx.host.setText(h.el, str(ctx.node, "text"));
+    ctx.host.setText(h.parts.text!, str(ctx.node, "text"));
   },
 };
 
@@ -242,12 +268,12 @@ const button: Kind = {
   create({ host }) {
     const el = host.create("button");
     host.setAttr(el, "type", "button");
-    return { el, container: el, parts: {} };
+    return withTextPart(host, el, "nl-button__label");
   },
   update(ctx, h) {
     applyCommon(ctx, h, "nl-button");
     ctx.host.setAttr(h.el, "data-variant", str(ctx.node, "variant", "default"));
-    ctx.host.setText(h.el, str(ctx.node, "text"));
+    ctx.host.setText(h.parts.text!, str(ctx.node, "text"));
     setDisabled(ctx.host, h.el, Boolean(val(ctx.node, "disabled")));
   },
 };
@@ -262,6 +288,13 @@ const input: Kind = {
     applyCommon(ctx, h, "nl-input");
     ctx.host.setAttr(h.el, "type", str(ctx.node, "type", "text") || "text");
     ctx.host.setAttr(h.el, "placeholder", str(ctx.node, "placeholder"));
+    ctx.host.setAttr(h.el, "name", str(ctx.node, "name") || null);
+    ctx.host.setAttr(h.el, "autocomplete", str(ctx.node, "autocomplete") || null);
+    ctx.host.setAttr(h.el, "minlength", intAttr(val(ctx.node, "minlength")));
+    ctx.host.setAttr(h.el, "maxlength", intAttr(val(ctx.node, "maxlength")));
+    ctx.host.setAttr(h.el, "pattern", str(ctx.node, "pattern") || null);
+    setFlag(ctx.host, h.el, "required", "required", Boolean(val(ctx.node, "required")));
+    setFlag(ctx.host, h.el, "readOnly", "readonly", Boolean(val(ctx.node, "readonly")));
     setDisabled(ctx.host, h.el, Boolean(val(ctx.node, "disabled")));
     // 输入法合成期间（拼音打一半）绝不能写 value，否则候选框会被打断
     if (ctx.host.isComposing?.(h.el)) return;
@@ -304,6 +337,12 @@ const textarea: Kind = {
     host.setAttr(h.el, "placeholder", str(node, "placeholder"));
     const rows = val(node, "rows");
     host.setAttr(h.el, "rows", typeof rows === "number" ? String(rows) : null);
+    host.setAttr(h.el, "name", str(node, "name") || null);
+    host.setAttr(h.el, "autocomplete", str(node, "autocomplete") || null);
+    host.setAttr(h.el, "minlength", intAttr(val(node, "minlength")));
+    host.setAttr(h.el, "maxlength", intAttr(val(node, "maxlength")));
+    setFlag(host, h.el, "required", "required", Boolean(val(node, "required")));
+    setFlag(host, h.el, "readOnly", "readonly", Boolean(val(node, "readonly")));
     setDisabled(host, h.el, Boolean(val(node, "disabled")));
     if (host.isComposing?.(h.el)) return;
     const v = str(node, "value");
@@ -371,6 +410,9 @@ const select: Kind = {
     applyCommon(ctx, h, "nl-select");
     const { host, node } = ctx;
     const options = parseOptions(val(node, "options"));
+    host.setAttr(h.el, "name", str(node, "name") || null);
+    host.setAttr(h.el, "autocomplete", str(node, "autocomplete") || null);
+    setFlag(host, h.el, "required", "required", Boolean(val(node, "required")));
     setDisabled(host, h.el, Boolean(val(node, "disabled")));
     const prev = selectEntries.get(h.el as object) ?? [];
     const byValue = new Map(prev.map((entry) => [entry.value, entry]));
@@ -426,6 +468,22 @@ const image: Kind = {
   update(ctx, h) {
     const { host, node } = ctx;
     applyCommon(ctx, h, "nl-image");
+    // 加载提示必须先于 src 写入：浏览器据此决定是否立即加载、按什么优先级与候选集加载。
+    // loading/decoding 缺省或空串回落默认值；其余可空属性空串即清除。
+    host.setAttr(h.el, "loading", str(node, "loading") || "lazy");
+    host.setAttr(h.el, "decoding", str(node, "decoding") || "async");
+    const fetchPriority = str(node, "fetch_priority");
+    host.setAttr(h.el, "fetchpriority", fetchPriority || null);
+    host.setAttr(h.el, "srcset", str(node, "srcset") || null);
+    host.setAttr(h.el, "sizes", str(node, "sizes") || null);
+    const width = val(node, "width");
+    const height = val(node, "height");
+    host.setAttr(h.el, "width", typeof width === "number" && Number.isFinite(width) ? String(width) : null);
+    host.setAttr(
+      h.el,
+      "height",
+      typeof height === "number" && Number.isFinite(height) ? String(height) : null,
+    );
     const src = str(node, "src");
     // 空 src 不能写：浏览器会把当前页当成图片再请求一次
     host.setAttr(h.el, "src", src || null);
@@ -438,7 +496,7 @@ const image: Kind = {
 const link: Kind = {
   create({ host }) {
     const el = host.create("a");
-    return { el, container: el, parts: {} };
+    return withTextPart(host, el, "nl-link__label");
   },
   update(ctx, h) {
     const { host, node } = ctx;
@@ -449,7 +507,7 @@ const link: Kind = {
     const external = Boolean(val(node, "external"));
     host.setAttr(h.el, "target", external ? "_blank" : null);
     host.setAttr(h.el, "rel", external ? "noopener noreferrer" : null);
-    host.setText(h.el, str(node, "text"));
+    host.setText(h.parts.text!, str(node, "text"));
   },
 };
 
@@ -598,13 +656,13 @@ const tab: Kind = {
     const el = host.create("button");
     host.setAttr(el, "type", "button");
     host.setAttr(el, "role", "tab");
-    return { el, container: el, parts: {} };
+    return withTextPart(host, el, "nl-tab__label");
   },
   update(ctx, h) {
     const { host, node } = ctx;
     applyCommon(ctx, h, "nl-tab");
     if (!node.a11y?.role) host.setAttr(h.el, "role", "tab");
-    host.setText(h.el, str(node, "label"));
+    host.setText(h.parts.text!, str(node, "label"));
     const selected = Boolean(val(node, "selected"));
     // 漫游 tabindex：只有选中的那个在 Tab 顺序里，其余靠方向键
     host.setAttr(h.el, "aria-selected", selected ? "true" : "false");

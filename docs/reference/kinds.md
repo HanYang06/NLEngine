@@ -50,6 +50,31 @@ const card = defineKind({
 `Sdk.node()` 的规则是**契约声明过的字段优先**：`sdk.card({ title: "x" })` 进 `settings.title`，
 不会再被当成节点级标题静默吞掉。节点级的 `title` 请在创建之后直接设置。
 
+## 文本类 kind 的子节点
+
+`text` / `button` / `link` / `tab` 的根元素同时可以接收 `layout` 子节点。文字写在根的第一个子元素 `span` 里（`parts.text`，类名 `nl-<kind>__label`，不带 `data-nl-id`、不进 store）：`settings.text`（`tab` 是 `settings.label`）只更新这个 span，不会清空 `layout` 子节点。没有子节点时仍是纯文本；空文本也保留 span 和子节点。
+
+`.nl-text` / `.nl-button` 等样式类仍挂在根元素上，所以按根元素选择的样式不变。
+
+## image 的加载与响应式字段
+
+`image` 的 settings 可选 `srcset` / `sizes` / `loading` / `decoding` / `fetch_priority`（都是 string）和 `width` / `height`（integer）。
+
+- `loading` 缺省或空串写 `lazy`，`decoding` 缺省或空串写 `async`（默认行为不变）；显式值原样写属性。
+- `fetch_priority` 映射到 HTML 属性 `fetchpriority`，空串移除属性。
+- `srcset` / `sizes` 空串移除属性；`width` / `height` 为有限 number 时写数值属性，否则移除。
+- `update` 先写 loading / decoding / fetchpriority / srcset / sizes / width / height，再写 `src`，让浏览器按新提示加载。
+- 当前没有 `<picture>` / `<source media>` 的多构图源字段；它不在这组字段的能力里。
+
+## 表单 kind 的原生属性
+
+`input` 的 settings 还包括 `name` / `autocomplete` / `required` / `readonly` / `minlength` / `maxlength` / `pattern`；`textarea` 有 `name` / `autocomplete` / `required` / `readonly` / `minlength` / `maxlength`；`select` 有 `name` / `autocomplete` / `required`。checkbox / radio 的内部控制没有这一组字段。
+
+- `name` / `autocomplete` / `pattern` 空串或未写时移除属性；`minlength` / `maxlength` 是 integer，有限 number 写数值属性，否则移除。
+- `required` / `readonly` 是 boolean：走 property（`required` / `readOnly`），没有 `setProp` 的宿主回退写 `required` / `readonly` 属性；清除时移除。注意 setting 名叫 `readonly`，DOM property 是 `readOnly`。
+- 原生 `required` 与 `a11y.required` 可以同时表达；`a11y.invalid` / `a11y.errormessage` 在 `docs/reference/accessibility.md` 的字段表里。
+- 这些属性是表单语义，不是受控值；引擎不替应用做校验状态机。
+
 ## settings 越界就报错
 
 节点的 settings 里出现契约外字段，引擎当场报 `fault("settings")`，不是静默忽略。

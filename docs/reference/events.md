@@ -4,27 +4,28 @@
 
 ## 事件名
 
-`click` / `dblclick` / `contextmenu` / `input` / `change` / `submit` / `reset` / `keydown` / `keyup` / `focusin` / `focusout` / `pointerdown` / `pointerup` / `pointermove` / `pointercancel` / `wheel` / `mouseenter` / `mouseleave` / `compositionstart` / `compositionupdate` / `compositionend` / `scroll` / `load` / `error` / `animationend` / `transitionend`。
+`click` / `dblclick` / `contextmenu` / `input` / `change` / `submit` / `reset` / `keydown` / `keyup` / `focusin` / `focusout` / `pointerdown` / `pointerup` / `pointermove` / `pointercancel` / `pointerenter` / `pointerleave` / `wheel` / `mouseenter` / `mouseleave` / `compositionstart` / `compositionupdate` / `compositionend` / `scroll` / `load` / `error` / `animationend` / `transitionend`。
 
-`mouseenter` / `mouseleave`、`scroll`、资源 `load` / `error` 不冒泡，宿主在捕获阶段接线。
+`mouseenter` / `mouseleave` / `pointerenter` / `pointerleave`、`scroll`、资源 `load` / `error` 不冒泡，宿主在捕获阶段接线。其中 enter/leave 类事件只交给被进入/离开节点自己的 handler，不沿树祖先传播；`scroll` / `load` / `error` 的树内派发仍是 target→root。
 
 ## 载荷
 
 出站 event 保留旧的字符串 `value`，并增加 JSON 可序列化的 `payload`。按事件类型出现的字段：
 
-| 字段                                                         | 来源                                       |
-| ------------------------------------------------------------ | ------------------------------------------ |
-| `key` / `code` / `repeat` / `isComposing` / 修饰键           | 键盘                                       |
-| `clientX` / `clientY` / `button` / `buttons` / `pointerType` | 鼠标与指针                                 |
-| `deltaX` / `deltaY`                                          | wheel                                      |
-| `value` / `checked`                                          | input、change；checkbox / radio 有 checked |
-| `data`                                                       | composition 事件                           |
-| `scrollTop` / `scrollLeft`                                   | scroll                                     |
-| `propertyName` / `animationName` / `elapsedTime`             | transition / animation                     |
+| 字段                                                         | 来源                                                 |
+| ------------------------------------------------------------ | ---------------------------------------------------- |
+| `key` / `code` / `repeat` / `isComposing` / 修饰键           | 键盘                                                 |
+| `clientX` / `clientY` / `button` / `buttons` / `pointerType` | 鼠标与指针                                           |
+| `relatedTargetId`                                            | relatedTarget 在本树内可映射的节点 id；树外/空不出现 |
+| `deltaX` / `deltaY`                                          | wheel                                                |
+| `value` / `checked`                                          | input、change；checkbox / radio 有 checked           |
+| `data`                                                       | composition 事件                                     |
+| `scrollTop` / `scrollLeft`                                   | scroll                                               |
+| `propertyName` / `animationName` / `elapsedTime`             | transition / animation                               |
 
 表单控件是受控快照：`settings.value` / `settings.checked` 是应用给的期望值，用户事件里的 `payload.value` / `payload.checked` 是建议的新状态；引擎不私藏表单状态，应用收到事件后再 patch 回去。`radio` 与 `select` 的选项按 value 复用，value/disabled 变化不重建 option/input 元素。
 
-`Engine.dispatch(nodeId, type, value?, payload?)` 接受同一个结构；`onEvent` 与 `OutboundMessage` 都会带上它。事件从 target 向根依次交给沿途所有绑定了该事件的节点；`{ action, prevent, stop }` 中 `prevent` 只请求阻止浏览器默认行为，`stop: true` 在当前处理器之后停止向上冒泡。`dispatch` 的返回值表示沿途是否有 `prevent`。
+`Engine.dispatch(nodeId, type, value?, payload?)` 接受同一个结构；`onEvent` 与 `OutboundMessage` 都会带上它。除 enter/leave 类事件外，事件从 target 向根依次交给沿途所有绑定了该事件的节点；`{ action, prevent, stop }` 中 `prevent` 只请求阻止浏览器默认行为，`stop: true` 在当前处理器之后停止向上冒泡。`dispatch` 的返回值表示沿途是否有 `prevent`。
 
 ## 焦点与滚动命令
 
