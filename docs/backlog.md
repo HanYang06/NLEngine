@@ -10,6 +10,26 @@
 4. 受阻：状态改 `受阻`，在条目下写一句具体的待决问题，然后跳下一条。
 5. 状态只有四种：`未做` / `进行` / `完成` / `受阻`。
 
+## P6 发布与脚手架（2026-12-15 起当前优先）
+
+用户 2026-12-15 决定：Python SDK、组件广度（P4-07 RTL / P4-08 第二批 / P4-09 真机）暂缓；先把 TS 主体做到可发布的 `0.1.0-alpha`，发 npm 包，再用 npm 脚手架（JS + Vite 先行，TS 随后）搭一个独立 web 项目 dogfood。P6 按编号推进，P6 之后 P4 剩余行再按需恢复。
+
+| 编号  | 问题                                                                                                                                  | 证据                                                   | 验收                                                                                                                                                                       | 状态 |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| P6-01 | 许可口径矛盾：`LICENSE` 是 Apache-2.0 文本而 README 写 MIT；五个包没有 `license` 字段；README 仍写内部包不发布                        | `LICENSE`、`README.md`、`packages/engine/package.json` | 仓库与五个 TS 包统一为 MIT（LICENSE 文本、包 `license` 字段、包内 LICENSE、README 口径一致）；`npm run check:docs`、`npm run check:packages` 通过                          | 完成 |
+| P6-02 | TS 包不能发布：全部 `private: true`、版本 `0.0.1`，缺 `files` / `exports` / 包 README，`dist/` 被 `.gitignore` 排除，没验证过打包产物 | `packages/engine/package.json`、`package.json`         | 五个包版本 `0.1.0-alpha`、去 private，`files` 覆盖 dist/styles/README/LICENSE，内部依赖同版本；`npm run verify:pack` 把 tarball 装进干净目录，import、类型、CSS 导出都通过 | 完成 |
+| P6-03 | 没有 npm 脚手架；用户无法用 `npm create` 起一个能跑的工程                                                                             | `packages/create-nlframework/`                         | `npm create nlframework@latest <dir>`（JS + Vite 模板）在空目录生成工程；`npm run verify:scaffold` 用打包产物安装、build，真浏览器打开页面有引擎渲染的 DOM                 | 未做 |
+| P6-04 | 脚手架只有 JS + Vite，没有 TypeScript 模板                                                                                            | `packages/create-nlframework/`                         | `--template ts` 生成的工程用 `npm run verify:scaffold` 同样通过                                                                                                            | 未做 |
+| P6-05 | 0.1.0-alpha 还没发到 npm                                                                                                              | —                                                      | 用户注册 npm 账号并登录后，发布五个 TS 包与脚手架；`npm view` 能查到、从 registry 安装的工程通过 `verify:scaffold`                                                         | 受阻 |
+| P6-06 | 没有独立的外部 dogfood 项目；仓库内示例都靠 workspace 解析                                                                            | —                                                      | 在仓库外新建 web 项目，只从 npm 安装已发布包（不引用 workspace / 相对路径），用框架搭出页面并回填缺陷                                                                      | 受阻 |
+| P6-07 | Python SDK 可发布状态未收口（原 P4-11 的 Python 部分）                                                                                | `packages/sdk-py/pyproject.toml`                       | 用户决定延后：等 0.1.0-alpha 与外部 dogfood 之后再排期，不在本轮验收                                                                                                       | 未做 |
+
+受阻与延后说明：
+
+- P6-05 待决：用户还没有 npm 账号，包名 scope（`@nl/*` 还是 `@nlframework/*`）未定；需要用户注册并登录 npm 后再发布。
+- P6-06 依赖 P6-05 完成。
+- P6-07 延后：不在 0.1.0-alpha 范围。
+
 ## P0 基本盘修复
 
 这组问题不是缺一个组件，而是写入契约、事件/焦点/表单行为、布局原语和验收方式系统性不完整。P0 未完成前不推进 P4 的剩余功能项；每条独立实现、独立验收、独立提交。
@@ -79,19 +99,20 @@
 
 ## P4 布局、组件与响应式
 
-| 编号  | 问题                                                                                                               | 证据                                                                       | 验收                                                                                                                                              | 状态 |
-| ----- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
-| P4-01 | slot 四处静默失效：`span` 无消费、`items=baseline` 无规则、`list` 不读 gap、`size` 只对 row/column 生效            | `schema/tree/tree.schema.json`、`packages/engine/src/kinds.ts`             | `packages/engine/test/engine.test.ts` 新增「slot 盒模型」；`schema/tree/invalid/slot-span.json` 被 schema 拒绝                                    | 完成 |
-| P4-02 | 盒模型只有 size/gap：没有 padding、min/max、flex 子项；base.css 没有 border-box                                    | `packages/engine/styles/base.css`、`packages/sdk-ts/styles/layout.css`     | `packages/engine/test/engine.test.ts`（slot 盒模型变量）；`tools/verify-responsive.mjs` 断言 padding/gap/min/max/grow 的计算样式                  | 完成 |
-| P4-03 | 响应式没有视口来源：协议没有 viewport，服务端 SDK 看不到 window                                                    | `packages/protocol/src/index.ts`、`packages/engine/src/host-dom.ts`        | `packages/engine/test/engine.test.ts`（视口回流不推进版本）；`packages/sdk-ts/test/viewport.test.ts`；`tools/verify-remote.mjs`「服务端收到视口」 | 完成 |
-| P4-04 | 移动端与断点基线缺失：没有媒体/容器查询、100vh、hover 粘连、触摸目标偏小                                           | `packages/engine/styles/base.css`、`packages/sdk-ts/styles/layout.css`     | `packages/sdk-ts/test/responsive.test.ts`（断点与 CSS 同步）；`tools/verify-responsive.mjs` 在 390/900/1180 三档断言骨架、网格、容器查询          | 完成 |
-| P4-05 | 组件面缺内容与表单件：没有 image / link / radio / spinner，控件没有 disabled，input 没有 type                      | `schema/tree/kinds.json`、`packages/engine/src/kinds.ts`                   | `packages/engine/test/engine.test.ts` 新增「组件第一批」；`tools/verify-gallery.mjs` 覆盖全部 kind                                                | 完成 |
-| P4-06 | 文档口径过期：kinds.md 还写 P1-01 缺陷、api.md 还说没有 app 用高层层、status 引用已删字段                          | `docs/kinds.md`、`docs/api.md`、`docs/status.md`                           | `npm run check:docs`；旧句子 grep 为空；新增 `docs/responsive.md` 并登记进索引                                                                    | 完成 |
-| P4-07 | RTL / 书写方向完全没做                                                                                             | —                                                                          | 根节点 `dir` 落成属性；`tools/verify-responsive.mjs` 增加一条 RTL 断言                                                                            | 未做 |
-| P4-08 | 组件第二批未做：table / date / popover / drawer / toast / skeleton                                                 | —                                                                          | 每个 kind 有 `packages/engine/test/engine.test.ts` 用例与 gallery 条目                                                                            | 未做 |
-| P4-09 | 真机与可访问性没有自动化：pointer: coarse 在 headless 里不可靠，没有 axe                                           | —                                                                          | `docs/responsive.md` 记录 iOS Safari / Android Chrome 走查结论；axe 脚本输出 0 critical                                                           | 未做 |
-| P4-10 | Python SDK 只有裸文件：没有 pyproject / README / 包布局，导入靠 sys.path                                           | `packages/sdk-py/pyproject.toml`、`packages/sdk-py/src/nl_sdk/__init__.py` | `uv build` 产出 `nl_sdk-0.0.1` wheel；`npm run verify:py` 新增「包按 src 布局可导入」                                                             | 完成 |
-| P4-11 | 两个 SDK 还没到可发布状态：TS 的 package.json 是 private，Python 的 README 仍写内部包；包名/版本/许可证/发布物未定 | `packages/sdk-ts/package.json`、`packages/sdk-py/pyproject.toml`           | 两个包页 README 可直接读；`npm pack --dry-run` 与 `uv build` 的产物装得上；发布策略在 README 里写清                                               | 未做 |
+| 编号  | 问题                                                                                                    | 证据                                                                       | 验收                                                                                                                                              | 状态 |
+| ----- | ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| P4-01 | slot 四处静默失效：`span` 无消费、`items=baseline` 无规则、`list` 不读 gap、`size` 只对 row/column 生效 | `schema/tree/tree.schema.json`、`packages/engine/src/kinds.ts`             | `packages/engine/test/engine.test.ts` 新增「slot 盒模型」；`schema/tree/invalid/slot-span.json` 被 schema 拒绝                                    | 完成 |
+| P4-02 | 盒模型只有 size/gap：没有 padding、min/max、flex 子项；base.css 没有 border-box                         | `packages/engine/styles/base.css`、`packages/sdk-ts/styles/layout.css`     | `packages/engine/test/engine.test.ts`（slot 盒模型变量）；`tools/verify-responsive.mjs` 断言 padding/gap/min/max/grow 的计算样式                  | 完成 |
+| P4-03 | 响应式没有视口来源：协议没有 viewport，服务端 SDK 看不到 window                                         | `packages/protocol/src/index.ts`、`packages/engine/src/host-dom.ts`        | `packages/engine/test/engine.test.ts`（视口回流不推进版本）；`packages/sdk-ts/test/viewport.test.ts`；`tools/verify-remote.mjs`「服务端收到视口」 | 完成 |
+| P4-04 | 移动端与断点基线缺失：没有媒体/容器查询、100vh、hover 粘连、触摸目标偏小                                | `packages/engine/styles/base.css`、`packages/sdk-ts/styles/layout.css`     | `packages/sdk-ts/test/responsive.test.ts`（断点与 CSS 同步）；`tools/verify-responsive.mjs` 在 390/900/1180 三档断言骨架、网格、容器查询          | 完成 |
+| P4-05 | 组件面缺内容与表单件：没有 image / link / radio / spinner，控件没有 disabled，input 没有 type           | `schema/tree/kinds.json`、`packages/engine/src/kinds.ts`                   | `packages/engine/test/engine.test.ts` 新增「组件第一批」；`tools/verify-gallery.mjs` 覆盖全部 kind                                                | 完成 |
+| P4-06 | 文档口径过期：kinds.md 还写 P1-01 缺陷、api.md 还说没有 app 用高层层、status 引用已删字段               | `docs/kinds.md`、`docs/api.md`、`docs/status.md`                           | `npm run check:docs`；旧句子 grep 为空；新增 `docs/responsive.md` 并登记进索引                                                                    | 完成 |
+| P4-07 | RTL / 书写方向完全没做                                                                                  | —                                                                          | 根节点 `dir` 落成属性；`tools/verify-responsive.mjs` 增加一条 RTL 断言                                                                            | 未做 |
+| P4-08 | 组件第二批未做：table / date / popover / drawer / toast / skeleton                                      | —                                                                          | 每个 kind 有 `packages/engine/test/engine.test.ts` 用例与 gallery 条目                                                                            | 未做 |
+| P4-09 | 真机与可访问性没有自动化：pointer: coarse 在 headless 里不可靠，没有 axe                                | —                                                                          | `docs/responsive.md` 记录 iOS Safari / Android Chrome 走查结论；axe 脚本输出 0 critical                                                           | 未做 |
+| P4-10 | Python SDK 只有裸文件：没有 pyproject / README / 包布局，导入靠 sys.path                                | `packages/sdk-py/pyproject.toml`、`packages/sdk-py/src/nl_sdk/__init__.py` | `uv build` 产出 `nl_sdk-0.0.1` wheel；`npm run verify:py` 新增「包按 src 布局可导入」                                                             | 完成 |
+
+原 P4-11 已拆分：TS 发布部分进入 P6-01、P6-02（当前优先）；Python 发布部分进入 P6-07（延后）。
 
 ## P5 工程基础加固
 

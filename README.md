@@ -60,6 +60,7 @@ npm run verify:notes # 高层层示例（createApp + Router）的端到端
 npm run verify:gallery # 组件展台 smoke（空页面必须失败）
 npm run verify:responsive # 三档视口 + 盒模型 + 容器查询
 npm run verify:foundation # 基础契约：载荷、焦点、a11y、slot/grid + axe
+npm run verify:pack # 把五个 TS 包 npm pack 成 tarball，装进干净工程验证 import / 类型 / CSS 导出
 npm run verify:py  # Python 造树 → JS 引擎渲染，需要 Python ≥ 3.10（自动找 PATH / DSH 运行时，或用 NL_PYTHON 指定）
 npm run verify:all # 八个验收脚本顺序跑（NL_SKIP_PY=1 可跳过 Python）
 ```
@@ -85,6 +86,7 @@ npm run verify:all # 八个验收脚本顺序跑（NL_SKIP_PY=1 可跳过 Python
 | `npm run verify:remote` / `verify:theme` / `verify:notes` / `verify:py` | 远程驱动 / 主题切换 / 高层层示例 / 跨语言             |
 | `npm run verify:responsive`                                             | 响应式示例：390 / 900 / 1180 三档 + 盒模型 + 容器查询 |
 | `npm run verify:foundation`                                             | 基础契约真浏览器验收 + axe 0 critical                 |
+| `npm run verify:pack`                                                   | 发布物验收：tarball 干净安装 + import / 类型 / CSS    |
 | `npm run verify:all`                                                    | 八个验收脚本顺序跑（`NL_SKIP_PY=1` 跳过 Python）      |
 | `npm run shot`                                                          | 给 gallery 截一张图                                   |
 | `npm run bench`                                                         | 性能基准（装载、更新、窗口化、map）                   |
@@ -144,6 +146,8 @@ tools/                  gen-kinds / serve / verify* / shot / bench / nl / check-
 
 引擎、Host、Kind、SDK、协议、错误码与实验层都在 [docs/api.md](docs/api.md)。
 
-## 许可与定位
+## 许可
 
-MIT。当前是**内部包**（`private: true`），不发布 npm；版本号统一 `0.0.1`，等 API 稳定后再谈发布。
+MIT，见 [LICENSE](LICENSE)：使用、修改、分发与二次开发都免费，保留版权与许可声明即可。
+
+发布与 npm 脚手架的当前进度见 [docs/status.md](docs/status.md)，待办与验收见 [docs/backlog.md](docs/backlog.md)。

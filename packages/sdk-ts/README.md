@@ -5,16 +5,15 @@ NLFramework 的 TypeScript 客户端：**造树、发消息、收消息**。
 
 SDK **不求值**：数据怎么变成节点，是引擎的事。
 
-> 当前 `0.0.1`，仓库内部包（`private: true`），还没发布到 npm；下面是发布后也成立的用法。
+> 当前版本 `0.1.0-alpha`：API 仍在早期；`Handle` / `Ui` / `App` / `Router` 是实验层，没有稳定性承诺。
 
 ## 装
 
 ```bash
-# 发布后
-npm i @nl/sdk @nl/engine @nl/components-basic @nl/theme
+npm i @nl/sdk @nl/engine @nl/protocol
+# 需要基础组件 / 主题时再装
+npm i @nl/components-basic @nl/theme
 ```
-
-仓库内开发直接用 workspace：先 `npm run build`，`apps/*` 直接 import `packages/*/dist`。
 
 ## 30 秒
 
@@ -90,10 +89,6 @@ styles/layout.css           布局组件样式（@nl/sdk/styles.css）
 
 ## 验收
 
-```bash
-npm test                  # SDK 单测（假宿主）
-npm run verify:notes      # 高层层 dogfood（createApp + Router）
-npm run verify:responsive # 布局组件 + 三档视口
-```
+仓库内运行 `npm test`、`npm run verify:notes` 与 `npm run verify:responsive`；发布包只带构建产物、样式、README 与 LICENSE。
 
 协议、组件契约与设计口径见仓库 `docs/`：`api.md`、`kinds.md`、`responsive.md`。

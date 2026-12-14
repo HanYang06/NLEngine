@@ -1,9 +1,29 @@
 {
   "name": "@nl/protocol",
-  "version": "0.0.1",
-  "private": true,
+  "version": "0.1.0-alpha",
+  "license": "MIT",
+  "description": "NLFramework 的树与消息协议类型定义",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
-  "sideEffects": false
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/HanYang06/NLFramework.git",
+    "directory": "packages/protocol"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
 }

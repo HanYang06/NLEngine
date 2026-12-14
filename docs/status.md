@@ -172,3 +172,10 @@
 | 依赖卫生                             | ✅   | `vitest` 4.1.11、`.github/dependabot.yml`、`npm audit --audit-level=critical` | 仍有 dev 依赖的 moderate 告警      |
 | 工作区卫生                           | ✅   | `.gitignore`、`git status`                                                    | —                                  |
 | 跨平台运行端到端                     | ✅   | `tools/browser.mjs`（NL_BROWSER + Win/macOS/Linux 路径）                      | CI 的 e2e 仍只在 Windows runner 跑 |
+
+## 发布与脚手架
+
+| 能力                               | 状态 | 证据                                                                                                      | 缺口                                |
+| ---------------------------------- | ---- | --------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| MIT 许可与包许可字段               | ✅   | `LICENSE`、各包 `LICENSE`、`packages/engine/package.json`（`license: MIT`）、`tools/check-packages.mjs`   | —                                   |
+| `0.1.0-alpha` 发布元数据与 tarball | ✅   | `tools/verify-pack.mjs` → `npm run verify:pack`（npm pack → 干净工程离线安装 → import / 类型 / CSS 导出） | 包名 scope 待 npm 账号确定（P6-05） |

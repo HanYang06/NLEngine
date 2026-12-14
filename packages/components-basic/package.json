@@ -1,7 +1,8 @@
 {
   "name": "@nl/components-basic",
-  "version": "0.0.1",
-  "private": true,
+  "version": "0.1.0-alpha",
+  "license": "MIT",
+  "description": "NLFramework 的基础组件包：card / item / panel / split",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -12,7 +13,21 @@
     },
     "./styles.css": "./styles/basic.css"
   },
+  "files": [
+    "dist",
+    "styles",
+    "README.md",
+    "LICENSE"
+  ],
   "dependencies": {
-    "@nl/engine": "0.0.1"
+    "@nl/engine": "0.1.0-alpha"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/HanYang06/NLFramework.git",
+    "directory": "packages/components-basic"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

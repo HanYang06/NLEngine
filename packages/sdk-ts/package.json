@@ -1,7 +1,8 @@
 {
   "name": "@nl/sdk",
-  "version": "0.0.1",
-  "private": true,
+  "version": "0.1.0-alpha",
+  "license": "MIT",
+  "description": "NLFramework 的 TypeScript SDK：造树、发消息、收消息",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -12,7 +13,21 @@
     },
     "./styles.css": "./styles/layout.css"
   },
+  "files": [
+    "dist",
+    "styles",
+    "README.md",
+    "LICENSE"
+  ],
   "dependencies": {
-    "@nl/protocol": "0.0.1"
+    "@nl/protocol": "0.1.0-alpha"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/HanYang06/NLFramework.git",
+    "directory": "packages/sdk-ts"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

@@ -1,7 +1,8 @@
 {
   "name": "@nl/theme",
-  "version": "0.0.1",
-  "private": true,
+  "version": "0.1.0-alpha",
+  "license": "MIT",
+  "description": "NLFramework 的主题控制器与主题 token",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -13,5 +14,19 @@
     "./themes/dark.css": "./styles/themes/dark.css",
     "./themes/light.css": "./styles/themes/light.css",
     "./tokens.json": "./styles/tokens.json"
+  },
+  "files": [
+    "dist",
+    "styles",
+    "README.md",
+    "LICENSE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/HanYang06/NLFramework.git",
+    "directory": "packages/theme"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }
