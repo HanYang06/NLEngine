@@ -1365,6 +1365,186 @@ describe("表单 kind", () => {
     engine.install(d);
     expect(faults.join("|")).toContain("类型不对");
   });
+
+  const nativeDoc = (): TreeDocument => ({
+    schema: "nlframework.tree/1",
+    version: 1,
+    root: {
+      id: id(1),
+      kind: "column",
+      order: 0,
+      layout: [
+        {
+          id: id(2),
+          kind: "input",
+          order: 10,
+          settings: {
+            name: "email",
+            autocomplete: "email",
+            required: true,
+            readonly: true,
+            minlength: 3,
+            maxlength: 64,
+            pattern: "[^@]+@[^@]+",
+          },
+        },
+        {
+          id: id(3),
+          kind: "textarea",
+          order: 20,
+          settings: {
+            name: "bio",
+            autocomplete: "off",
+            required: true,
+            readonly: true,
+            minlength: 2,
+            maxlength: 200,
+          },
+        },
+        {
+          id: id(4),
+          kind: "select",
+          order: 30,
+          settings: {
+            name: "fruit",
+            autocomplete: "off",
+            required: true,
+            options: [{ value: "a", label: "A" }],
+          },
+        },
+      ],
+    },
+  });
+  function setupWithFaults(d: TreeDocument) {
+    const host = new FakeHost();
+    const container = host.create("div") as FakeEl;
+    const faults: string[] = [];
+    const engine = new Engine({ host, container, onFault: (e) => faults.push(e.name + ": " + e.message) });
+    engine.install(d);
+    return { host, container, engine, faults };
+  }
+
+  it("input：name/autocomplete/required/readonly/minlength/maxlength/pattern 落原生属性，可 patch 清除", () => {
+    const { container, engine, faults } = setupWithFaults(nativeDoc());
+    expect(faults).toEqual([]);
+    const el = byId(container, id(2))!;
+    expect(el.tag).toBe("input");
+    expect(el.attrs.get("name")).toBe("email");
+    expect(el.attrs.get("autocomplete")).toBe("email");
+    expect(el.attrs.get("minlength")).toBe("3");
+    expect(el.attrs.get("maxlength")).toBe("64");
+    expect(el.attrs.get("pattern")).toBe("[^@]+@[^@]+");
+    expect(el.props.get("required")).toBe(true);
+    expect(el.props.get("readOnly")).toBe(true);
+
+    engine.patch(
+      id(2),
+      {
+        "settings.name": "",
+        "settings.autocomplete": "",
+        "settings.pattern": "",
+        "settings.required": false,
+        "settings.readonly": false,
+      },
+      ["settings.minlength", "settings.maxlength"],
+    );
+    expect(el.attrs.get("name")).toBeUndefined();
+    expect(el.attrs.get("autocomplete")).toBeUndefined();
+    expect(el.attrs.get("pattern")).toBeUndefined();
+    expect(el.attrs.get("minlength")).toBeUndefined();
+    expect(el.attrs.get("maxlength")).toBeUndefined();
+    expect(el.props.get("required")).toBe(false);
+    expect(el.props.get("readOnly")).toBe(false);
+
+    engine.patch(id(2), { "settings.required": true, "settings.readonly": true });
+    expect(el.props.get("required")).toBe(true);
+    expect(el.props.get("readOnly")).toBe(true);
+  });
+
+  it("textarea：name/autocomplete/required/readonly/minlength/maxlength 落原生属性，可 patch 清除", () => {
+    const { container, engine, faults } = setupWithFaults(nativeDoc());
+    expect(faults).toEqual([]);
+    const el = byId(container, id(3))!;
+    expect(el.tag).toBe("textarea");
+    expect(el.attrs.get("name")).toBe("bio");
+    expect(el.attrs.get("autocomplete")).toBe("off");
+    expect(el.attrs.get("minlength")).toBe("2");
+    expect(el.attrs.get("maxlength")).toBe("200");
+    expect(el.props.get("required")).toBe(true);
+    expect(el.props.get("readOnly")).toBe(true);
+
+    engine.patch(
+      id(3),
+      {
+        "settings.name": "",
+        "settings.autocomplete": "",
+        "settings.required": false,
+        "settings.readonly": false,
+      },
+      ["settings.minlength", "settings.maxlength"],
+    );
+    expect(el.attrs.get("name")).toBeUndefined();
+    expect(el.attrs.get("autocomplete")).toBeUndefined();
+    expect(el.attrs.get("minlength")).toBeUndefined();
+    expect(el.attrs.get("maxlength")).toBeUndefined();
+    expect(el.props.get("required")).toBe(false);
+    expect(el.props.get("readOnly")).toBe(false);
+  });
+
+  it("select：name/autocomplete/required 落原生属性，可 patch 清除", () => {
+    const { container, engine, faults } = setupWithFaults(nativeDoc());
+    expect(faults).toEqual([]);
+    const el = byId(container, id(4))!;
+    expect(el.tag).toBe("select");
+    expect(el.attrs.get("name")).toBe("fruit");
+    expect(el.attrs.get("autocomplete")).toBe("off");
+    expect(el.props.get("required")).toBe(true);
+
+    engine.patch(id(4), {
+      "settings.name": "",
+      "settings.autocomplete": "",
+      "settings.required": false,
+    });
+    expect(el.attrs.get("name")).toBeUndefined();
+    expect(el.attrs.get("autocomplete")).toBeUndefined();
+    expect(el.props.get("required")).toBe(false);
+  });
+
+  it("P9-06：没有 setProp 的宿主退回布尔 attribute", () => {
+    const host = new FakeHost();
+    Object.defineProperty(host, "setProp", { value: undefined, configurable: true });
+    const container = host.create("div") as FakeEl;
+    const engine = new Engine({ host, container });
+    engine.install(nativeDoc());
+    const el = byId(container, id(2))!;
+    expect(el.attrs.get("required")).toBe("true");
+    expect(el.attrs.get("readonly")).toBe("true");
+    engine.patch(id(2), { "settings.required": false, "settings.readonly": false });
+    expect(el.attrs.get("required")).toBeUndefined();
+    expect(el.attrs.get("readonly")).toBeUndefined();
+  });
+
+  it("P9-06：表单字段类型不对整条 patch 被拒且不改 DOM", () => {
+    const { container, engine, faults } = setupWithFaults(nativeDoc());
+    const before = faults.length;
+    const input = byId(container, id(2))!;
+    const textarea = byId(container, id(3))!;
+    const select = byId(container, id(4))!;
+    engine.patch(id(2), { "settings.required": "yes" });
+    engine.patch(id(2), { "settings.minlength": "3" });
+    engine.patch(id(2), { "settings.name": 123 });
+    engine.patch(id(2), { "settings.pattern": 123 });
+    engine.patch(id(3), { "settings.maxlength": 1.5 });
+    engine.patch(id(4), { "settings.required": 1 });
+    expect(faults.length - before).toBeGreaterThanOrEqual(6);
+    expect(faults.filter((f) => f.startsWith("settings:")).length).toBeGreaterThanOrEqual(6);
+    expect(input.attrs.get("name")).toBe("email");
+    expect(input.attrs.get("minlength")).toBe("3");
+    expect(input.attrs.get("pattern")).toBe("[^@]+@[^@]+");
+    expect(input.props.get("required")).toBe(true);
+    expect(textarea.attrs.get("maxlength")).toBe("200");
+    expect(select.props.get("required")).toBe(true);
+  });
 });
 
 describe("modal", () => {

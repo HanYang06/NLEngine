@@ -486,7 +486,7 @@ export class Engine {
     return issues;
   }
 
-  /** aria-labelledby / describedBy / tab.controls 的 IDREF 必须是现存节点 id（空格分隔）。 */
+  /** a11y 的 labelledBy / describedBy / controls / errormessage 与 tab.controls 的 IDREF 必须是现存节点 id（空格分隔）。 */
   private referenceNodeIssues(node: unknown, known: Set<string>): ValidationIssue[] {
     if (!isRecord(node)) return [];
     const issues: ValidationIssue[] = [];
@@ -506,6 +506,8 @@ export class Engine {
     if (isRecord(node.a11y)) {
       check(node.a11y.labelledBy, "a11y.labelledBy");
       check(node.a11y.describedBy, "a11y.describedBy");
+      check(node.a11y.controls, "a11y.controls");
+      check(node.a11y.errormessage, "a11y.errormessage");
     }
     if (node.kind === "tab" && isRecord(node.settings)) check(node.settings.controls, "tab.controls");
     return issues;

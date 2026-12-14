@@ -40,6 +40,13 @@ const setDisabled = (host: Host, el: El, disabled: boolean): void => {
   if (host.setProp) host.setProp(el, "disabled", disabled);
   else host.setAttr(el, "disabled", disabled ? "true" : null);
 };
+const intAttr = (v: unknown): string | null =>
+  typeof v === "number" && Number.isFinite(v) ? String(v) : null;
+/** 原生布尔属性走 property；没有 setProp 的宿主退回布尔 attribute。 */
+const setFlag = (host: Host, el: El, prop: string, attr: string, on: boolean): void => {
+  if (host.setProp) host.setProp(el, prop, on);
+  else host.setAttr(el, attr, on ? "true" : null);
+};
 
 function applySlot(ctx: KindCtx, h: Handle): void {
   const { host, node } = ctx;
@@ -139,6 +146,14 @@ export function applyCommon(ctx: KindCtx, h: Handle, base: string): void {
   host.setAttr(h.el, "aria-labelledby", a?.labelledBy ?? null);
   host.setAttr(h.el, "aria-describedby", a?.describedBy ?? null);
   host.setAttr(h.el, "aria-live", a?.live ?? null);
+  host.setAttr(h.el, "aria-level", typeof a?.level === "number" ? String(a.level) : null);
+  host.setAttr(h.el, "aria-expanded", typeof a?.expanded === "boolean" ? String(a.expanded) : null);
+  host.setAttr(h.el, "aria-controls", a?.controls ?? null);
+  host.setAttr(h.el, "aria-current", a?.current ?? null);
+  host.setAttr(h.el, "aria-haspopup", a?.hasPopup ?? null);
+  host.setAttr(h.el, "aria-invalid", typeof a?.invalid === "boolean" ? String(a.invalid) : null);
+  host.setAttr(h.el, "aria-required", typeof a?.required === "boolean" ? String(a.required) : null);
+  host.setAttr(h.el, "aria-errormessage", a?.errormessage ?? null);
   // 布尔类 settings 统一落成 data-*，样式只认一套
   const fields = KIND_FIELDS[node.kind as keyof typeof KIND_FIELDS] ?? {};
   for (const key of Object.keys(fields)) {
@@ -273,6 +288,13 @@ const input: Kind = {
     applyCommon(ctx, h, "nl-input");
     ctx.host.setAttr(h.el, "type", str(ctx.node, "type", "text") || "text");
     ctx.host.setAttr(h.el, "placeholder", str(ctx.node, "placeholder"));
+    ctx.host.setAttr(h.el, "name", str(ctx.node, "name") || null);
+    ctx.host.setAttr(h.el, "autocomplete", str(ctx.node, "autocomplete") || null);
+    ctx.host.setAttr(h.el, "minlength", intAttr(val(ctx.node, "minlength")));
+    ctx.host.setAttr(h.el, "maxlength", intAttr(val(ctx.node, "maxlength")));
+    ctx.host.setAttr(h.el, "pattern", str(ctx.node, "pattern") || null);
+    setFlag(ctx.host, h.el, "required", "required", Boolean(val(ctx.node, "required")));
+    setFlag(ctx.host, h.el, "readOnly", "readonly", Boolean(val(ctx.node, "readonly")));
     setDisabled(ctx.host, h.el, Boolean(val(ctx.node, "disabled")));
     // 输入法合成期间（拼音打一半）绝不能写 value，否则候选框会被打断
     if (ctx.host.isComposing?.(h.el)) return;
@@ -315,6 +337,12 @@ const textarea: Kind = {
     host.setAttr(h.el, "placeholder", str(node, "placeholder"));
     const rows = val(node, "rows");
     host.setAttr(h.el, "rows", typeof rows === "number" ? String(rows) : null);
+    host.setAttr(h.el, "name", str(node, "name") || null);
+    host.setAttr(h.el, "autocomplete", str(node, "autocomplete") || null);
+    host.setAttr(h.el, "minlength", intAttr(val(node, "minlength")));
+    host.setAttr(h.el, "maxlength", intAttr(val(node, "maxlength")));
+    setFlag(host, h.el, "required", "required", Boolean(val(node, "required")));
+    setFlag(host, h.el, "readOnly", "readonly", Boolean(val(node, "readonly")));
     setDisabled(host, h.el, Boolean(val(node, "disabled")));
     if (host.isComposing?.(h.el)) return;
     const v = str(node, "value");
@@ -382,6 +410,9 @@ const select: Kind = {
     applyCommon(ctx, h, "nl-select");
     const { host, node } = ctx;
     const options = parseOptions(val(node, "options"));
+    host.setAttr(h.el, "name", str(node, "name") || null);
+    host.setAttr(h.el, "autocomplete", str(node, "autocomplete") || null);
+    setFlag(host, h.el, "required", "required", Boolean(val(node, "required")));
     setDisabled(host, h.el, Boolean(val(node, "disabled")));
     const prev = selectEntries.get(h.el as object) ?? [];
     const byValue = new Map(prev.map((entry) => [entry.value, entry]));

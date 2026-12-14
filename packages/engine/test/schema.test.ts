@@ -54,6 +54,43 @@ describe("树格式", () => {
     expect(validate({ ...base, a11y: { live: "loud" } })).toBe(false);
   });
 
+  it("a11y.level 受 schema 约束为 1–6 的整数", () => {
+    const base = { id: "a".repeat(16), kind: "text" };
+    for (const level of [1, 2, 3, 4, 5, 6]) {
+      expect(validate({ ...base, a11y: { role: "heading", level } }), String(level)).toBe(true);
+    }
+    for (const level of [0, 7, 1.5, "2"]) {
+      expect(validate({ ...base, a11y: { role: "heading", level } }), String(level)).toBe(false);
+    }
+  });
+
+  it("a11y 的 expanded/controls/current/hasPopup 受 schema 约束", () => {
+    const base = { id: "a".repeat(16), kind: "button" };
+    expect(
+      validate({
+        ...base,
+        a11y: { expanded: false, controls: "b".repeat(16), current: "step", hasPopup: "dialog" },
+      }),
+    ).toBe(true);
+    expect(validate({ ...base, a11y: { expanded: "false" } })).toBe(false);
+    expect(validate({ ...base, a11y: { controls: "" } })).toBe(false);
+    expect(validate({ ...base, a11y: { current: "today" } })).toBe(false);
+    expect(validate({ ...base, a11y: { hasPopup: "tooltip" } })).toBe(false);
+  });
+
+  it("a11y 的 invalid/required/errormessage 受 schema 约束", () => {
+    const base = { id: "a".repeat(16), kind: "input" };
+    expect(
+      validate({
+        ...base,
+        a11y: { invalid: true, required: false, errormessage: "b".repeat(16) },
+      }),
+    ).toBe(true);
+    expect(validate({ ...base, a11y: { invalid: "true" } })).toBe(false);
+    expect(validate({ ...base, a11y: { required: 1 } })).toBe(false);
+    expect(validate({ ...base, a11y: { errormessage: "" } })).toBe(false);
+  });
+
   // 非法样本必须真的非法：shape 类由 schema 兜住，semantic 类只保证文件在（没有语义校验器）。
   const manifest = JSON.parse(readFileSync(join(invalidDir, "manifest.json"), "utf8")) as Array<{
     file: string;
