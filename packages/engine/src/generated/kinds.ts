@@ -31,10 +31,7 @@ export interface SelectOption {
 }
 
 export interface KindSettingsMap {
-  app: {
-    name?: string;
-    version?: string;
-  };
+  app: Record<never, never>;
   button: {
     text?: string;
     variant?: string;
@@ -105,7 +102,7 @@ export type SettingsOf<K extends KindName> = KindSettingsMap[K];
 
 /** 每个核心 kind 允许的字段与类型，运行时校验也用这份 */
 export const KIND_FIELDS: Record<string, Record<string, SettingType>> = {
-  app: { name: "string", version: "string" },
+  app: {  },
   button: { text: "string", variant: "string", disabled: "boolean" },
   checkbox: { label: "string", checked: "boolean", disabled: "boolean" },
   column: {  },

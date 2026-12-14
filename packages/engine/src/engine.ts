@@ -17,6 +17,7 @@ import {
 } from "./store.js";
 import type { EventMessage, Id, Node, TreeDocument } from "./types.js";
 import type { InboundMessage, OutboundMessage } from "./protocol.js";
+import { settingValueOk, validateNodeShallow, validateTree } from "./validate.js";
 
 /** 出错分类：外面可以按这个做重试/降级策略 */
 export type FaultCode =
@@ -65,18 +66,6 @@ function randomId(): Id {
   const bytes = new Uint8Array(8);
   crypto.getRandomValues(bytes);
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-/** 契约里的 "options" 类型：数组，每项至少有一个字符串 value，label 可省 */
-function isOptions(value: unknown): boolean {
-  return (
-    Array.isArray(value) &&
-    value.every((item) => {
-      if (item === null || typeof item !== "object") return false;
-      const rec = item as Record<string, unknown>;
-      return typeof rec.value === "string" && (rec.label === undefined || typeof rec.label === "string");
-    })
-  );
 }
 
 export class Engine {
@@ -261,6 +250,37 @@ export class Engine {
     return typeof node.order === "number" ? node.order : (layoutIndex + 1) * 10;
   }
 
+  /** 校验节点字段与它的 collection 模板；返回是否没有新的契约问题。 */
+  private validateNodeFields(node: Node): boolean {
+    let ok = true;
+    for (const issue of validateNodeShallow(node, "节点 " + node.id, (kind) => this.kindFields.get(kind))) {
+      this.fault(issue.code, issue.message);
+      ok = false;
+    }
+    const collection = (node as { collection?: unknown }).collection;
+    if (collection !== null && typeof collection === "object" && !Array.isArray(collection)) {
+      const templates = (collection as { templates?: unknown }).templates;
+      if (templates !== null && typeof templates === "object" && !Array.isArray(templates)) {
+        for (const template of Object.values(templates as Record<string, unknown>)) {
+          for (const issue of validateTree(template, (kind) => this.kindFields.get(kind), true)) {
+            this.fault(issue.code, issue.message);
+            ok = false;
+          }
+        }
+      }
+    }
+    return ok;
+  }
+
+  private boundValueOk(kind: string, fieldSegs: string[], value: unknown): boolean {
+    const fields = this.kindFields.get(kind);
+    if (!fields) return true;
+    if (fieldSegs.length !== 1) return false;
+    const want = fields[fieldSegs[0]!];
+    if (!want) return false;
+    return value === undefined || value === null || settingValueOk(want, value);
+  }
+
   /** 建一个节点自己的记录：重复 id、超深、契约问题都在这里处理 */
   private admit(
     node: Node,
@@ -280,34 +300,7 @@ export class Engine {
       return { rec: dup, fresh: false };
     }
     if (!this.kinds[node.kind]) this.fault("kind", "未知 kind：" + node.kind + "（节点 " + node.id + "）");
-    const fields = this.kindFields.get(node.kind);
-    if (fields) {
-      for (const [key, value] of Object.entries(node.settings ?? {})) {
-        if (value === undefined || value === null) continue;
-        const want = fields[key];
-        if (!want) {
-          this.fault(
-            "settings",
-            "settings 字段不在契约里：" + node.kind + "." + key + "（节点 " + node.id + "）",
-          );
-          continue;
-        }
-        const ok =
-          want === "integer"
-            ? Number.isInteger(value)
-            : want === "options"
-              ? isOptions(value)
-              : typeof value === want;
-        if (!ok)
-          this.fault(
-            "settings",
-            "settings 类型不对：" + node.kind + "." + key + " 应为 " + want + "（节点 " + node.id + "）",
-          );
-      }
-    }
-    if (node.collection && (node.layout?.length ?? 0) > 0) {
-      this.fault("collection", "collection 与 layout 不能同时存在（节点 " + node.id + "）");
-    }
+    this.validateNodeFields(node);
 
     const rec = this.store.add(
       {
@@ -354,16 +347,11 @@ export class Engine {
     const bind = rec.node.bind;
     if (!bind || Object.keys(bind).length === 0) return;
     const pairs: Bound[] = [];
+    const fields = this.kindFields.get(rec.node.kind);
     for (const [field, dataPath] of Object.entries(bind)) {
       const bad = unsafePathSegment(field) ?? unsafePathSegment(dataPath);
-      if (bad) {
-        this.fault("path", "bind 路径不安全（不能经过原型链）：" + rec.node.id + "." + field + " → " + dataPath + "（" + bad + "）");
-        continue;
-      }
-      if (dataPath.startsWith("item.")) {
-        this.fault("bind", "静态节点不能用 item. 作用域：" + rec.node.id + "." + field);
-        continue;
-      }
+      if (bad || dataPath.startsWith("item.")) continue;
+      if (fields && (field.includes(".") || !Object.hasOwn(fields, field))) continue;
       pairs.push({ nodeId: rec.node.id, fieldSegs: segsOf(field), pathSegs: segsOf(dataPath) });
       let set = this.bindIndex.get(dataPath);
       if (!set) {
@@ -399,6 +387,13 @@ export class Engine {
     for (const { fieldSegs, pathSegs } of pairs) {
       const next = getSegs(this.data, pathSegs);
       if (sameValue(getSegs(settings, fieldSegs), next)) continue;
+      if (!this.boundValueOk(rec.node.kind, fieldSegs, next)) {
+        this.fault(
+          "settings",
+          "绑定值类型不对：" + rec.node.kind + "." + fieldSegs.join(".") + "（节点 " + rec.node.id + "）",
+        );
+        return false;
+      }
       setSegs(settings, fieldSegs, next);
       changed = true;
     }
@@ -452,6 +447,7 @@ export class Engine {
     const rec = this.store.get(at);
     if (!rec) return this.fault("tree", "replace 失败：找不到节点 " + at);
     if (next.id !== at) return this.fault("tree", "replace 失败：with.id 必须等于 at");
+    if (!this.validateNodeFields(next)) return;
     const index = layoutIndex ?? rec.layoutIndex;
     rec.layoutIndex = index;
 
@@ -541,25 +537,30 @@ export class Engine {
   patch(at: Id, set: Record<string, unknown>, unset: string[] = []): void {
     const rec = this.store.get(at);
     if (!rec) return this.fault("tree", "patch 失败：找不到节点 " + at);
-    for (const path of [...Object.keys(set), ...unset]) {
+    const paths = [...Object.keys(set), ...unset];
+    for (const path of paths) {
       const bad = unsafePathSegment(path);
       if (bad) return this.fault("path", "patch 路径不安全：" + path + "（" + bad + "）");
     }
+    const PATCHABLE = new Set(["settings", "slot", "a11y", "class", "title", "on"]);
+    for (const path of paths) {
+      const root = path.split(".")[0]!;
+      if (!PATCHABLE.has(root)) {
+        return this.fault("tree", "patch 不能修改节点结构字段：" + path + "（节点 " + at + "）");
+      }
+      if (root === "settings" && path.split(".").length !== 2) {
+        return this.fault("settings", "patch 只能直接写 settings 的顶层字段：" + path + "（节点 " + at + "）");
+      }
+    }
+    const candidate = JSON.parse(JSON.stringify(rec.node)) as Record<string, unknown>;
+    for (const [path, value] of Object.entries(set)) setPath(candidate, path, value);
+    for (const path of unset) setPath(candidate, path, null);
+    for (const issue of validateNodeShallow(candidate, "节点 " + at, (kind) => this.kindFields.get(kind))) {
+      return this.fault(issue.code, issue.message);
+    }
     const target = rec.node as unknown as Record<string, unknown>;
-    const fields = this.kindFields.get(rec.node.kind);
     let changed = false;
     for (const [p, v] of Object.entries(set)) {
-      // patch 也得守契约，不能绕过 build 时的校验
-      if (p.startsWith("settings.")) {
-        const field = p.slice("settings.".length).split(".")[0]!;
-        if (fields && !(field in fields)) {
-          this.fault(
-            "settings",
-            "patch 的字段不在契约里：" + rec.node.kind + "." + field + "（节点 " + at + "）",
-          );
-          continue;
-        }
-      }
       if (sameValue(getPath(target, p), v)) continue;
       setPath(target, p, v);
       changed = true;
@@ -1051,6 +1052,10 @@ export class Engine {
           const next = getSegs(item, b.pathSegs);
           const settings = rec.node.settings ?? {};
           if (sameValue(getSegs(settings, b.fieldSegs), next)) continue;
+          if (!this.boundValueOk(rec.node.kind, b.fieldSegs, next)) {
+            this.fault("settings", "集合绑定值类型不对：" + rec.node.kind + "." + b.fieldSegs.join(".") + "（节点 " + b.nodeId + "）");
+            continue;
+          }
           rec.node.settings = { ...settings };
           setSegs(rec.node.settings as Record<string, unknown>, b.fieldSegs, next);
           this.renderer.patchNode(rec);
@@ -1114,6 +1119,10 @@ export class Engine {
         const next = getSegs(item, b.pathSegs);
         const settings = node.node.settings ?? {};
         if (sameValue(getSegs(settings, b.fieldSegs), next)) continue;
+        if (!this.boundValueOk(node.node.kind, b.fieldSegs, next)) {
+          this.fault("settings", "集合绑定值类型不对：" + node.node.kind + "." + b.fieldSegs.join(".") + "（节点 " + b.nodeId + "）");
+          continue;
+        }
         node.node.settings = { ...settings };
         setSegs(node.node.settings as Record<string, unknown>, b.fieldSegs, next);
         this.renderer.patchNode(node);

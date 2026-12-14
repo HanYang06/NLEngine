@@ -53,7 +53,7 @@ const card = defineKind({
 ## settings 越界就报错
 
 节点的 settings 里出现契约外字段，引擎当场报 `fault("settings")`，不是静默忽略。
-`patch` 走 `"settings.xxx"` 时也守同一份契约。
+`patch` 走 `"settings.xxx"` 时也守同一份契约：字段必须存在且类型正确。静态 bind 的字段名、数据值也走同一套校验。
 
 ## 加一个组件要动哪几处
 

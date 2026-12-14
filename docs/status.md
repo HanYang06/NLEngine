@@ -22,14 +22,14 @@
 | -------------------------------------------------------------------- | ---- | --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
 | 整树装载 `install`                                                   | ✅   | `packages/engine/test/engine.test.ts`（装载）                                                                         | —                                                                                      |
 | 分块装载 `installChunked`                                            | ✅   | `packages/engine/test/engine.test.ts`（分块装载）、`tools/verify.mjs`（`apps/demo/chunked.html` 真浏览器对比）        | —                                                                                      |
-| 单节点 `patch` | ⚠️ | `packages/engine/test/engine.test.ts`（单节点更新） | P0-02：`patch` 不校验类型，且可以写 id / kind / layout 等结构字段 |
+| 单节点 `patch` | ⚠️ | `packages/engine/test/engine.test.ts`（单节点更新）、`packages/engine/test/contract.test.ts`（类型与结构字段校验） | P0-03：拒绝后的 resync / 原子语义未完成 |
 | 局部树 `replace` | ⚠️ | `packages/engine/test/engine.test.ts`（局部树更新） | P0-04：索引同步与借用外部 id 的边界未守住 |
 | 数据更新 `applyData`（数组 / map / select / 嵌套集合） | ⚠️ | `packages/engine/test/engine.test.ts`（数据更新、map 形态、select、嵌套集合） | P0-01 / P0-04：路径可沿原型链，collection key 缺失/重复不拒绝 |
 | 换页 `activate`（收起来、上限、焦点、滚动）                          | ✅   | `packages/engine/test/engine.test.ts`（路由、换页保住状态）                                                           | —                                                                                      |
 | 重排只搬该搬的（LIS）                                                | ✅   | `packages/engine/test/engine.test.ts`（重排只搬该搬的）                                                               | —                                                                                      |
 | 事件委托与冒泡 | ⚠️ | `packages/engine/test/protocol.test.ts`（事件冒泡）、`packages/engine/test/engine.test.ts`（事件扩展） | P0-05 / P0-06：只有 13 种事件、载荷仅字符串；只调最近 handler，无 stop |
 | `on` 的 `{ action, prevent }` 形式                                   | ✅   | `packages/engine/test/engine.test.ts`（对象形式与祖先 prevent）、`tools/verify.mjs`（prevent 生效）                   | —                                                                                      |
-| 静态 `bind` | ⚠️ | `packages/engine/test/engine.test.ts`（静态 bind） | P0-02：绑定的字段名与类型绕过 settings 契约 |
+| 静态 `bind` | ✅   | `packages/engine/test/engine.test.ts`（静态 bind）、`packages/engine/test/contract.test.ts`（字段与数据类型校验） | — |
 | 窗口化 `collection.window`                                           | ✅   | `packages/engine/test/engine.test.ts`（窗口化、形状与 itemHeight 校验）、`tools/verify.mjs`                           | 变高行有意不做，替代方案见 windowing.md                                                |
 | 几何回流（滚动）                                                     | ✅   | `packages/engine/test/engine.test.ts`（几何回流）、`tools/verify.mjs`                                                 | —                                                                                      |
 | 几何回流（尺寸变化）                                                 | ✅   | `tools/verify.mjs`（resize 触发几何重报）                                                                             | 无单测，靠 e2e                                                                         |
@@ -37,11 +37,11 @@
 | 深树（迭代建 / 挂 / 卸，2000 层）                                    | ✅   | `packages/engine/test/engine.test.ts`（深树）                                                                         | 默认上限 10000 层，只是数据体检                                                        |
 | 路径与数据结构安全（自有属性、原型保护） | ✅   | `packages/engine/test/safety.test.ts`（读取不走原型、写入/合并拒绝危险路径、data/patch/bind 产生 path fault） | 协议消息体校验见 P0-03 |
 | 更新原子性与结构不变量 | ⚠️ | `packages/engine/test/engine.test.ts`（运行时异常隔离） | P0-03 / P0-04：校验拒绝不保证原子；索引在 replace 后可能失配；collection key 不严格 |
-| settings 契约校验 | ⚠️ | `packages/engine/test/engine.test.ts`（组件契约、patch 也要守契约） | P0-02 / P0-03：只查字段名不查类型；校验失败可留下半应用状态 |
+| settings 契约校验 | ⚠️ | `packages/engine/test/engine.test.ts`（组件契约）、`packages/engine/test/contract.test.ts`（patch/slot/a11y/on/collection/bind 校验） | P0-03：校验失败尚非原子拒绝 |
 | 运行时异常隔离                                                       | ✅   | `packages/engine/test/engine.test.ts`（运行时异常隔离）                                                               | —                                                                                      |
 | 卸载钩子 `destroy`                                                   | ✅   | `packages/engine/test/kind.test.ts`（重新 install 时先卸载）、`packages/engine/test/engine.test.ts`（运行时异常隔离） | —                                                                                      |
 | 子节点顺序语义                                                       | ✅   | `packages/engine/test/engine.test.ts`（顺序语义）、`packages/sdk-ts/test/sdk.test.ts`（节点顺序）                     | —                                                                                      |
-| 死字段（`emit` / `source` / `ledger` / `unimplemented` / `partial`） | ⚠️ | `schema/tree/tree.schema.json`、`packages/engine/test/schema.test.ts`（SDK 文档过 schema） | P0-02：P1-09 那批已删，但 `app.name` / `app.version` 仍是无行为字段 |
+| 死字段（`emit` / `source` / `ledger` / `unimplemented` / `partial`）与声明字段行为 | ✅   | `packages/engine/test/schema.test.ts`（SDK 文档过 schema）、`packages/engine/test/contract.test.ts`（字段行为矩阵；`app.name/version` 已删除） | — |
 | 盒模型 `slot`（size / min / max / padding / gap / flex） | ⚠️ | `packages/engine/test/engine.test.ts`（slot 盒模型）、`tools/verify-responsive.mjs`（计算样式） | P0-10：`:where` 被 app / image / coarse 规则覆盖；缺 margin / aspectRatio / overflow / hidden |
 | 视口回传 `reportViewport`                                            | ✅   | `packages/engine/test/engine.test.ts`（视口回流）、`tools/verify-remote.mjs`（服务端收到视口）                        | —                                                                                      |
 
