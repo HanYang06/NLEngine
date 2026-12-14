@@ -1,0 +1,25 @@
+{
+  "name": "__PROJECT_NAME__",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@nl/components-basic": "0.1.0-alpha",
+    "@nl/engine": "0.1.0-alpha",
+    "@nl/protocol": "0.1.0-alpha",
+    "@nl/sdk": "0.1.0-alpha",
+    "@nl/theme": "0.1.0-alpha"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.2",
+    "vite": "^8.4.3"
+  },
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  }
+}

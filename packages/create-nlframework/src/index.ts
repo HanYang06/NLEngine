@@ -12,7 +12,7 @@ import { basename, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const VERSION = "0.1.0-alpha";
-export const TEMPLATES = ["js"] as const;
+export const TEMPLATES = ["js", "ts"] as const;
 export type Template = (typeof TEMPLATES)[number];
 export const DEFAULT_TARGET = "nlframework-app";
 
@@ -170,11 +170,12 @@ export function helpText(): string {
     "目录默认 " + DEFAULT_TARGET + "；目录必须为空或不存在。",
     "",
     "选项：",
-    "  --template <名称>  模板（默认 js；Vite + JavaScript）",
+    "  --template <名称>  模板：js | ts（默认 js）",
     "  --help, -h         显示帮助",
     "  --version, -v      显示版本",
     "",
     "模板：",
     "  js    Vite + 原生 JavaScript",
+    "  ts    Vite + TypeScript",
   ].join("\n");
 }

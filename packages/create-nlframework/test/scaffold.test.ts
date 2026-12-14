@@ -31,6 +31,7 @@ describe("parseArgs", () => {
   it("接受目录与等号形式模板", () => {
     expect(parseArgs(["my-app", "--template=js"]).target).toBe("my-app");
     expect(parseArgs(["--template", "js", "my-app"]).template).toBe("js");
+    expect(parseArgs(["--template", "ts"]).template).toBe("ts");
   });
 
   it("帮助与版本不要求目标", () => {
@@ -77,6 +78,19 @@ describe("scaffold", () => {
     )) {
       expect(readFileSync(join(result.directory, rel), "utf8")).not.toContain("__PROJECT_NAME__");
     }
+  });
+
+  it("ts 模板带 main.ts 与 tsconfig.json", () => {
+    const cwd = tempDir();
+    const result = scaffold({ cwd, target: "typed-app", template: "ts" });
+    expect(result.files).toContain("src/main.ts");
+    expect(result.files).toContain("tsconfig.json");
+    expect(result.files).not.toContain("src/main.js");
+    const tsconfig = JSON.parse(readFileSync(join(result.directory, "tsconfig.json"), "utf8"));
+    expect(tsconfig.compilerOptions.strict).toBe(true);
+    const generatedPkg = JSON.parse(readFileSync(join(result.directory, "package.json"), "utf8"));
+    expect(generatedPkg.devDependencies.typescript).toBeTruthy();
+    expect(String(generatedPkg.scripts.build)).toContain("tsc --noEmit");
   });
 
   it("允许已存在但为空的目录", () => {

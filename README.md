@@ -61,7 +61,7 @@ npm run verify:gallery # 组件展台 smoke（空页面必须失败）
 npm run verify:responsive # 三档视口 + 盒模型 + 容器查询
 npm run verify:foundation # 基础契约：载荷、焦点、a11y、slot/grid + axe
 npm run verify:pack # 把五个 TS 包 npm pack 成 tarball，装进干净工程验证 import / 类型 / CSS 导出
-npm run verify:scaffold # 脚手架验收：tarball 装 create 包 → 生成工程 → 安装 → build → 真浏览器点一遍
+npm run verify:scaffold # 脚手架验收：tarball 装 create 包 → 生成 js/ts 工程 → 安装 → build → 真浏览器点一遍
 npm run verify:py  # Python 造树 → JS 引擎渲染，需要 Python ≥ 3.10（自动找 PATH / DSH 运行时，或用 NL_PYTHON 指定）
 npm run verify:all # 浏览器验收脚本顺序跑（NL_SKIP_PY=1 可跳过 Python）
 ```
@@ -72,7 +72,7 @@ npm run verify:all # 浏览器验收脚本顺序跑（NL_SKIP_PY=1 可跳过 Pyt
 
 ## 脚手架
 
-在空目录生成一个 JS + Vite 工程（发布状态见 [docs/status.md](docs/status.md)）：
+在空目录生成一个 JS 或 TS + Vite 工程（发布状态见 [docs/status.md](docs/status.md)）：
 
 ```bash
 npm create nlframework@latest my-app
@@ -81,7 +81,7 @@ npm install
 npm run dev
 ```
 
-不写目录名时默认 `nlframework-app`；传模板选项要经过 `--`，例如 `-- --template js`。
+不写目录名时默认 `nlframework-app`；模板默认 `js`，要 TypeScript 就传 `-- --template ts`（选项要经过 `--`）。
 
 ## 脚本
 

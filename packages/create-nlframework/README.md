@@ -27,9 +27,10 @@ npm create nlframework@latest my-app -- --template js
 
 ## 模板
 
-| 名称 | 内容                   |
-| ---- | ---------------------- |
-| `js` | Vite + 原生 JavaScript |
+| 名称 | 内容                                                     |
+| ---- | -------------------------------------------------------- |
+| `js` | Vite + 原生 JavaScript                                   |
+| `ts` | Vite + TypeScript（`npm run build` 先跑 `tsc --noEmit`） |
 
 ## 生成什么
 
