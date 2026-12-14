@@ -90,6 +90,9 @@ function randomId(): Id {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+/** DOM 里不冒泡的 enter/leave 事件：dispatch 只调用目标节点自己的 handler，不沿祖先链。 */
+const OWN_TARGET_ONLY_EVENTS = new Set(["mouseenter", "mouseleave", "pointerenter", "pointerleave"]);
+
 function mergePreview(oldValue: unknown, patchValue: unknown): unknown {
   if (patchValue === undefined) return oldValue;
   if (patchValue === null) return undefined;
@@ -1399,6 +1402,7 @@ export class Engine {
     }
     let cur = this.store.get(nodeId);
     let prevented = false;
+    const bubbles = !OWN_TARGET_ONLY_EVENTS.has(type);
     while (cur) {
       const raw = cur.node.on?.[type];
       if (raw) {
@@ -1421,6 +1425,7 @@ export class Engine {
         if (spec.prevent === true) prevented = true;
         if (spec.stop === true) break;
       }
+      if (!bubbles) break;
       cur = cur.parent ? this.store.get(cur.parent) : undefined;
     }
     return prevented;
