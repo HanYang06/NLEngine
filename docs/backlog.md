@@ -25,7 +25,6 @@
 | P9-08 | `EventPayload` 缺 `relatedTarget`；缺 pointerenter/leave；`on` 的事件名不收窄（GitHub #29） | `packages/protocol/src/index.ts`、`packages/engine/src/host-dom.ts`、`packages/sdk-ts/src/index.ts` | `relatedTargetId` 映射 + `pointerenter/pointerleave` + `on` 收窄到 `EventType`；类型测试与真浏览器 payload 断言通过 | 未做 |
 | P9-09 | 自定义 kind 只能强转或手造 `SdkNode`，`sdk.node("video")` 的 SDK 类型不接受；kind 命名错误不给规则（GitHub #23） | `packages/sdk-ts/src/index.ts`、`packages/engine/src/validate.ts` | 公开 `sdk.customNode`（带 settings 类型）可编译、可安装到 Engine；`npm run typecheck` 与测试覆盖；kind 命名 fault 带 `^[a-z][a-z0-9_]*$` | 未做 |
 | P9-10 | 高层 `Ui` 的工厂覆盖不全，只能手工 `new Handle`（GitHub #34） | `packages/sdk-ts/src/ui.ts` | 公开 `ui.make(kind, init)` 覆盖全部已知 kind（含 basic）；`packages/sdk-ts/test/ui.test.ts` 用例；`sdk-api.md` 说明 | 进行 |
-| P9-11 | `modal` 不处理 Escape（GitHub #38） | `docs/reference/accessibility.md` | 文档已有 Esc 由应用 `on.keydown` 驱动的契约，补一个 `event.value === "Escape"` 的示例；`npm run check:docs` 通过；issue 按 by design 收口 | 未做 |
 | P9-12 | App/Router 不接浏览器历史（GitHub #30） | `docs/reference/sdk-api.md` | 受阻：是否给实验层 App/Router 做 history 集成；适配器放 SDK 还是独立浏览器包？ | 受阻 |
 | P9-13 | 路由层没有文档头/元数据 API（GitHub #31） | `docs/reference/sdk-api.md` | 受阻：是否把 route title/meta 纳入 PageDefinition 并由宿主适配器写 document.head？ | 受阻 |
 | P9-14 | 路由切换不管理滚动/焦点/读屏播报（GitHub #32） | `docs/reference/sdk-api.md` | 受阻：是否给 Router 提供默认/可选的 scroll/focus/announce 策略，还是只给应用 helper？ | 受阻 |

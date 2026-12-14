@@ -36,6 +36,26 @@
 - 换页保存的是活动元素本身，包含 checkbox / radio 内部 input；`Handle.parts.focusTarget` 给复合组件提供缺省的内部焦点目标。
 - `Engine.focus(at)` 和 `focus { at }` 消息走同一套 focusTarget 逻辑。
 - `modal` 的 `enterModal` 只在元素真正挂载后触发（`Kind.mounted` 幂等钩子）；多个打开的模态按栈共享焦点陷阱，只有栈顶接收 Tab 循环。Esc 仍由应用用 `on.keydown` 驱动关闭，不是 modal 的隐式行为。
+
+### 由应用驱动 Esc
+
+`modal` 不隐式监听 Escape。把 `keydown` 挂到树根（或 modal 节点自己的 `on`），在 `onEvent` 里判断 `event.value`：
+
+```ts
+sdk.node("app", {
+  on: { keydown: "action.escape" },
+  layout: [modal, ...],
+});
+
+sdk.onEvent((event) => {
+  if (event.action === "action.escape" && event.value === "Escape") {
+    sdk.patch(modal.id, { "settings.open": false });
+  }
+});
+```
+
+焦点在 modal 内时 `keydown` 会沿树冒泡到根上的 handler；应用只需要关掉自己状态里的 `open`。需要限制为只关栈顶模态时，在 handler 里自行判断当前打开的 modal。
+
 - 可访问性审计的 axe 门槛在 `verify:foundation` 中执行；真机走查还没有自动化。
 
 ## 相关
