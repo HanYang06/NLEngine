@@ -1,23 +1,13 @@
 #!/usr/bin/env node
-import { helpText, nextSteps, parseArgs, scaffold, VERSION } from "./index.js";
+import { createInterface } from "node:readline/promises";
+import { stdin as input, stdout as output } from "node:process";
+import { runCli } from "./index.js";
+import type { RunCliOptions } from "./index.js";
 
-try {
-  const options = parseArgs(process.argv.slice(2));
-  if (options.help) {
-    console.log(helpText());
-  } else if (options.version) {
-    console.log(VERSION);
-  } else {
-    const result = scaffold({ target: options.target, template: options.template });
-    console.log("");
-    console.log("已创建 " + result.name + " → " + result.directory);
-    console.log("模板：" + result.template + "（Vite）");
-    console.log("");
-    console.log("接下来：");
-    for (const step of nextSteps(result.directory)) console.log("  " + step);
-    console.log("");
-  }
-} catch (error) {
-  console.error(error instanceof Error ? error.message : String(error));
-  process.exitCode = 1;
-}
+const isTTY = input.isTTY === true && output.isTTY === true;
+const rl = isTTY ? createInterface({ input, output }) : null;
+const options: RunCliOptions = { isTTY };
+if (rl) options.ask = (question) => rl.question(question);
+const code = await runCli(process.argv.slice(2), options);
+rl?.close();
+process.exitCode = code;

@@ -7,7 +7,10 @@ import {
   helpText,
   nextSteps,
   parseArgs,
+  promptForOptions,
+  runCli,
   scaffold,
+  suggestProjectName,
   validateProjectName,
   VERSION,
 } from "../src/index.ts";
@@ -25,7 +28,33 @@ afterEach(() => {
 
 describe("parseArgs", () => {
   it("缺省目录与模板", () => {
-    expect(parseArgs([])).toEqual({ target: DEFAULT_TARGET, template: "js", help: false, version: false });
+    expect(parseArgs([])).toEqual({
+      target: DEFAULT_TARGET,
+      template: "js",
+      targetProvided: false,
+      templateProvided: false,
+      name: undefined,
+      yes: false,
+      help: false,
+      version: false,
+    });
+  });
+
+  it("记录显式参数并接受 --name 与 --yes", () => {
+    const options = parseArgs(["my-app", "--template=ts", "--name", "my-pkg", "--yes"]);
+    expect(options.targetProvided).toBe(true);
+    expect(options.templateProvided).toBe(true);
+    expect(options.template).toBe("ts");
+    expect(options.name).toBe("my-pkg");
+    expect(options.yes).toBe(true);
+    expect(parseArgs(["--name=@me/app"]).name).toBe("@me/app");
+    expect(() => parseArgs(["--name"])).toThrow(/--name 需要一个值/);
+    expect(() => parseArgs(["--name", "BadName"])).toThrow(/不能作为 npm 包名/);
+  });
+
+  it("传给模板的 --template 与默认值区分得开", () => {
+    expect(parseArgs(["my-app"]).templateProvided).toBe(false);
+    expect(parseArgs(["my-app", "--template", "js"]).templateProvided).toBe(true);
   });
 
   it("接受目录与等号形式模板", () => {
@@ -58,7 +87,26 @@ describe("validateProjectName", () => {
   });
 });
 
+describe("suggestProjectName", () => {
+  it("小写化并去掉非法字符；空结果用默认目录名", () => {
+    expect(suggestProjectName("NLFramework-web")).toBe("nlframework-web");
+    expect(suggestProjectName("My App!")).toBe("my-app");
+    expect(suggestProjectName("___")).toBe(DEFAULT_TARGET);
+  });
+});
+
 describe("scaffold", () => {
+  it("--name 允许不合法目录名也能生成，占位符用显式包名", () => {
+    const cwd = tempDir();
+    const result = scaffold({ cwd, target: "NLFramework-web", template: "js", name: "nlframework-web" });
+    expect(result.name).toBe("nlframework-web");
+    const generatedPkg = JSON.parse(readFileSync(join(result.directory, "package.json"), "utf8"));
+    expect(generatedPkg.name).toBe("nlframework-web");
+    expect(readFileSync(join(result.directory, "index.html"), "utf8")).toContain(
+      "<title>nlframework-web</title>",
+    );
+  });
+
   it("在空目录生成 js 模板并替换项目名占位符", () => {
     const cwd = tempDir();
     const result = scaffold({ cwd, target: "my-app", template: "js" });
@@ -112,6 +160,112 @@ describe("scaffold", () => {
     const cwd = tempDir();
     expect(() => scaffold({ cwd, target: "BadName", template: "js" })).toThrow(/不能作为 npm 包名/);
     expect(existsSync(join(cwd, "BadName"))).toBe(false);
+  });
+});
+
+describe("promptForOptions", () => {
+  it("缺省时依次问目录与模板", async () => {
+    const answers = ["my-app", "2"];
+    const questions: string[] = [];
+    const resolved = await promptForOptions(parseArgs([]), async (question) => {
+      questions.push(question);
+      return answers.shift() ?? "";
+    });
+    expect(resolved).toEqual({ target: "my-app", template: "ts", name: undefined });
+    expect(questions.length).toBe(2);
+  });
+
+  it("已经给目录与模板时不再提问", async () => {
+    const resolved = await promptForOptions(parseArgs(["my-app", "--template", "ts"]), async () => {
+      throw new Error("不该提问");
+    });
+    expect(resolved).toEqual({ target: "my-app", template: "ts", name: undefined });
+  });
+
+  it("目录名不合法时问包名，回车用建议", async () => {
+    const prompts: string[] = [];
+    const resolved = await promptForOptions(
+      parseArgs(["NLFramework-web", "--template", "js"]),
+      async (question) => {
+        prompts.push(question);
+        return "";
+      },
+    );
+    expect(resolved.name).toBe("nlframework-web");
+    expect(prompts[0]).toContain("nlframework-web");
+  });
+
+  it("模板回答不合法会报错", async () => {
+    await expect(
+      promptForOptions(parseArgs([]), async (question) =>
+        question.startsWith("项目目录") ? "my-app" : "vue",
+      ),
+    ).rejects.toThrow(/模板只能选/);
+  });
+});
+
+describe("runCli", () => {
+  it("--help / --version 返回 0 并输出", async () => {
+    const out: string[] = [];
+    expect(await runCli(["--help"], { log: (line) => out.push(line) })).toBe(0);
+    expect(out.join("\n")).toContain("npm create nlframework@latest");
+    const versionOut: string[] = [];
+    expect(await runCli(["--version"], { log: (line) => versionOut.push(line) })).toBe(0);
+    expect(versionOut).toEqual([VERSION]);
+  });
+
+  it("非交互传参直接生成", async () => {
+    const cwd = tempDir();
+    const out: string[] = [];
+    const code = await runCli(["cli-app", "--template", "ts"], { cwd, log: (line) => out.push(line) });
+    expect(code).toBe(0);
+    const pkg = JSON.parse(readFileSync(join(cwd, "cli-app", "package.json"), "utf8"));
+    expect(pkg.name).toBe("cli-app");
+    expect(out.join("\n")).toContain("已创建 cli-app");
+    expect(existsSync(join(cwd, "cli-app", "src", "main.ts"))).toBe(true);
+  });
+
+  it("TTY 下未给目录与模板时走提问", async () => {
+    const cwd = tempDir();
+    const answers = ["asked-app", "ts"];
+    const code = await runCli([], {
+      cwd,
+      isTTY: true,
+      ask: async () => answers.shift() ?? "",
+      log: () => {},
+    });
+    expect(code).toBe(0);
+    const pkg = JSON.parse(readFileSync(join(cwd, "asked-app", "package.json"), "utf8"));
+    expect(pkg.name).toBe("asked-app");
+    expect(existsSync(join(cwd, "asked-app", "src", "main.ts"))).toBe(true);
+  });
+
+  it("--yes 在 TTY 下也不提问", async () => {
+    const cwd = tempDir();
+    let asked = false;
+    const code = await runCli(["--yes", "yes-app"], {
+      cwd,
+      isTTY: true,
+      ask: async () => {
+        asked = true;
+        return "";
+      },
+      log: () => {},
+    });
+    expect(code).toBe(0);
+    expect(asked).toBe(false);
+    expect(existsSync(join(cwd, "yes-app", "index.html"))).toBe(true);
+  });
+
+  it("错误返回 1 并打印原因", async () => {
+    const errors: string[] = [];
+    const code = await runCli(["BadName"], {
+      cwd: tempDir(),
+      error: (line) => errors.push(line),
+      log: () => {},
+    });
+    expect(code).toBe(1);
+    expect(errors.join("\n")).toContain("不能作为 npm 包名");
   });
 });
 

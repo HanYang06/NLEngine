@@ -226,13 +226,43 @@ await runScript("verify-scaffold", async ({ browser, check }) => {
     );
     expect(
       "create --help 列出 js 与 ts 模板",
-      helpRun.status === 0 && helpRun.stdout.includes("js") && helpRun.stdout.includes("ts"),
+      helpRun.status === 0 &&
+        helpRun.stdout.includes("js") &&
+        helpRun.stdout.includes("ts") &&
+        helpRun.stdout.includes("--name") &&
+        helpRun.stdout.includes("--yes"),
       (helpRun.stderr || "").trim().slice(0, 200),
     );
 
     for (const template of TEMPLATES) {
       await verifyTemplate(template, "demo-" + template);
     }
+
+    // 目录名不能当 npm 包名时，--name 仍能显式指定 package.json 的 name。
+    const nameRun = spawnSync(
+      process.execPath,
+      [
+        npmCliPath(),
+        "exec",
+        "--offline",
+        "--",
+        "create-nlframework",
+        "UPPER-Dir",
+        "--template",
+        "ts",
+        "--name",
+        "nlframework-upper",
+      ],
+      { cwd: creator, encoding: "utf8" },
+    );
+    const upperPkg = join(creator, "UPPER-Dir", "package.json");
+    let upperName = "";
+    if (existsSync(upperPkg)) upperName = JSON.parse(readFileSync(upperPkg, "utf8")).name;
+    expect(
+      "--name 允许目录名不合法时显式指定包名",
+      nameRun.status === 0 && upperName === "nlframework-upper",
+      upperName || (nameRun.stderr || "").slice(0, 200),
+    );
   } catch (error) {
     passed = false;
     throw error;

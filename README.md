@@ -72,16 +72,19 @@ npm run verify:all # 浏览器验收脚本顺序跑（NL_SKIP_PY=1 可跳过 Pyt
 
 ## 脚手架
 
-在空目录生成一个 JS 或 TS + Vite 工程（发布状态见 [docs/status.md](docs/status.md)）：
+在空目录生成一个 JS 或 TS + Vite 工程（发布状态见 [docs/status.md](docs/status.md)）。在终端里直接运行会问目录和模板：
 
 ```bash
-npm create nlframework@latest my-app
-cd my-app
-npm install
-npm run dev
+npm create nlframework@latest
 ```
 
-不写目录名时默认 `nlframework-app`；模板默认 `js`，要 TypeScript 就传 `-- --template ts`（选项要经过 `--`）。
+也可以先把目录给它：`npm create nlframework@latest my-app`。在 CI / 管道里（或传 `--yes`）不提问；要 TypeScript 就传 `-- --template ts`，目录名不能当 npm 包名时用 `-- --name my-package` 指定包名。例如：
+
+```bash
+npm create nlframework@latest my-app -- --template ts --name my-app
+```
+
+目录默认 `nlframework-app`；目标目录必须为空或不存在。
 
 ## 脚本
 
