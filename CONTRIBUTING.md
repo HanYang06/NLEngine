@@ -28,6 +28,7 @@ Python SDK 的测试是 `npm run test:py`（需要 Python >= 3.10）。
 ## 提交与 PR
 
 - 提交信息用中文 conventional commit，并在末尾带 backlog 编号，例如 `fix(engine): 修复异步通道版本推进（P1-05）`。
+- PR 标题同样用 Conventional Commits（如 `feat(scaffold): 交互式提问`）；发布说明按 PR 标题归组并链接到本 PR。用户可见变化写在 PR 的「发布说明」段，发版前按 [docs/process/release.md](docs/process/release.md) 生成并校验发布说明。
 - 每个 PR 写清：改了什么、为什么、跑了哪些命令、还有什么没验证。
 - 改了浏览器可见行为时，请跑对应的 `npm run verify:*`（或 `npm run verify:all`）。
 
