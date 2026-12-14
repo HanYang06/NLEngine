@@ -170,6 +170,10 @@ tools/                  gen-kinds / serve / verify* / shot / bench / nl / check-
 
 引擎、Host、Kind、SDK、协议、错误码与实验层从 [docs/reference/api.md](docs/reference/api.md) 进入。
 
+## 给 AI 的 Skill
+
+让 AI 直接加载使用说明：[docs/skills/nlframework/SKILL.md](docs/skills/nlframework/SKILL.md)。共两个篇章：JavaScript / TypeScript 与 Python。
+
 ## 许可
 
 MIT，见 [LICENSE](LICENSE)：使用、修改、分发与二次开发都免费，保留版权与许可声明即可。

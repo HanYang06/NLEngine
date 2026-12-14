@@ -153,4 +153,13 @@ describe("文档门禁", () => {
     );
     expect(checkDocs(root).errors.join("\n")).toContain("不要写“一句话”式小节");
   });
+
+  it("skills 目录允许放对外 Skill", () => {
+    write("docs/skills/nlframework/SKILL.md", "# Skill\n");
+    write(
+      "docs/README.md",
+      "# 文档\n\n- [backlog](backlog.md)\n- [status](status.md)\n- [skill](skills/nlframework/SKILL.md)\n",
+    );
+    expect(checkDocs(root).errors).toEqual([]);
+  });
 });

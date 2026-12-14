@@ -103,11 +103,11 @@ export function checkDocs(root) {
         docsRel !== "README.md" &&
         docsRel !== "status.md" &&
         docsRel !== "backlog.md" &&
-        !/^(?:reference|design|process|history)\//.test(docsRel)
+        !/^(?:reference|design|process|history|skills)\//.test(docsRel)
       ) {
         fail(
           rel,
-          "文档不在约定的栏目里：根目录只放 README.md / status.md / backlog.md，其余放进 reference/、design/、process/ 或 history/",
+          "文档不在约定的栏目里：根目录只放 README.md / status.md / backlog.md，其余放进 reference/、design/、process/、history/ 或 skills/",
         );
       }
       if (/^#{2,4}\s+一句话/m.test(text)) fail(rel, "不要写“一句话”式小节，直接写结论");

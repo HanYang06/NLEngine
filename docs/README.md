@@ -18,6 +18,7 @@
 | 改响应式、断点、视口、布局字段                    | [reference/responsive.md](reference/responsive.md)、[reference/slot.md](reference/slot.md)                     |
 | 改引擎语义、换页、更新、数据                      | [design/engine-core.md](design/engine-core.md)、[design/update-and-fallback.md](design/update-and-fallback.md) |
 | 看哪些坑已经踩过、怎么防的                        | [history/pitfalls.md](history/pitfalls.md)                                                                     |
+| 给外部 AI 加载使用说明 Skill                      | [skills/nlframework/SKILL.md](skills/nlframework/SKILL.md)                                                     |
 
 ## 按问题找
 
@@ -91,6 +92,16 @@
 | [history/dogfood-0.1.0-alpha.md](history/dogfood-0.1.0-alpha.md)         | 0.1.0-alpha 的外部 dogfood 记录与回填。    |
 | [history/releases/v0.1.0-alpha.md](history/releases/v0.1.0-alpha.md)     | 首个公开 alpha 的发布说明。                |
 | [history/releases/v0.1.0-alpha.2.md](history/releases/v0.1.0-alpha.2.md) | 0.1.0-alpha.2 的发布说明。                 |
+
+### skills/ — 给外部 AI 的 Skill
+
+| 文档                                                                                                             | 内容                                                         |
+| ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| [skills/nlframework/SKILL.md](skills/nlframework/SKILL.md)                                                       | 外部 AI 的入口：先读哪篇、共同心智、kind 速查与常见坑。      |
+| [skills/nlframework/references/javascript-typescript.md](skills/nlframework/references/javascript-typescript.md) | 篇章 1：JavaScript / TypeScript 用法（同一个 SDK，不拆章）。 |
+| [skills/nlframework/references/python.md](skills/nlframework/references/python.md)                               | 篇章 2：Python 服务端用法与已知限制。                        |
+
+这份是给仓库外的 AI 消费者用的（随 `docs/` 分发），不是仓库内部 agent 的 `.agents/skills/` 指南。JS 与 TS 共用一个 SDK，因此只有两个篇章。
 
 历史文档只用于了解背景，不能当作现在的契约；和现状冲突时，以 [status.md](status.md) 和 reference/ 为准。
 
