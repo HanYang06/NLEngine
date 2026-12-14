@@ -226,15 +226,26 @@ const grid: Kind = {
 
 // ---------------------------------------------------------------- 内容件
 
+/**
+ * 文本类 kind 的根元素还要接收 layout 子节点：文字放在内部 span 里，
+ * 避免 setText(根) 的 textContent 赋值把已挂的子节点清空。
+ */
+function withTextPart(host: Host, el: El, partClass: string): Handle {
+  const text = host.create("span");
+  host.setClass(text, partClass);
+  host.insert(el, text, null);
+  return { el, container: el, parts: { text } };
+}
+
 const textKind: Kind = {
   create({ host }) {
     const el = host.create("span");
-    return { el, container: el, parts: {} };
+    return withTextPart(host, el, "nl-text__label");
   },
   update(ctx, h) {
     applyCommon(ctx, h, "nl-text");
     ctx.host.setAttr(h.el, "data-variant", str(ctx.node, "kind", "body"));
-    ctx.host.setText(h.el, str(ctx.node, "text"));
+    ctx.host.setText(h.parts.text!, str(ctx.node, "text"));
   },
 };
 
@@ -242,12 +253,12 @@ const button: Kind = {
   create({ host }) {
     const el = host.create("button");
     host.setAttr(el, "type", "button");
-    return { el, container: el, parts: {} };
+    return withTextPart(host, el, "nl-button__label");
   },
   update(ctx, h) {
     applyCommon(ctx, h, "nl-button");
     ctx.host.setAttr(h.el, "data-variant", str(ctx.node, "variant", "default"));
-    ctx.host.setText(h.el, str(ctx.node, "text"));
+    ctx.host.setText(h.parts.text!, str(ctx.node, "text"));
     setDisabled(ctx.host, h.el, Boolean(val(ctx.node, "disabled")));
   },
 };
@@ -438,7 +449,7 @@ const image: Kind = {
 const link: Kind = {
   create({ host }) {
     const el = host.create("a");
-    return { el, container: el, parts: {} };
+    return withTextPart(host, el, "nl-link__label");
   },
   update(ctx, h) {
     const { host, node } = ctx;
@@ -449,7 +460,7 @@ const link: Kind = {
     const external = Boolean(val(node, "external"));
     host.setAttr(h.el, "target", external ? "_blank" : null);
     host.setAttr(h.el, "rel", external ? "noopener noreferrer" : null);
-    host.setText(h.el, str(node, "text"));
+    host.setText(h.parts.text!, str(node, "text"));
   },
 };
 
@@ -598,13 +609,13 @@ const tab: Kind = {
     const el = host.create("button");
     host.setAttr(el, "type", "button");
     host.setAttr(el, "role", "tab");
-    return { el, container: el, parts: {} };
+    return withTextPart(host, el, "nl-tab__label");
   },
   update(ctx, h) {
     const { host, node } = ctx;
     applyCommon(ctx, h, "nl-tab");
     if (!node.a11y?.role) host.setAttr(h.el, "role", "tab");
-    host.setText(h.el, str(node, "label"));
+    host.setText(h.parts.text!, str(node, "label"));
     const selected = Boolean(val(node, "selected"));
     // 漫游 tabindex：只有选中的那个在 Tab 顺序里，其余靠方向键
     host.setAttr(h.el, "aria-selected", selected ? "true" : "false");

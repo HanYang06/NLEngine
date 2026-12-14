@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { Engine } from "../src/engine.ts";
 import type { OutboundMessage, InboundMessage } from "../src/protocol.ts";
 import type { Node, TreeDocument } from "../src/types.ts";
-import { FakeHost, byId, type FakeEl } from "./fake-host.ts";
+import { FakeHost, byId, textContent, type FakeEl } from "./fake-host.ts";
 
 const id = (n: number) => n.toString(16).padStart(16, "0");
 function validDoc(): TreeDocument {
@@ -42,7 +42,7 @@ function state(engine: Engine, container: FakeEl): string {
     node1: engine.node(id(1)),
     node2: engine.node(id(2)),
     node3: engine.node(id(3)),
-    text: byId(container, id(2))?.text,
+    text: textContent(byId(container, id(2))!),
     kind2: byId(container, id(2))?.tag,
     domIds: [
       ...Array.from({ length: 4 }, (_, i) => byId(container, id(i + 1))?.attrs.get("data-nl-id") ?? null),
@@ -61,7 +61,7 @@ describe("消息预检与原子拒绝", () => {
     expect(out.some((m) => m.t === "resync" && m.expect === 1)).toBe(true);
     expect(engine.version).toBe(1);
     expect(state(engine, container)).toBe(before);
-    expect(byId(container, id(2))!.text).toBe("ok");
+    expect(textContent(byId(container, id(2))!)).toBe("ok");
   });
 
   it("非法 patch / insert / remove / move 都被整条拒绝", () => {
@@ -85,7 +85,7 @@ describe("消息预检与原子拒绝", () => {
     expect(state(engine, container)).toBe(before);
     engine.receive({ t: "patch", at: id(2), set: { "settings.text": "new" }, base: 1 });
     expect(engine.version).toBe(2);
-    expect(byId(container, id(2))!.text).toBe("new");
+    expect(textContent(byId(container, id(2))!)).toBe("new");
   });
 
   it("绑定值类型错误的 data 更新也被拒绝，后续合法数据可用", () => {
@@ -95,10 +95,10 @@ describe("消息预检与原子拒绝", () => {
     expect(out.some((m) => m.t === "resync")).toBe(true);
     expect(engine.version).toBe(1);
     expect((engine as unknown as { data: Record<string, unknown> }).data.v).toBe("ok");
-    expect(byId(container, id(2))!.text).toBe("ok");
+    expect(textContent(byId(container, id(2))!)).toBe("ok");
     engine.receive({ t: "data", patch: { v: "yes" }, base: 1 });
     expect(engine.version).toBe(2);
-    expect(byId(container, id(2))!.text).toBe("yes");
+    expect(textContent(byId(container, id(2))!)).toBe("yes");
   });
 
   it("未知消息、坏 base 和坏消息体产生 protocol fault 且不改版本", () => {

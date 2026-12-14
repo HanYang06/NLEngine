@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Engine, attachEngine, reconnect, type TransportSocket } from "../src/index.ts";
-import { FakeHost, byId, type FakeEl } from "./fake-host.ts";
+import { FakeHost, byId, textContent, type FakeEl } from "./fake-host.ts";
 
 const A = "a".repeat(16);
 const B = "b".repeat(16);
@@ -51,7 +51,7 @@ describe("引擎侧传输", () => {
     attachEngine(engine, peer.socket);
 
     peer.receive({ t: "install", doc: makeDoc() });
-    expect(byId(container, B)?.text).toBe("hi");
+    expect(textContent(byId(container, B)!)).toBe("hi");
     expect(peer.sent.map((raw) => JSON.parse(raw).t)).toContain("version");
   });
 
