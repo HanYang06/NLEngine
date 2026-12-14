@@ -174,7 +174,7 @@ tools/                  gen-kinds / serve / verify* / shot / bench / nl / check-
 
 MIT，见 [LICENSE](LICENSE)：使用、修改、分发与二次开发都免费，保留版权与许可声明即可。
 
-发布与 npm 脚手架的当前进度见 [docs/status.md](docs/status.md)，待办与验收见 [docs/backlog.md](docs/backlog.md)，发布流程见 [docs/release.md](docs/release.md)，发布记录见 [GitHub Releases](https://github.com/HanYang06/NLFramework/releases)。
+发布与 npm 脚手架的当前进度见 [docs/status.md](docs/status.md)，待办与验收见 [docs/backlog.md](docs/backlog.md)，发布流程见 [docs/release.md](docs/release.md)，发布记录见 [GitHub Releases](https://github.com/HanYang06/NLFramework/releases)。五个运行时包也镜像在 GitHub Packages（需要 GitHub token），安装方式见 [docs/release.md](docs/release.md)。
 
 ## 参与
 

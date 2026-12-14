@@ -47,6 +47,7 @@
 | P8-02 | 发布靠本地手动 + 2FA；没有 tag 触发的 CI 自动发布，也没有 Trusted Publisher 配置                          | `.github/workflows/release.yml`、`tools/check-release.mjs`、`tools/publish-release.mjs` | 推 `v<version>` tag 触发 GitHub Actions：核对 tag/版本 → check → verify:pack → verify:scaffold → OIDC 按依赖顺序发布六包；npm 侧六包 Trusted Publisher 配好；0.1.0-alpha.2 由该 workflow 发布成功                              | 完成 |
 | P8-03 | 使用者要装五个运行时包才能用框架（用户 2026-12-15 提出）；还没有聚合安装入口                              | `packages/`、`docs/release.md`                                                          | 决定并实现（或明确不做）一个聚合入口（例如只 re-export 的包），让 `npm i` 一行能装全，同时不破坏现有依赖边界；文档写清楚                                                                                                       | 未做 |
 | P8-04 | GitHub 侧没补齐：有 tag 没有 GitHub Release；仓库无 description/topics；缺社区健康文件；main 没有分支保护 | `.github/workflows/release.yml`、`docs/releases/`、`docs/release.md`                    | 给 `v0.1.0-alpha` 与 `v0.1.0-alpha.2` 建 GitHub Release（带说明）并让 release workflow 以后自动创建；补仓库描述/topics、README 徽章、CONTRIBUTING/SECURITY/CODE_OF_CONDUCT、issue/PR 模板；main 要求 6 个 CI 检查、禁强推/删除 | 完成 |
+| P8-05 | GitHub 仓库的 Packages 区是空的：只发了 npmjs，没有发 GitHub Packages（`npm.pkg.github.com`）             | `.github/workflows/release.yml`、`tools/publish-github-packages.mjs`、`docs/release.md` | release workflow 在 npmjs 发布后把五个 `@hanyang06/*` scoped 包同步到 GitHub Packages（`GITHUB_TOKEN`、`packages: write`、已存在跳过）；回填 0.1.0-alpha.2；文档写清 unscoped 的 `create-nlframework` 不在 GitHub Packages     | 完成 |
 
 ## P0 基本盘修复
 

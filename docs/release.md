@@ -33,13 +33,14 @@ npm run verify:scaffold                        # 脚手架：js / ts 双模板�
 
 ## 自动发布（GitHub Actions + Trusted Publishing）
 
-[.github/workflows/release.yml](../.github/workflows/release.yml) 在推送 `v*.*.*` tag 时触发；也可以手动 workflow_dispatch 并输入已存在的 tag。它做四件事：
+[.github/workflows/release.yml](../.github/workflows/release.yml) 在推送 `v*.*.*` tag 时触发；也可以手动 workflow_dispatch 并输入已存在的 tag（代码取所选分支，通常 main；版本仍以 tag 为准）。它做这些事：
 
 1. `tools/check-release.mjs` 核对 tag 与版本；
 2. `npm ci` 后跑 `npm run check`、`npm run verify:pack`、`npm run verify:scaffold`；
 3. `tools/publish-release.mjs` 按依赖顺序 `npm publish`：protocol → engine → components-basic → theme → sdk → create-nlframework；已存在的版本跳过，所以失败重跑可以从断点继续；
 4. 等 registry 可见后核对每个包的 `latest` 都指向这次版本；
-5. `tools/create-github-release.mjs` 用 `gh release create` 为这个 tag 建 GitHub Release（读 `docs/releases/<tag>.md` 作为说明，prerelease 自动标记；已存在则跳过）。workflow 的 job 权限里有 `contents: write` 供这一步使用。
+5. `tools/publish-github-packages.mjs` 把五个 scoped 运行时包同步到 GitHub Packages 的 npm registry（`npm.pkg.github.com`，`GITHUB_TOKEN` + job 的 `packages: write`；已存在跳过）。`create-nlframework` 是 unscoped，不在 GitHub Packages（该 registry 只接受 owner scope 的 scoped 包）；
+6. `tools/create-github-release.mjs` 用 `gh release create` 为这个 tag 建 GitHub Release（读 `docs/releases/<tag>.md` 作为说明，prerelease 自动标记；已存在则跳过）。workflow 的 job 权限里有 `contents: write` 供这一步使用。
 
 发布身份用 **npm Trusted Publishing**（GitHub OIDC）：workflow 的 job 有 `id-token: write`，不需要 `NPM_TOKEN`，也不需要本机登录/2FA。npm 侧每个包需要配一次 Trusted Publisher，指向仓库 `HanYang06/NLFramework` 和文件名 `release.yml`、允许 publish：
 
@@ -65,6 +66,21 @@ git push origin v0.1.0-alpha.2
 ```
 
 3. 看 Actions 的 Release run；成功后 workflow summary 列出本次发布的包。发布后可用 `npm view @hanyang06/engine@0.1.0-alpha.2 version` 等再确认。
+
+### GitHub Packages（第二个 npm registry）
+
+GitHub 仓库侧边的 Packages 区用的是 `https://npm.pkg.github.com`，和 npmjs 不是同一个 registry，不会自动同步。Release workflow 在 npmjs 发布成功后，额外把五个 `@hanyang06/*` 运行时包同步过去（用 `GITHUB_TOKEN`，job 里给了 `packages: write`）；`create-nlframework` 因为不是 scoped 包，只在 npmjs。
+
+用 GitHub Packages 安装（即使包是 public 也要 GitHub token）：
+
+```bash
+# .npmrc
+@hanyang06:registry=https://npm.pkg.github.com
+//npm.pkg.github.com/:_authToken=${GITHUB_TOKEN}
+npm i @hanyang06/engine
+```
+
+回填或重跑：Actions 里对 Release workflow 点 Run workflow，输入已有 tag（例如 `v0.1.0-alpha.2`）；或者本地 `NODE_AUTH_TOKEN=<有 packages: write 的 token> node tools/publish-github-packages.mjs v<version>`。2026-12-15 用 workflow_dispatch 回填了 `0.1.0-alpha.2`（run 49354232003），日志显示 5 个包发布完成。
 
 ## 手动发布（只在首次 bootstrap 或自动流程不可用时）
 
