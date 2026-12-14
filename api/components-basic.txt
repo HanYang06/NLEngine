@@ -1,2 +1,2 @@
-# @nl/components-basic 的公共导出（tools/check-api.mjs 生成，不要手改）
+# @nlframework/components-basic 的公共导出（tools/check-api.mjs 生成，不要手改）
 value basicKinds

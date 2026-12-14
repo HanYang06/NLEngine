@@ -100,7 +100,7 @@ await runScript("verify-scaffold", async ({ browser, check }) => {
       JSON.stringify(generatedPkg.dependencies),
     );
 
-    // 还没发 registry：把五个 @nl 依赖换成本地 tarball，其余（vite / typescript）从 registry 装。
+    // 还没发 registry：把五个 @nlframework 依赖换成本地 tarball，其余（vite / typescript）从 registry 装。
     for (const dir of RUNTIME) {
       const info = packed[dir];
       generatedPkg.dependencies[info.name] = "file:" + join(tarballs, info.filename).replace(/\\/g, "/");

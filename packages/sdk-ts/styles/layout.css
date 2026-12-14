@@ -1,4 +1,4 @@
-/* 布局组件的结构样式；间距与颜色全部走 @nl/theme 的 token。 */
+/* 布局组件的结构样式；间距与颜色全部走 @nlframework/theme 的 token。 */
 
 .nl-page {
   display: flex;

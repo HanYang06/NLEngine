@@ -8,8 +8,8 @@ SDK 只做四件事：摆节点、复用、声明绑定、把消息发出去。*
 ## 用起来长这样
 
 ```ts
-import { Engine, DomHost, bindEvents } from "@nl/engine";
-import { Sdk } from "@nl/sdk";
+import { Engine, DomHost, bindEvents } from "@nlframework/engine";
+import { Sdk } from "@nlframework/sdk";
 
 const host = new DomHost();
 const engine = new Engine({ host, container });

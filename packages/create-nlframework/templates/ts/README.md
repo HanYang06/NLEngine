@@ -22,4 +22,4 @@ npm run dev
 - `src/style.css`：页面自己的样式
 - `tsconfig.json`：`npm run build` 会先跑 `tsc --noEmit` 做类型检查
 
-这页用到的包都在 `package.json` 里：`@nl/engine`（运行时）、`@nl/sdk`（造树与消息）、`@nl/components-basic`（基础组件）、`@nl/theme`（主题 token）。
+这页用到的包都在 `package.json` 里：`@nlframework/engine`（运行时）、`@nlframework/sdk`（造树与消息）、`@nlframework/components-basic`（基础组件）、`@nlframework/theme`（主题 token）。

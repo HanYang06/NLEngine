@@ -1,12 +1,12 @@
-import "@nl/engine/styles.css";
-import "@nl/components-basic/styles.css";
-import "@nl/sdk/styles.css";
-import "@nl/theme/themes/light.css";
+import "@nlframework/engine/styles.css";
+import "@nlframework/components-basic/styles.css";
+import "@nlframework/sdk/styles.css";
+import "@nlframework/theme/themes/light.css";
 import "./style.css";
 
-import { bindEvents, DomHost, Engine, observeResize, observeViewport } from "@nl/engine";
-import { basicKinds } from "@nl/components-basic";
-import { Sdk } from "@nl/sdk";
+import { bindEvents, DomHost, Engine, observeResize, observeViewport } from "@nlframework/engine";
+import { basicKinds } from "@nlframework/components-basic";
+import { Sdk } from "@nlframework/sdk";
 
 const container = document.getElementById("app");
 if (!container) throw new Error('index.html 缺少 <div id="app">');

@@ -53,7 +53,7 @@ export function checkPackages(root) {
           errors.push(
             dir + " 依赖 " + name + " 的版本 " + version + " 与包版本 " + target.version + " 不一致",
           );
-      } else if (String(name).startsWith("@nl/")) {
+      } else if (String(name).startsWith("@nlframework/")) {
         errors.push(dir + " 依赖了未知内部包 " + name);
       }
     }

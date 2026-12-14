@@ -1,15 +1,15 @@
-# @nl/components-basic
+# @nlframework/components-basic
 
 NLFramework 的基础组件：`card` / `item` / `panel` / `split`。
 
 ```bash
-npm i @nl/components-basic @nl/engine
+npm i @nlframework/components-basic @nlframework/engine
 ```
 
 ```ts
-import { Engine, DomHost } from "@nl/engine";
-import { basicKinds } from "@nl/components-basic";
-import "@nl/components-basic/styles.css";
+import { Engine, DomHost } from "@nlframework/engine";
+import { basicKinds } from "@nlframework/components-basic";
+import "@nlframework/components-basic/styles.css";
 
 const engine = new Engine({ host: new DomHost(), container, kinds: basicKinds });
 ```

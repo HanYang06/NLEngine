@@ -1,5 +1,5 @@
 {
-  "name": "@nl/protocol",
+  "name": "@nlframework/protocol",
   "version": "0.1.0-alpha",
   "license": "MIT",
   "description": "NLFramework 的树与消息协议类型定义",

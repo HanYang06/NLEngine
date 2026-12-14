@@ -3,7 +3,7 @@ import { dirname } from "node:path";
 
 // 组件契约只有一个来源：schema/tree/kinds.json。
 //   core  —— 引擎自带实现
-//   basic —— @nl/components-basic 实现
+//   basic —— @nlframework/components-basic 实现
 // 生成四份产物：引擎（core）、SDK（core + basic）、SDK 构建器（全部）、基础组件包（basic）。
 
 const SRC = "schema/tree/kinds.json";

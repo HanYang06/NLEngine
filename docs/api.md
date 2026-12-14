@@ -160,7 +160,7 @@ interface Kind {
 - 字段契约在 `schema/tree/kinds.json`（核心）或 `defineKind.fields`（业务），跑 `npm run gen` 生成类型和校验表
 - `defaultKinds` 是 18 个核心 kind 的注册表；`KIND_NAMES` / `KIND_FIELDS` 是生成契约（名称表与字段表）
 - `applyCommon(ctx, h, baseClass)` 负责通用属性、class 与 a11y；`fallbackKind` 是未知 kind 的兜底渲染
-- 基础组件包 `@nl/components-basic` 导出 `basicKinds`（card / item / panel / split），和 `defaultKinds` 合并后传给 Engine
+- 基础组件包 `@nlframework/components-basic` 导出 `basicKinds`（card / item / panel / split），和 `defaultKinds` 合并后传给 Engine
 
 ## Sdk（TypeScript，低层）
 
@@ -186,17 +186,17 @@ const sdk = new Sdk({ newId? });
 
 ## 高层应用层（实验）
 
-从 `@nl/sdk` 一并导出，**没有文档承诺**：`apps/notes` 与 `apps/responsive` 在用，P1-06 / P1-07 / P1-08 的缺陷已修，但仍按实验层对待。
+从 `@nlframework/sdk` 一并导出，**没有文档承诺**：`apps/notes` 与 `apps/responsive` 在用，P1-06 / P1-07 / P1-08 的缺陷已修，但仍按实验层对待。
 
-| 导出                                                                                                              | 作用                                                                                                         | 已知问题                                                        |
-| ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------- |
-| `Handle`                                                                                                          | 可变子树：`add` / `insertBefore` / `remove` / `moveTo` / `set` / `on` / `bind` / `find` / `clone` / `toNode` | `bind` 挂载后禁用；构造器收到 `layout` 会直接报错（用 `add()`） |
-| `Ui` / `createUi(sdk)`                                                                                            | 句柄树 + 组件工厂 + 一次性 `mount()`；`dispose()` 解绑 resync 并停用                                         | —                                                               |
-| `defineComponent` / `ComponentRegistry` / `definePackage`                                                         | 组件定义、登记、打包                                                                                         | 同名重复登记会抛错（P1-07）                                     |
-| `App` / `createApp` / `Router` / `Outlet` / `definePage`                                                          | 壳 + 路由 + 页面加载；页面槽常驻，换页只走引擎 `activate`；`apps/notes` 是 dogfood 示例                      | —                                                               |
-| `layoutComponents` / `layoutPackage`（`PageDef` / `SectionDef` / `CardDef` / `StackDef` / `GridDef` / `FormDef`） | 预置布局组件；样式在 `@nl/sdk/styles.css`（layout.css），类名统一 `nl-layout-*` / `nl-page*` / `nl-section*` | —                                                               |
+| 导出                                                                                                              | 作用                                                                                                                  | 已知问题                                                        |
+| ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `Handle`                                                                                                          | 可变子树：`add` / `insertBefore` / `remove` / `moveTo` / `set` / `on` / `bind` / `find` / `clone` / `toNode`          | `bind` 挂载后禁用；构造器收到 `layout` 会直接报错（用 `add()`） |
+| `Ui` / `createUi(sdk)`                                                                                            | 句柄树 + 组件工厂 + 一次性 `mount()`；`dispose()` 解绑 resync 并停用                                                  | —                                                               |
+| `defineComponent` / `ComponentRegistry` / `definePackage`                                                         | 组件定义、登记、打包                                                                                                  | 同名重复登记会抛错（P1-07）                                     |
+| `App` / `createApp` / `Router` / `Outlet` / `definePage`                                                          | 壳 + 路由 + 页面加载；页面槽常驻，换页只走引擎 `activate`；`apps/notes` 是 dogfood 示例                               | —                                                               |
+| `layoutComponents` / `layoutPackage`（`PageDef` / `SectionDef` / `CardDef` / `StackDef` / `GridDef` / `FormDef`） | 预置布局组件；样式在 `@nlframework/sdk/styles.css`（layout.css），类名统一 `nl-layout-*` / `nl-page*` / `nl-section*` | —                                                               |
 
-## 主题（`@nl/theme`）
+## 主题（`@nlframework/theme`）
 
 `ThemeController` 是 `createThemeController` 返回的类；一般直接用工厂 + `defineTheme`。
 
@@ -234,7 +234,7 @@ theme.destroy();
 
 `on` 的值可以写 `"action.x"`，也可以写 `{ action: "action.x", prevent: true, stop?: true }`：`prevent` 让宿主对原始 DOM 事件调 `preventDefault()`，`stop` 在当前处理器之后停止向祖先冒泡。事件按 target→root 依次调用所有绑定者；`dispatch` 的返回值表示沿途是否有 `prevent`。
 
-事件名与载荷来自 `@nl/protocol` / `@nl/engine` 的 `EVENT_TYPES`、`EventPayload`、`EventType`（完整口径见 [events.md](events.md)）。event 消息在旧 `value` 之外可带 `payload`；`dispatch(nodeId, type, value?, payload?)` 可传同一结构。
+事件名与载荷来自 `@nlframework/protocol` / `@nlframework/engine` 的 `EVENT_TYPES`、`EventPayload`、`EventType`（完整口径见 [events.md](events.md)）。event 消息在旧 `value` 之外可带 `payload`；`dispatch(nodeId, type, value?, payload?)` 可传同一结构。
 
 `on` 中出现事件表之外的名字会产生 `fault("event")`。
 

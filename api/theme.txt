@@ -1,4 +1,4 @@
-# @nl/theme 的公共导出（tools/check-api.mjs 生成，不要手改）
+# @nlframework/theme 的公共导出（tools/check-api.mjs 生成，不要手改）
 type ThemeControllerOptions
 type ThemeDefinition
 value ThemeController

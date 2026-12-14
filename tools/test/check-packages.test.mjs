@@ -14,7 +14,7 @@ function write(rel, text) {
 
 function pkg(patch = {}) {
   return {
-    name: "@nl/a",
+    name: "@nlframework/a",
     version: "0.1.0-alpha",
     license: "MIT",
     type: "module",
@@ -62,7 +62,7 @@ describe("包清单门禁", () => {
   });
 
   it("内部依赖版本漂移会报错", () => {
-    write("packages/a/package.json", JSON.stringify(pkg({ dependencies: { "@nl/a": "0.0.1" } })));
+    write("packages/a/package.json", JSON.stringify(pkg({ dependencies: { "@nlframework/a": "0.0.1" } })));
     expect(checkPackages(root).errors.join("\n")).toContain("与包版本 0.1.0-alpha 不一致");
   });
 

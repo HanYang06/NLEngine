@@ -9,11 +9,11 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@nl/components-basic": "0.1.0-alpha",
-    "@nl/engine": "0.1.0-alpha",
-    "@nl/protocol": "0.1.0-alpha",
-    "@nl/sdk": "0.1.0-alpha",
-    "@nl/theme": "0.1.0-alpha"
+    "@nlframework/components-basic": "0.1.0-alpha",
+    "@nlframework/engine": "0.1.0-alpha",
+    "@nlframework/protocol": "0.1.0-alpha",
+    "@nlframework/sdk": "0.1.0-alpha",
+    "@nlframework/theme": "0.1.0-alpha"
   },
   "devDependencies": {
     "typescript": "^5.9.2",

@@ -71,7 +71,7 @@ describe("scaffold", () => {
 
     const generatedPkg = JSON.parse(readFileSync(join(result.directory, "package.json"), "utf8"));
     expect(generatedPkg.name).toBe("my-app");
-    expect(generatedPkg.dependencies["@nl/engine"]).toBe(VERSION);
+    expect(generatedPkg.dependencies["@nlframework/engine"]).toBe(VERSION);
     expect(generatedPkg.devDependencies.vite).toBeTruthy();
     for (const rel of result.files.filter(
       (f) => f.endsWith(".js") || f.endsWith(".json") || f.endsWith(".html"),

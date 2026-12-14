@@ -1,5 +1,5 @@
 {
-  "name": "@nl/engine",
+  "name": "@nlframework/engine",
   "version": "0.1.0-alpha",
   "license": "MIT",
   "description": "NLFramework 的树到 DOM 运行时核心：一棵可序列化的树，四种更新方式，零运行时依赖",
@@ -20,7 +20,7 @@
     "LICENSE"
   ],
   "dependencies": {
-    "@nl/protocol": "0.1.0-alpha"
+    "@nlframework/protocol": "0.1.0-alpha"
   },
   "repository": {
     "type": "git",

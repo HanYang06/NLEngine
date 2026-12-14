@@ -1,7 +1,7 @@
 """NLFramework 的 Python SDK（协议客户端）。
 
 只做三件事：造节点、组装文档、发消息 / 收消息。
-协议类型与 JS 侧共享 @nl/protocol；这里是最小 Python 镜像。
+协议类型与 JS 侧共享 @nlframework/protocol；这里是最小 Python 镜像。
 """
 
 from __future__ import annotations

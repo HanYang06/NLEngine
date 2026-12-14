@@ -16,7 +16,7 @@ NLFramework（简称 NL）是一个 UI 框架，引擎（`packages/engine`）是
 **组件契约**（`schema/tree/kinds.json` → 生成）
 
 - 引擎带 18 个核心组件：`app` `column` `row` `grid` `list` `text` `button` `input` `textarea` `checkbox` `select` `image` `link` `radio` `spinner` `modal` `tabs` `tab`
-- `@nl/components-basic` 带 4 个基础组件：`card` `item` `panel` `split`
+- `@nlframework/components-basic` 带 4 个基础组件：`card` `item` `panel` `split`
 - 引擎和 SDK 共用同一份字段类型；settings 里出现契约外字段，引擎当场报错
 - 业务组件由应用通过 `EngineOptions.kinds` 提供，样式自己带
 
@@ -68,7 +68,7 @@ npm run verify:all # 浏览器验收脚本顺序跑（NL_SKIP_PY=1 可跳过 Pyt
 
 `verify` 系列依赖 `npm run build` 的产物；找不到浏览器时会以退出码 2 提示设置 `NL_BROWSER`。
 
-浏览器 app 的 import map 需要同时映射 `@nl/engine` 与 `@nl/protocol`：引擎运行时从 protocol 读取共享事件表等值导出。
+浏览器 app 的 import map 需要同时映射 `@nlframework/engine` 与 `@nlframework/protocol`：引擎运行时从 protocol 读取共享事件表等值导出。
 
 ## 脚手架
 

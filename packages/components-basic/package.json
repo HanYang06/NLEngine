@@ -1,5 +1,5 @@
 {
-  "name": "@nl/components-basic",
+  "name": "@nlframework/components-basic",
   "version": "0.1.0-alpha",
   "license": "MIT",
   "description": "NLFramework 的基础组件包：card / item / panel / split",
@@ -20,7 +20,7 @@
     "LICENSE"
   ],
   "dependencies": {
-    "@nl/engine": "0.1.0-alpha"
+    "@nlframework/engine": "0.1.0-alpha"
   },
   "repository": {
     "type": "git",

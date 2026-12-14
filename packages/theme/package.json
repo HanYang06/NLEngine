@@ -1,5 +1,5 @@
 {
-  "name": "@nl/theme",
+  "name": "@nlframework/theme",
   "version": "0.1.0-alpha",
   "license": "MIT",
   "description": "NLFramework 的主题控制器与主题 token",
