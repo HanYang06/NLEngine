@@ -240,7 +240,8 @@ export class Ui implements HandleHost {
     this.sdk.onGeometry(cb);
   }
 
-  private make<K extends KindName>(kind: K, init?: NodeInit<K>): Handle {
+  /** 通用 kind 工厂：与 `sdk.node(kind, init)` 同一份字段契约，返回可直接挂到树的 Handle。 */
+  make<K extends KindName>(kind: K, init?: NodeInit<K>): Handle {
     this.assertAlive();
     const node: SdkNode = this.sdk.node(kind, init ?? ({} as NodeInit<K>));
     return new Handle(node, this);

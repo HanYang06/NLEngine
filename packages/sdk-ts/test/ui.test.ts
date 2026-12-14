@@ -69,3 +69,23 @@ describe("Ui.data", () => {
     expect(() => ui.data({ a: 1 })).toThrow(/dispose/);
   });
 });
+
+describe("Ui.make", () => {
+  it("公开的通用工厂覆盖已知 kind（含 basic）", () => {
+    const { ui } = setup();
+    const image = ui.make("image", { src: "/a.png", alt: "a" });
+    const select = ui.make("select", { options: [{ value: "a" }] });
+    const card = ui.make("card", { title: "T" });
+    expect(image.node.kind).toBe("image");
+    expect(image.node.settings).toEqual({ src: "/a.png", alt: "a" });
+    expect(select.node.kind).toBe("select");
+    expect(card.node.kind).toBe("card");
+    expect(() => ui.make("text", { text: "x", nope: 1 } as never)).toThrow(/没有 settings 字段/);
+  });
+
+  it("dispose 后 make 会抛错", () => {
+    const { ui } = setup();
+    ui.dispose();
+    expect(() => ui.make("image", { src: "/a.png" })).toThrow(/dispose/);
+  });
+});
