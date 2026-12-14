@@ -1,33 +1,24 @@
 # 大树装载的分块调度
 
-## 已经解决的
-
-| 场景                       | 之前                | 现在                                |
-| -------------------------- | ------------------- | ----------------------------------- |
-| 五万条列表滚动             | 每次 O(n)           | 窗口化，一次 0.17 ms（中位数）      |
-| 五万条里改一条（map 形态） | 33.9 ms（数组形态） | 0.008 ms                            |
-| 两万个节点装载             | 23.6 s（平方）      | 0.12 s（线性）                      |
-| **一次性挂一棵大树**       | **同步阻塞几百 ms** | **分块装载，每 500 个节点让出一次** |
-
-## 怎么用
+`installChunked(doc, { chunkSize?, schedule? })` 是 `install` 的异步版本：结果一致，但每挂 `chunkSize`（默认 500）个节点就让出一次主线程，避免一次性挂大树时长时间阻塞页面。集合的窗口化解决“每次只渲染一段”，分块装载解决“一次性挂太多”。相关：[windowing.md](windowing.md)、[update-and-fallback.md](update-and-fallback.md)。
 
 ```ts
 await engine.installChunked(doc, {
-  chunkSize: 500, // 每挂多少个节点让出一次
-  schedule: () => new Promise((r) => setTimeout(r, 0)), // 默认就是这个
+  chunkSize: 500,
+  schedule: () => new Promise((resolve) => setTimeout(resolve, 0)), // 默认就是这个
 });
 ```
 
-结果和 `install(doc)` **逐节点一致**（有测试对比两边的 DOM 顺序和节点数），区别只是中间会让出主线程。
+与 `install(doc)` 相同：先卸载旧树，挂载后统一对齐顺序。挂载过程迭代式进行，父亲先于孩子；全部挂完再统一做一次顺序对齐（顺序本来就是对的，不会移动 DOM）。结果和 `install` 的节点、DOM 顺序一致，已有测试对比两边。
 
-分块是按"节点"切的：迭代式挂载，父亲先于孩子，全部挂完再统一做一次顺序对齐（顺序本来就对，所以不会有 DOM 移动）。
+## 仍然会阻塞的部分
 
-## 还留着的口子
+集合的展开仍然是同步的。一棵树如果带五万条、又没做窗口化的列表，那一段会一口气展开完；分块不会打断它。
 
-**集合的展开仍然是同步的。** 一棵树如果带一个五万条、又没窗口化的列表，那一段还是会一口气展开。
+理由是：这种列表应该使用 [窗口化](windowing.md)，两套机制叠在一起没有额外收益。
 
-理由：窗口化本来就是给这种列表准备的；两个都做等于给同一个问题写两套解法。
+## 验证与边界
 
-## 实测
-
-`npm test` 覆盖了分块路径（`packages/engine/test/engine.test.ts` 的「分块装载」）；`npm run verify` 也会打开 `apps/demo/chunked.html`，用真浏览器对比一次装载与分块装载的 DOM（逐节点一致，且中途让出主线程）。`npm run bench` 量的是同步 install，分块版的总耗时只多出调度开销。
+- 单测：`packages/engine/test/engine.test.ts` 的“分块装载”覆盖 DOM 顺序和节点数与 `install` 一致。
+- 浏览器：`npm run verify` 用 `apps/demo/chunked.html` 对比一次装载与分块装载，并确认中途让出主线程。
+- `npm run bench` 量的是同步 `install`；分块版的总耗时只多出调度开销。
