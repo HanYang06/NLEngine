@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * 为 tag 创建 GitHub Release。发布 workflow 在 npm publish 成功后调用；也可以本地补建。
- * 说明文件放在 docs/history/releases/<tag>.md；找不到时用 GitHub 自动生成的 release notes。
+ * 说明文件放在 docs/history/releases/<tag>.md；必须先在仓库里生成并校验，
+ * 不再回退到 GitHub 自动生成的自由文案。
  */
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -27,17 +28,16 @@ if (existing.status === 0) {
 }
 
 const notes = join(ROOT, "docs", "history", "releases", tag + ".md");
-const args = ["release", "create", tag, "--title", tag, "--verify-tag"];
+if (!existsSync(notes)) {
+  console.error("缺少发布说明：" + notes);
+  console.error("先运行 npm run release:notes -- " + tag + " --write 并提交，再发布。");
+  process.exit(1);
+}
+const args = ["release", "create", tag, "--title", tag, "--verify-tag", "--notes-file", notes];
 if (/-/.test(tag)) args.push("--prerelease");
-if (existsSync(notes)) args.push("--notes-file", notes);
-else args.push("--generate-notes");
 const created = gh(args);
 if (created.status !== 0) {
   console.error((created.stderr || created.stdout || "").trim());
   process.exit(1);
 }
-console.log(
-  "已创建 GitHub Release：" +
-    tag +
-    (existsSync(notes) ? "（docs/history/releases/" + tag + ".md）" : "（自动生成说明）"),
-);
+console.log("已创建 GitHub Release：" + tag + "（docs/history/releases/" + tag + ".md）");

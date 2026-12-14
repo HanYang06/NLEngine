@@ -53,6 +53,8 @@
     "verify:pack": "node tools/verify-pack.mjs",
     "verify:scaffold": "node tools/verify-scaffold.mjs",
     "check:release": "node tools/check-release.mjs",
+    "check:release-notes": "node tools/check-release-notes.mjs",
+    "release:notes": "node tools/release-notes.mjs",
     "publish:release": "node tools/publish-release.mjs"
   },
   "devDependencies": {
