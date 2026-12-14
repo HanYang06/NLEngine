@@ -26,7 +26,7 @@
 
 受阻与延后说明：
 
-- P6-05 待决：用户还没有 npm 账号，包名 scope（`@nl/*` 还是 `@nlframework/*`）未定；需要用户注册并登录 npm 后再发布。
+- P6-05 待决：用户还没有 npm 账号；npm 上已存在用户 `nl`（在 `registry.npmjs.org` 的 maintainer 查询可见），`@nl/*` scope 不可用。需要用户注册 npm 并确定可用的 scope（候选 `@nlframework/*`，需用户名或组织）后再改名发布。
 - P6-06 依赖 P6-05 完成。
 - P6-07 延后：不在 0.1.0-alpha 范围。
 

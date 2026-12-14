@@ -175,10 +175,10 @@
 
 ## 发布与脚手架
 
-| 能力                               | 状态 | 证据                                                                                                                                                                   | 缺口                                |
-| ---------------------------------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
-| MIT 许可与包许可字段               | ✅   | `LICENSE`、各包 `LICENSE`、`packages/engine/package.json`（`license: MIT`）、`tools/check-packages.mjs`                                                                | —                                   |
-| `0.1.0-alpha` 发布元数据与 tarball | ✅   | `tools/verify-pack.mjs` → `npm run verify:pack`（npm pack → 干净工程离线安装 → import / 类型 / CSS 导出）                                                              | 包名 scope 待 npm 账号确定（P6-05） |
-| npm 脚手架 Vite 模板（js / ts）    | ✅   | `tools/verify-scaffold.mjs` → `npm run verify:scaffold`（tarball 安装 create 包 → npm exec 生成 js/ts 工程 → 安装 → build（ts 含 `tsc --noEmit`）→ 真浏览器添加/清空） | —                                   |
-| npm 发布 0.1.0-alpha               | ⬜   | —                                                                                                                                                                      | P6-05（等用户 npm 账号）            |
-| 外部 dogfood 项目                  | ⬜   | —                                                                                                                                                                      | P6-06                               |
+| 能力                               | 状态 | 证据                                                                                                                                                                   | 缺口                                                     |
+| ---------------------------------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| MIT 许可与包许可字段               | ✅   | `LICENSE`、各包 `LICENSE`、`packages/engine/package.json`（`license: MIT`）、`tools/check-packages.mjs`                                                                | —                                                        |
+| `0.1.0-alpha` 发布元数据与 tarball | ✅   | `tools/verify-pack.mjs` → `npm run verify:pack`（npm pack → 干净工程离线安装 → import / 类型 / CSS 导出）                                                              | `@nl/*` scope 已被占用；待 npm 账号与可用 scope（P6-05） |
+| npm 脚手架 Vite 模板（js / ts）    | ✅   | `tools/verify-scaffold.mjs` → `npm run verify:scaffold`（tarball 安装 create 包 → npm exec 生成 js/ts 工程 → 安装 → build（ts 含 `tsc --noEmit`）→ 真浏览器添加/清空） | —                                                        |
+| npm 发布 0.1.0-alpha               | ⬜   | —                                                                                                                                                                      | P6-05（等用户 npm 账号）                                 |
+| 外部 dogfood 项目                  | ⬜   | —                                                                                                                                                                      | P6-06                                                    |
