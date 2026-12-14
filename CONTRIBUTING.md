@@ -34,7 +34,7 @@ Python SDK 的测试是 `npm run test:py`（需要 Python >= 3.10）。
 ## 文档
 
 - 仓库文档（`docs/`、根 README、发布说明）用简体中文；给 agent 的说明（`AGENTS.md`、`.agents/skills/`）用英文。
-- 新增 `docs/` 下的文档要在 [docs/README.md](docs/README.md) 登记。状态只写在 [docs/status.md](docs/status.md)，待办只写在 [docs/backlog.md](docs/backlog.md)。
+- 新增 `docs/` 下的文档要在 [docs/README.md](docs/README.md) 登记，写法按 [docs/process/writing.md](docs/process/writing.md)。状态只写在 [docs/status.md](docs/status.md)，待办只写在 [docs/backlog.md](docs/backlog.md)；完成项归档到 [docs/history/backlog-archive.md](docs/history/backlog-archive.md)。
 
 ## 安全问题
 

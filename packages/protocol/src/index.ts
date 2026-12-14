@@ -21,7 +21,7 @@ export interface SlotSize {
 
 /**
  * 节点级的盒子覆盖：数字按 px，字符串原样进 CSS（% / clamp() 都行）。
- * 颜色、圆角、定位不在这里——那些归 kind 的 CSS。
+ * 颜色、圆角、阴影不在这里——那些归 kind 的 CSS；布局定位字段在这里。
  */
 export interface Slot {
   size?: SlotSize;

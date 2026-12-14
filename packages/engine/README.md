@@ -22,4 +22,4 @@ bindEvents(container, engine, host);
 observeResize(container, engine);
 ```
 
-内置的 kind 契约、Host 端口、协议、事件名表与错误码见仓库 `docs/`：`api.md`、`kinds.md`、`events.md`、`responsive.md`。
+内置的 kind 契约、Host 端口、协议、事件名表与错误码见仓库 `docs/reference/`（从 `api.md` 进入）。

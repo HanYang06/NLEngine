@@ -1,0 +1,67 @@
+# SDK、主题与 Python API
+
+`Sdk` 在 TypeScript 中造树、发消息、收消息；高层 `Handle / Ui / App / Router` 是实验层。主题控制器在同仓库的 `@hanyang06/theme`；Python SDK 是同一套消息协议的另一种实现。相关：[protocol.md](protocol.md)、[kinds.md](kinds.md)、[responsive.md](responsive.md)、[remote.md](../design/remote.md)。
+
+入口：[api.md](api.md)。
+
+## Sdk（TypeScript，低层）
+
+```ts
+const sdk = new Sdk({ newId? });
+```
+
+| 方法                                                                | 说明                                                                                                   |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `sdk.button({ text })` 等                                           | 每种 kind 一个方法（含基础组件包的 card / item / panel / split），参数带类型（从 `kinds.json` 生成）。 |
+| `sdk.node(kind, init)`                                              | 泛型版；settings 字段平铺写，契约外字段当场抛错。                                                      |
+| `sdk.collection({ source, key, templates, select?, window? })`      | 数据驱动的子节点配置。                                                                                 |
+| `sdk.stack(children)`                                               | 把 `order` 排成 10、20、30。                                                                           |
+| `sdk.document(root, { pages?, active?, data? })`                    | 组装成可发的文档；给没写 `order` 的节点按 layout 位置补 `10 / 20 / 30…`。                              |
+| `sdk.windowSlice(all, { offset, viewport, itemHeight, overscan? })` | 窗口化切片。                                                                                           |
+| `sdk.createId()`                                                    | 和 `node()` 共用的 id 出生器。                                                                         |
+
+发消息（`connect(send)` 之后）：`install` / `replace` / `insert` / `patch` / `remove` / `move` / `data` / `activate` / `focus` / `scrollTo`，每条自动带 `base = 已确认版本 + 在途条数`。同步直连和异步通道连发都不会 stale；收到 `resync` 时以引擎的版本为准。
+
+收消息：`receive(msg)` 之后用 `onEvent` / `onFault` / `onResync` / `onGeometry` / `onViewport` 注册回调（各自返回退订函数，另有对应的 `offX`）；`version` 是引擎回执的当前版本。
+
+断点：`BREAKPOINTS` 是 `{ md: 640, lg: 1024 }`，`breakpointOf(width)` 返回 `sm` / `md` / `lg`。CSS 媒体查询里必须写同样的字面量（自定义属性不能进媒体条件），`packages/sdk-ts/test/responsive.test.ts` 会核对两边一致。
+
+## 高层应用层（实验）
+
+从 `@hanyang06/sdk` 一并导出，**没有稳定性承诺**：`apps/notes` 与 `apps/responsive` 在用，但仍按实验层对待。
+
+| 导出                                                                                                              | 作用                                                                                                                  | 已知问题                                                          |
+| ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `Handle`                                                                                                          | 可变子树：`add` / `insertBefore` / `remove` / `moveTo` / `set` / `on` / `bind` / `find` / `clone` / `toNode`          | `bind` 挂载后禁用；构造器收到 `layout` 会直接报错（用 `add()`）。 |
+| `Ui` / `createUi(sdk)`                                                                                            | 句柄树 + 组件工厂 + 一次性 `mount()`；`dispose()` 解绑 resync 并停用。                                                | —                                                                 |
+| `defineComponent` / `ComponentRegistry` / `definePackage`                                                         | 组件定义、登记、打包。                                                                                                | 同名重复登记会抛错。                                              |
+| `App` / `createApp` / `Router` / `Outlet` / `definePage`                                                          | 壳 + 路由 + 页面加载；页面槽常驻，换页只走引擎 `activate`；`apps/notes` 是 dogfood 示例。                             | —                                                                 |
+| `layoutComponents` / `layoutPackage`（`PageDef` / `SectionDef` / `CardDef` / `StackDef` / `GridDef` / `FormDef`） | 预置布局组件；样式在 `@hanyang06/sdk/styles.css`（layout.css），类名统一 `nl-layout-*` / `nl-page*` / `nl-section*`。 | —                                                                 |
+
+## 主题（`@hanyang06/theme`）
+
+`ThemeController` 是 `createThemeController` 返回的类；通常直接用工厂函数加 `defineTheme`。
+
+```ts
+const theme = createThemeController({
+  themes: [defineTheme({ name: "dark", label: "深色", href: "/themes/dark.css" })],
+  defaultTheme: "dark",
+  preload?: boolean,
+});
+await theme.start();          // 读 localStorage，切到保存的主题
+await theme.set("light");     // 换 link（带 generation 防抖），写 localStorage
+theme.onChange((name) => {}); // 切换后回调
+theme.destroy();
+```
+
+## Python
+
+`packages/sdk-py/src/nl_sdk/__init__.py` 是按 src 布局的包，覆盖：`node` / `collection` / `document` / `window_slice` / 全部消息（含 focus、scrollTo）/ `receive` / `on_event` / `on_fault` / `on_resync` / `on_geometry` / `version`。目前没有 `on_viewport`。
+
+与 TS 版的差异：
+
+- 没有 `stack`，没有 per-kind 构建器（缺口见 [status.md](../status.md) 的「Python 方法覆盖」）。
+- `node(kind, ...)` 的 `kind` 是位置参数专用：`def node(self, _kind, /, **init)`（因为 `text` 有个 settings 字段也叫 `kind`）。
+- 不校验 settings 契约：未知字段会原样进 settings（TS 版会抛错）。
+
+Python 的接线和跨语言验证见 [remote.md](../design/remote.md)。

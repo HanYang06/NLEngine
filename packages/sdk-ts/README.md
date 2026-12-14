@@ -91,4 +91,4 @@ styles/layout.css           布局组件样式（@hanyang06/sdk/styles.css）
 
 仓库内运行 `npm test`、`npm run verify:notes` 与 `npm run verify:responsive`；发布包只带构建产物、样式、README 与 LICENSE。
 
-协议、组件契约与设计口径见仓库 `docs/`：`api.md`、`kinds.md`、`responsive.md`。
+协议、组件契约与设计口径见仓库 `docs/reference/`（从 `api.md` 进入）。

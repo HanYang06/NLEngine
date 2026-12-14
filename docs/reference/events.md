@@ -1,6 +1,6 @@
 # 事件契约
 
-事件名、载荷与传播语义的唯一位于 `packages/protocol/src/index.ts`：`EVENT_TYPES`、`EventPayload` 与 `EventMessage`。宿主只在这张表里接线，树里的 `on` 用表外事件名会在安装或 patch 时记 `fault("event")`。
+事件名、载荷与传播语义的唯一来源是 `packages/protocol/src/index.ts`：`EVENT_TYPES`、`EventPayload` 与 `EventMessage`。宿主只在这张表里接线，树里的 `on` 用表外事件名会在安装或 patch 时记 `fault("event")`。
 
 ## 事件名
 
