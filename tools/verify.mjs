@@ -39,9 +39,10 @@ await runScript("demo", async ({ browser, check }) => {
       "笔记页上屏",
     );
     const created1 = await readCreated(page);
+    // P9-01 后 text/button 各多建一个内部 text span；这一页有 7 个文本对象，旧上限 12 + 7 = 19。
     check(
       "首次进入页面只建这一页的元素",
-      notesShown && created1 > created0 && created1 - created0 <= 12,
+      notesShown && created1 > created0 && created1 - created0 <= 19,
       "delta=" + (created1 - created0),
     );
     await page.screenshot({ path: "apps/demo/shot-2.png" });
