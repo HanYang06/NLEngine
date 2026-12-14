@@ -98,4 +98,59 @@ describe("文档门禁", () => {
     );
     expect(checkDocs(root).errors).toEqual([]);
   });
+
+  it("status 任意位置的失效 backlog 编号都会报错", () => {
+    write(
+      "docs/status.md",
+      "# 状态\n\n| 能力 | 状态 | 证据 | 缺口 |\n| --- | --- | --- | --- |\n| x | ✅ | — | 见 P9-99 |\n",
+    );
+    expect(checkDocs(root).errors.join("\n")).toContain("引用了不存在的待办：P9-99");
+  });
+
+  it("文档必须放在允许的栏目", () => {
+    write("docs/loose.md", "# 松\n");
+    write(
+      "docs/README.md",
+      "# 文档\n\n- [backlog](backlog.md)\n- [status](status.md)\n- [loose](loose.md)\n",
+    );
+    expect(checkDocs(root).errors.join("\n")).toContain("文档不在约定的栏目里");
+  });
+
+  it("reference 文档必须有其他文档的入链", () => {
+    write("docs/reference/orphan.md", "# 孤儿\n");
+    write(
+      "docs/README.md",
+      "# 文档\n\n- [backlog](backlog.md)\n- [status](status.md)\n- [orphan](reference/orphan.md)\n",
+    );
+    expect(checkDocs(root).errors.join("\n")).toContain("没有来自其他文档的入链");
+  });
+
+  it("互相引用的栏目文档通过检查", () => {
+    write("docs/reference/a.md", "# A\n\n见 [b](b.md)。\n");
+    write("docs/reference/b.md", "# B\n\n见 [a](a.md)。\n");
+    write(
+      "docs/README.md",
+      "# 文档\n\n- [backlog](backlog.md)\n- [status](status.md)\n- [a](reference/a.md)\n- [b](reference/b.md)\n",
+    );
+    expect(checkDocs(root).errors).toEqual([]);
+  });
+
+  it("锚点链接必须对应目标标题", () => {
+    write("docs/reference/a.md", "# A\n\n## Hello World\n\n见 [b](b.md)。\n");
+    write("docs/reference/b.md", "# B\n\n[好](a.md#hello-world) [坏](a.md#nope)\n");
+    write(
+      "docs/README.md",
+      "# 文档\n\n- [backlog](backlog.md)\n- [status](status.md)\n- [a](reference/a.md)\n- [b](reference/b.md)\n",
+    );
+    expect(checkDocs(root).errors.join("\n")).toContain("链接锚点不存在：a.md#nope");
+  });
+
+  it("禁止一句话式小节", () => {
+    write("docs/reference/slogan.md", "# 标题\n\n## 一句话\n\n内容\n");
+    write(
+      "docs/README.md",
+      "# 文档\n\n- [backlog](backlog.md)\n- [status](status.md)\n- [slogan](reference/slogan.md)\n",
+    );
+    expect(checkDocs(root).errors.join("\n")).toContain("不要写“一句话”式小节");
+  });
 });

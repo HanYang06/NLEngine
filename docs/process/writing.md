@@ -46,6 +46,7 @@
 - backlog 编号只出现在 status、backlog 和 history/。reference/、design/、process/ 不写编号，免得状态一变文字就过期。
 - 同一张字段表只在一个 reference 文档里维护，其他页面链接过去。能从 schema、协议类型或测试生成的不要手抄。
 - 已经发生过的事写进 history/；被新方案取代的段落移走或明确标为历史，不要一边留着旧说法一边补新说法。
+- reference/、design/、process/ 下的每篇文档至少要被另一篇文档链接（不能只靠 docs/README.md 索引进入）。
 - 写代码前先读对应文档。文档和代码冲突时当场确认并修掉一处，不要同时留下两种说法。
 
 ## 长度
@@ -62,4 +63,4 @@
 3. 同一个事实是否还有第二个出处
 4. 改的行为是否已经同步到代码、测试、status 和 backlog
 
-`tools/check-docs.mjs` 只检查能机械判定的部分：索引、链接、反引号路径、状态与待办格式、H1、backlog 编号出现的位置。语气和内容是否准确仍然靠评审。
+`tools/check-docs.mjs` 检查能机械判定的部分：索引、链接与锚点、反引号路径、状态与待办格式、H1、backlog 编号出现的位置、文档所在栏目、reference/design/process 文档的入链、禁止“一句话”式小节。语气和内容是否准确仍然靠评审。
