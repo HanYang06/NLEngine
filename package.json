@@ -47,7 +47,7 @@
     "check:ci": "npm run clean && npm run gen && npm run check:generated && npm run check"
   },
   "devDependencies": {
-    "@eslint/js": "^10.0.1",
+    "@eslint/js": "^9.39.5",
     "@types/node": "^24.3.0",
     "@vitest/coverage-v8": "^5.1.2",
     "ajv": "^8.20.0",
