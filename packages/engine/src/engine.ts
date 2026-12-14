@@ -1404,7 +1404,7 @@ export class Engine {
     let prevented = false;
     const bubbles = !OWN_TARGET_ONLY_EVENTS.has(type);
     while (cur) {
-      const raw = cur.node.on?.[type];
+      const raw = cur.node.on?.[type as keyof NonNullable<Node["on"]>];
       if (raw) {
         const spec = typeof raw === "string" ? { action: raw, prevent: undefined, stop: undefined } : raw;
         const handlerId = cur.node.id;

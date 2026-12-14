@@ -73,7 +73,7 @@ export interface Node {
   layout?: Node[];
   settings?: Record<string, unknown>;
   bind?: Record<string, string>;
-  on?: Record<string, NodeAction>;
+  on?: Partial<Record<EventType, NodeAction>>;
   slot?: Slot;
   collection?: Collection;
   a11y?: A11y;
@@ -130,6 +130,8 @@ export interface EventPayload {
   button?: number;
   buttons?: number;
   pointerType?: string;
+  /** 事件 relatedTarget 映射到的树内节点 id；找不到或不在本树内时不出现 */
+  relatedTargetId?: string;
   deltaX?: number;
   deltaY?: number;
   value?: string;
@@ -159,6 +161,8 @@ export const EVENT_TYPES = [
   "pointerup",
   "pointermove",
   "pointercancel",
+  "pointerenter",
+  "pointerleave",
   "wheel",
   "mouseenter",
   "mouseleave",

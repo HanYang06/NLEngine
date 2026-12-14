@@ -4,6 +4,7 @@ import type {
   InboundMessage,
   NodeAction,
   EventPayload,
+  EventType,
   OutboundMessage,
   TreeDocument,
   ViewportInfo,
@@ -46,7 +47,7 @@ export interface SdkNode {
   layout?: SdkNode[];
   settings?: Record<string, unknown>;
   bind?: Record<string, string>;
-  on?: Record<string, NodeAction>;
+  on?: Partial<Record<EventType, NodeAction>>;
   slot?: Record<string, unknown>;
   collection?: Collection;
   a11y?: A11y;

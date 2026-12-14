@@ -232,6 +232,14 @@ export function bindEvents(root: El, engine: Engine, host?: DomHost): void {
       payload.pointerType = ev.pointerType;
       any = true;
     }
+    // 有 relatedTarget 的事件（focusin/focusout、mouseenter/mouseleave、pointerenter/pointerleave 等）：
+    // 只有 relatedTarget 也在本宿主容器内、且能映射到树节点时才上报 id。
+    const related = (ev as Event & { relatedTarget?: EventTarget | null }).relatedTarget;
+    const relatedId = related instanceof Node && container.contains(related) ? findId(related) : null;
+    if (relatedId) {
+      payload.relatedTargetId = relatedId;
+      any = true;
+    }
     if (typeof WheelEvent !== "undefined" && ev instanceof WheelEvent) {
       payload.deltaX = ev.deltaX;
       payload.deltaY = ev.deltaY;
@@ -281,7 +289,15 @@ export function bindEvents(root: El, engine: Engine, host?: DomHost): void {
     return any ? payload : undefined;
   };
 
-  const captureTypes = new Set<string>(["mouseenter", "mouseleave", "scroll", "load", "error"]);
+  const captureTypes = new Set<string>([
+    "mouseenter",
+    "mouseleave",
+    "pointerenter",
+    "pointerleave",
+    "scroll",
+    "load",
+    "error",
+  ]);
   for (const type of EVENT_TYPES) {
     // 不冒泡的事件（enter/leave、scroll、资源 load/error）只能靠捕获阶段拿到
     const capture = captureTypes.has(type);
