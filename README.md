@@ -1,5 +1,10 @@
 # NLFramework
 
+[![CI](https://github.com/HanYang06/NLFramework/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/HanYang06/NLFramework/actions/workflows/ci.yml)
+[![Release](https://github.com/HanYang06/NLFramework/actions/workflows/release.yml/badge.svg)](https://github.com/HanYang06/NLFramework/actions/workflows/release.yml)
+[![npm](https://img.shields.io/npm/v/@hanyang06/engine?label=npm)](https://www.npmjs.com/package/@hanyang06/engine)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 NLFramework（简称 NL）是一个 UI 框架，引擎（`packages/engine`）是它的运行时核心。一棵树 + 四种更新方式：输入是可序列化的树，输出是 DOM。
 
 ## 现在有什么
@@ -169,4 +174,10 @@ tools/                  gen-kinds / serve / verify* / shot / bench / nl / check-
 
 MIT，见 [LICENSE](LICENSE)：使用、修改、分发与二次开发都免费，保留版权与许可声明即可。
 
-发布与 npm 脚手架的当前进度见 [docs/status.md](docs/status.md)，待办与验收见 [docs/backlog.md](docs/backlog.md)，发布流程见 [docs/release.md](docs/release.md)。
+发布与 npm 脚手架的当前进度见 [docs/status.md](docs/status.md)，待办与验收见 [docs/backlog.md](docs/backlog.md)，发布流程见 [docs/release.md](docs/release.md)，发布记录见 [GitHub Releases](https://github.com/HanYang06/NLFramework/releases)。
+
+## 参与
+
+- 贡献指南：[CONTRIBUTING.md](CONTRIBUTING.md)
+- 安全问题：[SECURITY.md](SECURITY.md)
+- 行为准则：[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
