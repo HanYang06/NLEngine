@@ -1,0 +1,33 @@
+{
+  "name": "create-nlframework",
+  "version": "0.1.0-alpha",
+  "license": "MIT",
+  "description": "NLFramework 的 npm 脚手架：用 Vite 新建一个能跑的 NLFramework 工程",
+  "type": "module",
+  "bin": "dist/cli.js",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "templates",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/HanYang06/NLFramework.git",
+    "directory": "packages/create-nlframework"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

@@ -18,6 +18,7 @@ NLFramework (NL for short) is a UI framework; the engine is its runtime core. It
 | `packages/engine/`                              | Tree-to-DOM runtime: `Engine`, `Renderer`, `Host`, kinds, store, page parking, events, protocol handling.          |
 | `packages/protocol/`                            | Shared TypeScript tree and message types used by the engine and SDKs.                                              |
 | `packages/sdk-ts/`, `packages/sdk-py/`          | Tree builders and message SDKs. TypeScript also exposes the experimental `Handle` / `Ui` / `App` / `Router` layer. |
+| `packages/create-nlframework/`                  | The `create-nlframework` npm scaffold package and its Vite templates.                                              |
 | `schema/tree/`                                  | JSON Schema, the `kinds.json` component contract, and valid/invalid samples.                                       |
 | `packages/components-basic/`, `packages/theme/` | Optional basic kinds and styles, and the theme controller.                                                         |
 | `apps/`                                         | Demo, gallery, notes, remote, and responsive examples; these are consumers and e2e targets, not core.              |

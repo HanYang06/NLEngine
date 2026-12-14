@@ -1,0 +1,43 @@
+:root {
+  color-scheme: light;
+}
+
+html,
+body {
+  margin: 0;
+}
+body {
+  background: var(--nl-bg);
+}
+
+#app {
+  min-height: 100vh;
+}
+
+/* 基础样式给 .nl-app 定了 100% 高度；这一页是普通滚动文档。 */
+.nl-app {
+  display: block;
+  height: auto;
+  min-height: 100vh;
+}
+
+.page {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 48px 20px 72px;
+}
+
+.todo-form {
+  align-items: center;
+}
+
+.grow {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.todo-item {
+  background: var(--nl-surface);
+  border: 1px solid var(--nl-border);
+  border-radius: var(--nl-radius-sm);
+}

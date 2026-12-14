@@ -39,7 +39,7 @@ NLFramework（简称 NL）是一个 UI 框架，引擎（`packages/engine`）是
 **验收**
 
 - 单测跑在假宿主上，不需要浏览器、也不需要先 build：`npm test`（具体条数以输出为准）
-- 八个端到端脚本跑真浏览器：`verify`、`verify:remote`、`verify:theme`、`verify:notes`、`verify:gallery`、`verify:responsive`、`verify:foundation`、`verify:py`；一次跑完用 `verify:all`
+- 端到端脚本跑真浏览器：`verify`、`verify:remote`、`verify:theme`、`verify:notes`、`verify:gallery`、`verify:responsive`、`verify:foundation`、`verify:py`；一次跑完用 `verify:all`
 - 每项能力的实现状态、验证证据与缺口见 [docs/status.md](docs/status.md)
 
 ## 快速开始
@@ -48,7 +48,7 @@ NLFramework（简称 NL）是一个 UI 框架，引擎（`packages/engine`）是
 
 ```bash
 npm ci
-npm run build      # 生成组件契约 + 编译 5 个包（apps 与 e2e 需要；单测不需要）
+npm run build      # 生成组件契约 + 编译全部 workspace 包（apps 与 e2e 需要；单测不需要）
 npm test           # 单测（假宿主，不需要浏览器，也不需要 dist）
 npm run check      # 一条命令跑完 CI 的静态检查 + 覆盖率
 npm run demo       # http://127.0.0.1:5180/apps/demo/ 和 /apps/gallery/
@@ -61,39 +61,54 @@ npm run verify:gallery # 组件展台 smoke（空页面必须失败）
 npm run verify:responsive # 三档视口 + 盒模型 + 容器查询
 npm run verify:foundation # 基础契约：载荷、焦点、a11y、slot/grid + axe
 npm run verify:pack # 把五个 TS 包 npm pack 成 tarball，装进干净工程验证 import / 类型 / CSS 导出
+npm run verify:scaffold # 脚手架验收：tarball 装 create 包 → 生成工程 → 安装 → build → 真浏览器点一遍
 npm run verify:py  # Python 造树 → JS 引擎渲染，需要 Python ≥ 3.10（自动找 PATH / DSH 运行时，或用 NL_PYTHON 指定）
-npm run verify:all # 八个验收脚本顺序跑（NL_SKIP_PY=1 可跳过 Python）
+npm run verify:all # 浏览器验收脚本顺序跑（NL_SKIP_PY=1 可跳过 Python）
 ```
 
 `verify` 系列依赖 `npm run build` 的产物；找不到浏览器时会以退出码 2 提示设置 `NL_BROWSER`。
 
 浏览器 app 的 import map 需要同时映射 `@nl/engine` 与 `@nl/protocol`：引擎运行时从 protocol 读取共享事件表等值导出。
 
+## 脚手架
+
+在空目录生成一个 JS + Vite 工程（发布状态见 [docs/status.md](docs/status.md)）：
+
+```bash
+npm create nlframework@latest my-app
+cd my-app
+npm install
+npm run dev
+```
+
+不写目录名时默认 `nlframework-app`；传模板选项要经过 `--`，例如 `-- --template js`。
+
 ## 脚本
 
-| 脚本                                                                    | 做什么                                                |
-| ----------------------------------------------------------------------- | ----------------------------------------------------- |
-| `npm run gen`                                                           | 从 `schema/tree/kinds.json` 生成引擎与 SDK 的契约代码 |
-| `npm run build`                                                         | gen + `tsc -b` 编译 5 个包（项目引用决定顺序）        |
-| `npm run clean`                                                         | 删掉 dist、tsbuildinfo、覆盖率与测试产物              |
-| `npm run typecheck`                                                     | `tsc -b` + 测试 tsconfig 类型检查                     |
-| `npm run check` / `check:ci`                                            | 本地一条龙 / clean 后的 CI 一条龙                     |
-| `npm test` / `test:coverage`                                            | 单测 / 单测 + 覆盖率门槛                              |
-| `npm run test:py`                                                       | Python SDK 的 stdlib 单测                             |
-| `npm run lint` / `npm run format`                                       | ESLint / Prettier                                     |
-| `npm run demo`                                                          | 静态 demo 服务器（demo 与 gallery）                   |
-| `npm run verify`                                                        | 真浏览器端到端（demo 的功能与窗口化）                 |
-| `npm run verify:remote` / `verify:theme` / `verify:notes` / `verify:py` | 远程驱动 / 主题切换 / 高层层示例 / 跨语言             |
-| `npm run verify:responsive`                                             | 响应式示例：390 / 900 / 1180 三档 + 盒模型 + 容器查询 |
-| `npm run verify:foundation`                                             | 基础契约真浏览器验收 + axe 0 critical                 |
-| `npm run verify:pack`                                                   | 发布物验收：tarball 干净安装 + import / 类型 / CSS    |
-| `npm run verify:all`                                                    | 八个验收脚本顺序跑（`NL_SKIP_PY=1` 跳过 Python）      |
-| `npm run shot`                                                          | 给 gallery 截一张图                                   |
-| `npm run bench`                                                         | 性能基准（装载、更新、窗口化、map）                   |
-| `npm run nl`                                                            | 列组件目录：list / find / tree 三个子命令             |
-| `npm run check:themes`                                                  | 主题 CSS 与 tokens 一致性                             |
-| `npm run check:docs`                                                    | 文档防腐：禁用计数、死链、状态表编号                  |
-| `npm run check:api` / `check:packages`                                  | 公共导出快照 / workspace 包清单                       |
+| 脚本                                                                    | 做什么                                                   |
+| ----------------------------------------------------------------------- | -------------------------------------------------------- |
+| `npm run gen`                                                           | 从 `schema/tree/kinds.json` 生成引擎与 SDK 的契约代码    |
+| `npm run build`                                                         | gen + `tsc -b` 编译全部 workspace 包（项目引用决定顺序） |
+| `npm run clean`                                                         | 删掉 dist、tsbuildinfo、覆盖率与测试产物                 |
+| `npm run typecheck`                                                     | `tsc -b` + 测试 tsconfig 类型检查                        |
+| `npm run check` / `check:ci`                                            | 本地一条龙 / clean 后的 CI 一条龙                        |
+| `npm test` / `test:coverage`                                            | 单测 / 单测 + 覆盖率门槛                                 |
+| `npm run test:py`                                                       | Python SDK 的 stdlib 单测                                |
+| `npm run lint` / `npm run format`                                       | ESLint / Prettier                                        |
+| `npm run demo`                                                          | 静态 demo 服务器（demo 与 gallery）                      |
+| `npm run verify`                                                        | 真浏览器端到端（demo 的功能与窗口化）                    |
+| `npm run verify:remote` / `verify:theme` / `verify:notes` / `verify:py` | 远程驱动 / 主题切换 / 高层层示例 / 跨语言                |
+| `npm run verify:responsive`                                             | 响应式示例：390 / 900 / 1180 三档 + 盒模型 + 容器查询    |
+| `npm run verify:foundation`                                             | 基础契约真浏览器验收 + axe 0 critical                    |
+| `npm run verify:pack`                                                   | 发布物验收：tarball 干净安装 + import / 类型 / CSS       |
+| `npm run verify:scaffold`                                               | 脚手架验收：生成 JS+Vite 工程并真浏览器走查              |
+| `npm run verify:all`                                                    | 浏览器验收脚本顺序跑（`NL_SKIP_PY=1` 跳过 Python）       |
+| `npm run shot`                                                          | 给 gallery 截一张图                                      |
+| `npm run bench`                                                         | 性能基准（装载、更新、窗口化、map）                      |
+| `npm run nl`                                                            | 列组件目录：list / find / tree 三个子命令                |
+| `npm run check:themes`                                                  | 主题 CSS 与 tokens 一致性                                |
+| `npm run check:docs`                                                    | 文档防腐：禁用计数、死链、状态表编号                     |
+| `npm run check:api` / `check:packages`                                  | 公共导出快照 / workspace 包清单                          |
 
 ## 目录
 
@@ -113,6 +128,7 @@ packages/engine/        引擎（运行时零依赖）
 packages/components-basic/  4 个基础组件与样式
 packages/theme/         主题控制器、dark/light 与 tokens
 packages/sdk-ts/        SDK（造树 + 8 条消息 + 实验中的高层层）
+packages/create-nlframework/  npm 脚手架（create 包 + 模板）
 packages/sdk-py/        Python 版 SDK
 apps/demo/              功能 demo
 apps/gallery/           组件展台

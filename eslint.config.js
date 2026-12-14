@@ -30,6 +30,17 @@ export default tseslint.config(
     },
   },
   {
+    // 脚手架模板生成后在浏览器里跑
+    files: ["packages/create-nlframework/templates/**/*.js"],
+    languageOptions: {
+      globals: {
+        document: "readonly",
+        window: "readonly",
+        console: "readonly",
+      },
+    },
+  },
+  {
     // 工具脚本跑在 Node 里，evaluate 的回调跑在浏览器里，两边全局都给上
     files: ["tools/**/*.mjs", "apps/**/*.mjs", "*.config.*"],
     languageOptions: {
