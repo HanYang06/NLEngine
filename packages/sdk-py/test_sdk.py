@@ -131,14 +131,24 @@ class MessageTest(unittest.TestCase):
         self.sdk.on_fault(lambda code, message: faults.append((code, message)))
         self.sdk.on_resync(resyncs.append)
         self.sdk.on_geometry(geometry.append)
-        self.sdk.receive({"t": "event", "nodeId": "n", "action": "action.x"})
+        self.sdk.receive({"t": "event", "nodeId": "n", "action": "action.x", "payload": {"key": "Enter", "ctrlKey": True}})
         self.sdk.receive({"t": "fault", "code": "tree", "message": "bad"})
         self.sdk.receive({"t": "resync", "expect": 7})
         self.sdk.receive({"t": "geometry", "nodeId": "n", "value": {}})
         self.assertEqual(len(events), 1)
+        self.assertEqual(events[0]["payload"], {"key": "Enter", "ctrlKey": True})
         self.assertEqual(faults, [("tree", "bad")])
         self.assertEqual(resyncs, [7])
         self.assertEqual(len(geometry), 1)
+
+
+class FocusScrollMessageTest(unittest.TestCase):
+    def test_focus_and_scroll_to(self):
+        sdk = Sdk()
+        self.assertEqual(sdk.focus("a")["t"], "focus")
+        self.assertEqual(sdk.focus("a")["at"], "a")
+        self.assertEqual(sdk.scroll_to("a", 3, 9)["t"], "scrollTo")
+        self.assertEqual(sdk.scroll_to("a", 3, 9)["y"], 9)
 
 
 if __name__ == "__main__":

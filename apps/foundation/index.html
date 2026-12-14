@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>NLFramework 基本盘验收</title>
+    <link rel="stylesheet" href="/packages/theme/styles/themes/dark.css" />
+    <link rel="stylesheet" href="/packages/engine/styles/base.css" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="importmap">
+      {
+        "imports": {
+          "@nl/engine": "/packages/engine/dist/index.js",
+          "@nl/protocol": "/packages/protocol/dist/index.js"
+        }
+      }
+    </script>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

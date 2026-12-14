@@ -11,6 +11,8 @@ export interface Host {
   setClass(el: El, value: string | null): void;
   /** CSS 自定义属性；value 为 null 表示移除 */
   setVar(el: El, name: string, value: string | null): void;
+  /** 写实际 CSS 属性（长写，kebab-case）；value 为 null 表示移除。slot 覆盖组件默认值靠它。 */
+  setStyle?(el: El, name: string, value: string | null): void;
   insert(parent: El, child: El, before: El | null): void;
   remove(parent: El, child: El): void;
   /** 第一个子元素 */
@@ -26,6 +28,10 @@ export interface Host {
    * 写成 attribute 只会改默认值，用户输入之后就不生效了。
    */
   setProp?(el: El, name: string, value: string | boolean | null): void;
+  /** 元素是否已经挂在这个宿主里（模态初始打开等挂载时机用） */
+  isConnected?(el: El): boolean;
+  /** root 是否包含 target（含复合 kind 的内部 part） */
+  contains?(root: El, target: El): boolean;
   /** 当前焦点元素（换页时存/还焦点用） */
   activeElement?(): El | null;
   focus?(el: El): void;

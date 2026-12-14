@@ -31,8 +31,11 @@ new Engine({
 | `remove(at)`                                     | 删子树；删到当前页会把页面状态一起清掉                                                     |
 | `insert(parent, node, before?)`                  | 在父节点下插入一棵新子树；指定 `before` 时插在它前面并重排兄弟 `order`                     |
 | `move(at, parent, order?, before?)`              | 换父亲；不能挪进自己的子树                                                                 |
+| `focus(at)` / `scrollTo(at, x, y)`               | 应用层要求聚焦或滚动目标节点；复合 kind 的 focus 目标由组件提供                            |
 
 `order` 只决定兄弟顺序：重复或缺失都不报错，最终按 layout 位置兜底（稳定排序）；要显式排序就写 10 / 20 / 30。
+
+`patch` 只允许写 `settings.*`（顶层已声明字段）、`slot`、`a11y`、`class`、`title`、`hidden`、`on`；`id`、`kind`、`layout`、`collection`、`bind`、`order` 是结构字段，分别走 replace / insert / move 等结构消息。settings 的类型与结构会一起校验，不再接受类型错的值。
 
 ### 页面
 
@@ -56,6 +59,7 @@ new Engine({
 | `reportGeometry(id)`                  | 把某个节点的滚动位置和尺寸报出去                                                                                                                                                                     |
 | `reportAllGeometry()`                 | 所有滚动节点重报一遍（窗口尺寸变化时用）                                                                                                                                                             |
 | `reportViewport({width,height,dpr?})` | 视口尺寸报给外面（`{ t: "viewport" }`）。和几何一样是旁路消息：不推进版本、不计入 `messages`；服务端 SDK 靠它做响应式分叉                                                                            |
+| `focus(at)` / `scrollTo(at, x, y)`    | 聚焦节点（复合组件用其 focusTarget）或设置节点滚动；非法/未挂载目标 fault                                                                                                                            |
 | `store`                               | 平表 `id → 记录`，调试用                                                                                                                                                                             |
 | `counters`                            | 累计计数：`messages` / `faults` / `resyncs` / `byCode`；回退率 = `resyncs / messages`                                                                                                                |
 
@@ -83,6 +87,7 @@ interface Host {
   setAttr(el, name, value | null): void;   // null = 移除
   setClass(el, value | null): void;
   setVar(el, name, value | null): void;    // CSS 自定义属性
+  setStyle?(el, name, value | null): void;   // 元素级实际 CSS 属性（slot 覆盖默认用）
   insert(parent, child, before): void;
   remove(parent, child): void;
   first(el): El | null;
@@ -101,6 +106,8 @@ interface Host {
   setScroll?(el, x, y): void;
   activeElement?(): El | null;             // 换页保焦点
   focus?(el): void;
+  contains?(root, target): boolean;        // 焦点是否落在复合 kind 内部
+  isConnected?(el): boolean;               // 挂载后才触发初始 open 模态
 }
 ```
 
@@ -130,6 +137,8 @@ const vp = readViewport();                    // { width, height, dpr }
 | `describedBy` | `aria-describedby`                            |
 | `live`        | `aria-live`（`polite` / `assertive` / `off`） |
 
+节点根元素同时写 `id = node.id`；`labelledBy` / `describedBy` / `on` 的引用校验见 [accessibility.md](accessibility.md)。引用空格分隔的节点 id 必须存在，否则 `fault("tree")`。
+
 `modal` / `tabs` / `tab` 这类有语义的 kind 会自己补关键角色（`dialog`、`tablist`、`tab`）与状态（`aria-modal`、`aria-selected`）。
 
 ## Kind：加一个组件
@@ -138,6 +147,7 @@ const vp = readViewport();                    // { width, height, dpr }
 interface Kind {
   create(ctx: { host; node }): { el; container; parts };
   update(ctx: { host; node }, handle): void;
+  mounted?(ctx: { host; node }, handle): void; // 挂到 DOM 后的幂等钩子（初始 open 模态）
   destroy?(ctx: { host; node }, handle): void; // 卸载时释放组件自己的资源
   readonly fields?: Record<string, SettingType>;
 }
@@ -148,7 +158,7 @@ interface Kind {
 - 想省掉样板代码用 `defineKind({ name, tag?, baseClass?, fields?, create?, update?, destroy? })`：
   自动补公共属性、settings 校验表、boolean 的 `data-*`，并提供默认的 `create`
 - 字段契约在 `schema/tree/kinds.json`（核心）或 `defineKind.fields`（业务），跑 `npm run gen` 生成类型和校验表
-- `defaultKinds` 是 17 个核心 kind 的注册表；`KIND_NAMES` / `KIND_FIELDS` 是生成契约（名称表与字段表）
+- `defaultKinds` 是 18 个核心 kind 的注册表；`KIND_NAMES` / `KIND_FIELDS` 是生成契约（名称表与字段表）
 - `applyCommon(ctx, h, baseClass)` 负责通用属性、class 与 a11y；`fallbackKind` 是未知 kind 的兜底渲染
 - 基础组件包 `@nl/components-basic` 导出 `basicKinds`（card / item / panel / split），和 `defaultKinds` 合并后传给 Engine
 
@@ -215,16 +225,22 @@ theme.destroy();
 { t: "remove", at }
 { t: "data", patch }
 { t: "activate", page }
+{ t: "focus", at }
+{ t: "scrollTo", at, x, y }
 // 每条都可以带 base：我以为你停在第几版
 ```
 
 引擎 → 外面：
 
-`on` 的值可以写 `"action.x"`，也可以写 `{ action: "action.x", prevent: true }`——后者会让宿主对原始 DOM 事件调 `preventDefault()`（引擎的 `dispatch` 返回这个布尔值）。
+`on` 的值可以写 `"action.x"`，也可以写 `{ action: "action.x", prevent: true, stop?: true }`：`prevent` 让宿主对原始 DOM 事件调 `preventDefault()`，`stop` 在当前处理器之后停止向祖先冒泡。事件按 target→root 依次调用所有绑定者；`dispatch` 的返回值表示沿途是否有 `prevent`。
+
+事件名与载荷来自 `@nl/protocol` / `@nl/engine` 的 `EVENT_TYPES`、`EventPayload`、`EventType`（完整口径见 [events.md](events.md)）。event 消息在旧 `value` 之外可带 `payload`；`dispatch(nodeId, type, value?, payload?)` 可传同一结构。
+
+`on` 中出现事件表之外的名字会产生 `fault("event")`。
 
 ```ts
 { t: "version", v }
-{ t: "event", nodeId, targetId?, type, action, value?, prevent? }
+{ t: "event", nodeId, targetId?, type, action, value?, prevent?, payload? }
 { t: "fault", code, message }
 { t: "resync", expect }
 { t: "geometry", nodeId, x, y, width, height }
@@ -237,17 +253,20 @@ theme.destroy();
 
 ### 错误码
 
-| code         | 什么时候                                                  |
-| ------------ | --------------------------------------------------------- |
-| `kind`       | 不认识的 kind                                             |
-| `settings`   | 字段不在契约里，或类型不对                                |
-| `collection` | 集合配置有问题（模板缺失、和 layout 同时存在）            |
-| `bind`       | 静态节点上用了 `item.` 作用域                             |
-| `move`       | 挪到自己子树里、节点/父亲不存在                           |
-| `page`       | 激活不存在的页面                                          |
-| `tree`       | 重复 id、树太深、找不到节点                               |
-| `stale`      | 版本对不上（同时会发 `resync`）                           |
-| `runtime`    | 组件 create/update/destroy 抛错，或一条消息应用时意外异常 |
+| code         | 什么时候                                                                   |
+| ------------ | -------------------------------------------------------------------------- |
+| `kind`       | 不认识的 kind                                                              |
+| `settings`   | 字段不在契约里，或类型不对                                                 |
+| `collection` | 集合配置有问题（模板缺失、和 layout 同时存在）                             |
+| `bind`       | 静态节点上用了 `item.` 作用域                                              |
+| `move`       | 挪到自己子树里、节点/父亲不存在                                            |
+| `page`       | 激活不存在的页面                                                           |
+| `tree`       | 重复 id、树太深、找不到节点                                                |
+| `path`       | 路径段经过 `__proto__` / `prototype` / `constructor`，或数据补丁含危险 key |
+| `protocol`   | 消息体不合协议：未知消息、缺字段、字段类型不对、base 不是数字              |
+| `event`      | `on` 出现事件表之外的名字，或事件处理配置不合法                            |
+| `stale`      | 版本对不上（同时会发 `resync`）                                            |
+| `runtime`    | 组件 create/update/destroy 抛错，或一条消息应用时意外异常                  |
 
 `runtime` 的两种情形：组件自己抛错时**只影响那个节点**（create 失败会换成兜底元素），消息照常算应用成功、版本照常推进；异常冲出到消息级时（宿主或内部不一致），这条消息不推进版本，外面按 `base` 重发即可。
 
@@ -268,7 +287,7 @@ attachSdk(sdk, { send, onMessage }, { reinstall: () => sdk.install(doc) });
 
 ## Python
 
-`packages/sdk-py/src/nl_sdk/__init__.py`（按 `src` 布局的包），覆盖：`node` / `collection` / `document` / `window_slice` / 8 条消息 / `receive` / `on_event` / `on_fault` / `on_resync` / `on_geometry` / `version`。
+`packages/sdk-py/src/nl_sdk/__init__.py`（按 `src` 布局的包），覆盖：`node` / `collection` / `document` / `window_slice` / 全部消息（含 focus / scrollTo）/ `receive` / `on_event` / `on_fault` / `on_resync` / `on_geometry` / `version`。
 
 与 TS 版的差异：
 

@@ -2,10 +2,10 @@
 
 ## 现在有哪两层
 
-| 层                 | 包                          | 组件                                                                                                                                                                           |
-| ------------------ | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 核心（引擎自带）   | `packages/engine`           | 结构件 `app` `column` `row` `list`；内容件 `text` `button` `input` `textarea` `checkbox` `select` `image` `link` `radio` `spinner`；浮层 `modal`；导航件 `tabs` `tab` —— 17 个 |
-| 基础（可选组件包） | `packages/components-basic` | `card` `item` `panel` `split` —— 4 个                                                                                                                                          |
+| 层                 | 包                          | 组件                                                                                                                                                                                  |
+| ------------------ | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 核心（引擎自带）   | `packages/engine`           | 结构件 `app` `column` `row` `grid` `list`；内容件 `text` `button` `input` `textarea` `checkbox` `select` `image` `link` `radio` `spinner`；浮层 `modal`；导航件 `tabs` `tab` —— 18 个 |
+| 基础（可选组件包） | `packages/components-basic` | `card` `item` `panel` `split` —— 4 个                                                                                                                                                 |
 
 核心只带「把树摆出来」所必需的那一层：容器、文字、按钮、输入框。
 有业务味道的（卡片、列表条目、面板、分栏）搬到 `@nl/components-basic`，应用不需要就不装。
@@ -18,7 +18,7 @@
 
 ```
 schema/tree/kinds.json
-  ├─ core   十七个核心组件（引擎实现）
+  ├─ core   十八个核心组件（引擎实现）
   └─ basic  四个基础组件（@nl/components-basic 实现）
         │  npm run gen
         ├──► packages/engine/src/generated/kinds.ts             core 名单 + 字段 + 校验表
@@ -53,7 +53,9 @@ const card = defineKind({
 ## settings 越界就报错
 
 节点的 settings 里出现契约外字段，引擎当场报 `fault("settings")`，不是静默忽略。
-`patch` 走 `"settings.xxx"` 时也守同一份契约。
+`patch` 走 `"settings.xxx"` 时也守同一份契约：字段必须存在且类型正确。静态 bind 的字段名、数据值也走同一套校验。
+
+表单 kind 保持受控快照：settings 里的 value/checked 是应用给的期望值，用户事件的 `payload` 带回 value/checked，应用再 patch；引擎不私藏表单状态。`radio` / `select` 的选项按 value 复用，改 value 或 disabled 不会重建元素；options 的重复 value 会被契约校验拒绝。
 
 ## 加一个组件要动哪几处
 

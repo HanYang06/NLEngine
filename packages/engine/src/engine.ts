@@ -11,14 +11,34 @@ import {
   segsOf,
   setPath,
   setSegs,
+  unsafeDataKey,
+  unsafePathSegment,
   type Rec,
 } from "./store.js";
-import type { EventMessage, Id, Node, TreeDocument } from "./types.js";
+import type { EventMessage, EventPayload, Id, Node, TreeDocument } from "./types.js";
 import type { InboundMessage, OutboundMessage } from "./protocol.js";
+import {
+  isRecord,
+  settingValueOk,
+  validateNodeShallow,
+  validateTree,
+  type ValidationIssue,
+} from "./validate.js";
 
 /** 出错分类：外面可以按这个做重试/降级策略 */
 export type FaultCode =
-  "kind" | "settings" | "collection" | "bind" | "move" | "page" | "tree" | "runtime" | "stale";
+  | "kind"
+  | "settings"
+  | "collection"
+  | "bind"
+  | "move"
+  | "page"
+  | "tree"
+  | "runtime"
+  | "stale"
+  | "path"
+  | "protocol"
+  | "event";
 
 export interface EngineOptions {
   host: Host;
@@ -36,8 +56,13 @@ export interface EngineOptions {
   maxDepth?: number;
 }
 
+interface PageFocus {
+  nodeId: Id;
+  element: El;
+}
+
 interface PageState {
-  focus: Id | null;
+  focus: PageFocus | null;
   scrolls: Array<[Id, { x: number; y: number }]>;
 }
 
@@ -65,16 +90,36 @@ function randomId(): Id {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-/** 契约里的 "options" 类型：数组，每项至少有一个字符串 value，label 可省 */
-function isOptions(value: unknown): boolean {
-  return (
-    Array.isArray(value) &&
-    value.every((item) => {
-      if (item === null || typeof item !== "object") return false;
-      const rec = item as Record<string, unknown>;
-      return typeof rec.value === "string" && (rec.label === undefined || typeof rec.label === "string");
-    })
-  );
+function mergePreview(oldValue: unknown, patchValue: unknown): unknown {
+  if (patchValue === undefined) return oldValue;
+  if (patchValue === null) return undefined;
+  if (isRecord(patchValue)) {
+    const out: Record<string, unknown> = isRecord(oldValue) ? { ...oldValue } : {};
+    for (const [key, value] of Object.entries(patchValue)) {
+      const next = mergePreview(out[key], value);
+      if (next === undefined) delete out[key];
+      else out[key] = next;
+    }
+    return out;
+  }
+  return patchValue;
+}
+
+/** 预览数据补丁后某个路径的值；不改 this.data，也不克隆整个大对象。 */
+function previewPath(data: unknown, patch: unknown, segs: string[]): unknown {
+  let oldValue = data;
+  let patchValue = patch;
+  for (let i = 0; i < segs.length; i++) {
+    const seg = segs[i]!;
+    if (isRecord(patchValue)) {
+      if (!Object.hasOwn(patchValue, seg)) return getSegs(oldValue, segs.slice(i));
+      oldValue = isRecord(oldValue) && Object.hasOwn(oldValue, seg) ? oldValue[seg] : undefined;
+      patchValue = patchValue[seg];
+    } else {
+      return getSegs(patchValue, segs.slice(i));
+    }
+  }
+  return mergePreview(oldValue, patchValue);
 }
 
 export class Engine {
@@ -122,10 +167,589 @@ export class Engine {
     );
   }
 
+  // ---------- 写入前检查（只读，不修改 store / DOM） ----------
+
+  private reportIssues(issues: ValidationIssue[]): void {
+    for (const issue of issues) this.fault(issue.code, issue.message);
+  }
+
+  private installIssues(doc: unknown): ValidationIssue[] {
+    const issues: ValidationIssue[] = [];
+    if (!isRecord(doc)) {
+      issues.push({ code: "protocol", message: "install 的 doc 必须是对象" });
+      return issues;
+    }
+    const root = doc.root;
+    if (!isRecord(root)) {
+      issues.push({ code: "tree", message: "install 失败：root 必须是节点对象" });
+      return issues;
+    }
+    issues.push(...validateTree(root, (kind) => this.kindFields.get(kind)));
+    const ids = new Set<string>();
+    const stack: Array<{ node: unknown; depth: number }> = [{ node: root, depth: 0 }];
+    while (stack.length > 0) {
+      const { node, depth } = stack.pop()!;
+      if (!isRecord(node)) continue;
+      if (typeof node.id === "string") {
+        if (ids.has(node.id)) issues.push({ code: "tree", message: "重复的节点 id：" + node.id });
+        else ids.add(node.id);
+      }
+      if (depth > this.maxDepth) {
+        issues.push({
+          code: "tree",
+          message: "树太深了（超过 " + this.maxDepth + " 层），节点 " + String(node.id) + " 下面的不再展开",
+        });
+        continue;
+      }
+      if (Array.isArray(node.layout)) {
+        for (let i = node.layout.length - 1; i >= 0; i--)
+          stack.push({ node: node.layout[i], depth: depth + 1 });
+      }
+    }
+    if (doc.data !== undefined && !isRecord(doc.data)) {
+      issues.push({ code: "tree", message: "data 必须是对象" });
+    }
+    const pages = doc.pages;
+    if (pages !== undefined && !Array.isArray(pages)) {
+      issues.push({ code: "page", message: "pages 必须是数组" });
+    } else if (Array.isArray(pages)) {
+      const pageIds = new Set<string>();
+      for (const page of pages) {
+        if (!isRecord(page) || typeof page.id !== "string") {
+          issues.push({ code: "page", message: "页面必须有字符串 id" });
+          continue;
+        }
+        if (pageIds.has(page.id)) issues.push({ code: "page", message: "重复的页面 id：" + page.id });
+        pageIds.add(page.id);
+        if (!ids.has(page.id)) issues.push({ code: "page", message: "页面不在树里：" + page.id });
+      }
+      if (typeof doc.active === "string" && doc.active && !pageIds.has(doc.active)) {
+        issues.push({ code: "page", message: "active 不在 pages 里：" + doc.active });
+      }
+    } else if (typeof doc.active === "string" && doc.active) {
+      issues.push({ code: "page", message: "active 不在 pages 里：" + doc.active });
+    } else if (doc.active !== undefined && doc.active !== null && typeof doc.active !== "string") {
+      issues.push({ code: "page", message: "active 必须是字符串" });
+    }
+    if (isRecord(doc.data)) {
+      for (const node of this.collectionNodesIn(root))
+        issues.push(...this.collectionDataIssues(node, doc.data));
+    }
+    issues.push(...this.referenceTreeIssues(root, ids));
+    return issues;
+  }
+
+  private replaceIssues(at: Id, next: unknown): ValidationIssue[] {
+    const rec = this.store.get(at);
+    if (!rec) return [{ code: "tree", message: "replace 失败：找不到节点 " + at }];
+    if (!isRecord(next)) return [{ code: "tree", message: "replace 失败：node 必须是节点对象" }];
+    if (next.id !== at) return [{ code: "tree", message: "replace 失败：with.id 必须等于 " + at }];
+    if (this.collectionOwnerOf(at)) {
+      return [
+        { code: "collection", message: "replace 失败：集合生成的实例只能由数据更新（节点 " + at + "）" },
+      ];
+    }
+    const issues = validateTree(next, (kind) => this.kindFields.get(kind));
+    if (issues.length > 0) return issues;
+    const seen = new Set<string>([at]);
+    const frames: Array<{ node: Record<string, unknown>; exists: boolean }> = [{ node: next, exists: true }];
+    while (frames.length > 0) {
+      const cur = frames.pop()!;
+      if (!Array.isArray(cur.node.layout)) continue;
+      for (const rawChild of cur.node.layout) {
+        if (!isRecord(rawChild) || typeof rawChild.id !== "string") continue;
+        const cid = rawChild.id;
+        if (seen.has(cid)) {
+          issues.push({ code: "tree", message: "replace 失败：子树里 id 重复：" + cid });
+          continue;
+        }
+        seen.add(cid);
+        const existing = this.store.get(cid);
+        if (existing) {
+          if (!cur.exists) {
+            issues.push({ code: "tree", message: "replace 失败：新子树不能引用已有节点 " + cid });
+            continue;
+          }
+          if (existing.parent !== cur.node.id) {
+            issues.push({ code: "tree", message: "replace 失败：不能借用其他位置的节点 " + cid });
+            continue;
+          }
+          frames.push({ node: rawChild, exists: true });
+        } else {
+          frames.push({ node: rawChild, exists: false });
+        }
+      }
+    }
+    if (issues.length === 0) {
+      for (const node of this.collectionNodesIn(next))
+        issues.push(...this.collectionDataIssues(node, this.data));
+      const known = new Set(this.store.nodes.keys());
+      for (const nid of this.subtreeIds(next)) known.add(nid);
+      issues.push(...this.referenceTreeIssues(next, known));
+    }
+    return issues;
+  }
+
+  private insertIssues(parent: Id, node: unknown, before?: Id): ValidationIssue[] {
+    const issues: ValidationIssue[] = [];
+    const parentRec = this.store.get(parent);
+    if (!parentRec) return [{ code: "tree", message: "insert 失败：找不到父节点 " + parent }];
+    if (this.collectionOwnerOf(parent)) {
+      return [{ code: "collection", message: "insert 失败：不能修改集合生成的子树（节点 " + parent + "）" }];
+    }
+    if (parentRec.node.collection) {
+      return [{ code: "collection", message: "insert 失败：集合节点不能手动插入子节点（" + parent + "）" }];
+    }
+    if (!isRecord(node)) return [{ code: "tree", message: "insert 失败：node 必须是节点对象" }];
+    if (before !== undefined) {
+      const beforeRec = this.store.get(before);
+      if (!beforeRec || beforeRec.parent !== parent) {
+        return [{ code: "tree", message: "insert 失败：before 不是父节点的孩子 " + before }];
+      }
+    }
+    issues.push(...validateTree(node, (kind) => this.kindFields.get(kind)));
+    if (issues.length > 0) return issues;
+    const seen = new Set<string>();
+    const stack: unknown[] = [node];
+    while (stack.length > 0) {
+      const cur = stack.pop();
+      if (!isRecord(cur) || typeof cur.id !== "string") continue;
+      if (seen.has(cur.id) || this.store.get(cur.id)) {
+        issues.push({ code: "tree", message: "insert 失败：节点已存在 " + cur.id });
+        continue;
+      }
+      seen.add(cur.id);
+      if (Array.isArray(cur.layout)) for (const child of cur.layout) stack.push(child);
+    }
+    if (issues.length === 0) {
+      for (const collNode of this.collectionNodesIn(node))
+        issues.push(...this.collectionDataIssues(collNode, this.data));
+      const known = new Set(this.store.nodes.keys());
+      for (const nid of this.subtreeIds(node)) known.add(nid);
+      issues.push(...this.referenceTreeIssues(node, known));
+    }
+    return issues;
+  }
+
+  private removeIssues(at: Id): ValidationIssue[] {
+    if (!this.store.get(at)) return [{ code: "tree", message: "remove 失败：找不到节点 " + at }];
+    if (this.collectionOwnerOf(at)) {
+      return [
+        { code: "collection", message: "remove 失败：集合生成的实例只能由数据更新（节点 " + at + "）" },
+      ];
+    }
+    return [];
+  }
+
+  private moveIssues(at: Id, parent: Id, order?: number, before?: Id): ValidationIssue[] {
+    const rec = this.store.get(at);
+    const next = this.store.get(parent);
+    if (!rec) return [{ code: "move", message: "move 失败：找不到节点 " + at }];
+    if (!next) return [{ code: "move", message: "move 失败：找不到新的父亲 " + parent }];
+    if (this.collectionOwnerOf(at) || this.collectionOwnerOf(parent)) {
+      return [{ code: "collection", message: "move 失败：不能手动移动集合生成的子树" }];
+    }
+    if (next.node.collection)
+      return [{ code: "collection", message: "move 失败：不能把节点挪进集合节点 " + parent }];
+    if (this.isUnder(parent, at)) return [{ code: "move", message: "move 失败：不能把节点挪进自己的子树" }];
+    if (order !== undefined && !(Number.isInteger(order) && order >= 0)) {
+      return [{ code: "move", message: "move 失败：order 必须是非负整数" }];
+    }
+    if (before !== undefined && before !== at) {
+      const beforeRec = this.store.get(before);
+      if (!beforeRec || beforeRec.parent !== parent) {
+        return [{ code: "move", message: "move 失败：before 不是目标父亲的孩子 " + before }];
+      }
+    }
+    return [];
+  }
+
+  /** 树里的集合节点（含模板里的嵌套集合）；用于装载/替换前的数据检查。 */
+  private collectionNodesIn(root: unknown): Node[] {
+    const out: Node[] = [];
+    const seen = new WeakSet<object>();
+    const stack: unknown[] = [root];
+    while (stack.length > 0) {
+      const cur = stack.pop();
+      if (!isRecord(cur) || seen.has(cur)) continue;
+      seen.add(cur);
+      if (cur.collection && typeof cur.kind === "string" && typeof cur.id === "string")
+        out.push(cur as unknown as Node);
+      if (Array.isArray(cur.layout)) for (const child of cur.layout) stack.push(child);
+      const coll = cur.collection;
+      if (isRecord(coll) && isRecord(coll.templates))
+        for (const tpl of Object.values(coll.templates)) stack.push(tpl);
+    }
+    return out;
+  }
+
+  /** 只看 collection 的数据形状、key 与模板选择；实例化和 DOM 仍由 expand 负责。 */
+  private collectionDataIssues(node: Node, data: Record<string, unknown>): ValidationIssue[] {
+    const coll = node.collection;
+    if (!coll) return [];
+    return this.collectionRawIssues(node, getPath(data, coll.source));
+  }
+
+  private collectionRawIssues(node: Node, raw: unknown, mapKeys?: Set<string>): ValidationIssue[] {
+    const coll = node.collection;
+    if (!coll) return [];
+    const issues: ValidationIssue[] = [];
+    const source = coll.source;
+    const label = "（节点 " + node.id + "）";
+    const names = Object.keys(coll.templates);
+    const only = names.length === 1 ? names[0]! : null;
+    const seen = new Set<string>();
+    const checkTemplate = (item: Record<string, unknown>): void => {
+      const wanted = coll.select ? String(item[coll.select] ?? "") : (only ?? "template");
+      if (!coll.templates[wanted] && !only) {
+        issues.push({ code: "collection", message: "集合模板不存在：" + source + " -> " + wanted + label });
+      }
+    };
+    const checkKey = (item: Record<string, unknown>, index: number): void => {
+      const rawKey = item[coll.key];
+      if ((typeof rawKey !== "string" && typeof rawKey !== "number") || String(rawKey).length === 0) {
+        issues.push({
+          code: "collection",
+          message: "集合 key 缺失：" + source + "[" + index + "] 的 " + coll.key + label,
+        });
+        return;
+      }
+      const key = String(rawKey);
+      if (seen.has(key)) {
+        issues.push({ code: "collection", message: "集合 key 重复：" + source + " -> " + key + label });
+        return;
+      }
+      seen.add(key);
+    };
+    if (!coll.window && mapKeys && isRecord(raw)) {
+      for (const key of mapKeys) {
+        if (!Object.hasOwn(raw, key)) continue;
+        checkTemplate(isRecord(raw[key]) ? (raw[key] as Record<string, unknown>) : {});
+      }
+      return issues;
+    }
+    if (coll.window) {
+      if (Array.isArray(raw)) {
+        issues.push({
+          code: "collection",
+          message: "窗口化集合的 source 必须是 { total, offset, items }，不能是数组：" + source + label,
+        });
+      } else if (
+        raw !== null &&
+        raw !== undefined &&
+        typeof raw === "object" &&
+        !Array.isArray(raw) &&
+        !Array.isArray((raw as { items?: unknown }).items)
+      ) {
+        issues.push({
+          code: "collection",
+          message:
+            "窗口化集合不支持 map 形态：source 应该是 { total, offset, items }，现在是对象但没有 items 数组：" +
+            source +
+            label,
+        });
+      }
+      const items = isRecord(raw) && Array.isArray(raw.items) ? (raw.items as unknown[]) : [];
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+        if (!isRecord(item)) {
+          issues.push({
+            code: "collection",
+            message: "集合 item 必须是对象：" + source + "[" + i + "]" + label,
+          });
+          continue;
+        }
+        checkKey(item, i);
+        checkTemplate(item);
+      }
+    } else if (Array.isArray(raw)) {
+      for (let i = 0; i < raw.length; i++) {
+        const item = raw[i];
+        if (!isRecord(item)) {
+          issues.push({
+            code: "collection",
+            message: "集合 item 必须是对象：" + source + "[" + i + "]" + label,
+          });
+          continue;
+        }
+        checkKey(item, i);
+        checkTemplate(item);
+      }
+    } else if (raw !== null && raw !== undefined && typeof raw === "object") {
+      for (const item of Object.values(raw as Record<string, unknown>)) {
+        checkTemplate(isRecord(item) ? item : {});
+      }
+    }
+    return issues;
+  }
+
+  /** aria-labelledby / describedBy / tab.controls 的 IDREF 必须是现存节点 id（空格分隔）。 */
+  private referenceNodeIssues(node: unknown, known: Set<string>): ValidationIssue[] {
+    if (!isRecord(node)) return [];
+    const issues: ValidationIssue[] = [];
+    const check = (value: unknown, what: string): void => {
+      if (typeof value !== "string" || value.length === 0) return;
+      const refs = value.split(/\s+/).filter(Boolean);
+      if (refs.length === 0) return;
+      for (const ref of refs) {
+        if (!known.has(ref)) {
+          issues.push({
+            code: "tree",
+            message: what + " 引用的节点不存在：" + ref + "（节点 " + String(node.id) + "）",
+          });
+        }
+      }
+    };
+    if (isRecord(node.a11y)) {
+      check(node.a11y.labelledBy, "a11y.labelledBy");
+      check(node.a11y.describedBy, "a11y.describedBy");
+    }
+    if (node.kind === "tab" && isRecord(node.settings)) check(node.settings.controls, "tab.controls");
+    return issues;
+  }
+
+  private referenceTreeIssues(root: unknown, known: Set<string>): ValidationIssue[] {
+    const issues: ValidationIssue[] = [];
+    const seen = new WeakSet<object>();
+    const stack: unknown[] = [root];
+    while (stack.length > 0) {
+      const cur = stack.pop();
+      if (!isRecord(cur) || seen.has(cur)) continue;
+      seen.add(cur);
+      issues.push(...this.referenceNodeIssues(cur, known));
+      if (Array.isArray(cur.layout)) for (const child of cur.layout) stack.push(child);
+    }
+    return issues;
+  }
+
+  private subtreeIds(root: unknown): string[] {
+    const ids: string[] = [];
+    const stack: unknown[] = [root];
+    while (stack.length > 0) {
+      const cur = stack.pop();
+      if (!isRecord(cur)) continue;
+      if (typeof cur.id === "string") ids.push(cur.id);
+      if (Array.isArray(cur.layout)) for (const child of cur.layout) stack.push(child);
+    }
+    return ids;
+  }
+
+  private dataIssues(patch: Record<string, unknown>): ValidationIssue[] {
+    const bad = unsafeDataKey(patch);
+    if (bad) return [{ code: "path", message: "data 路径不安全：" + bad }];
+    const changed = collectPaths(patch);
+    const affectedBindings: string[] = [];
+    for (const p of changed) {
+      for (const dataPath of this.bindIndex.keys()) {
+        if (dataPath === p || dataPath.startsWith(p + ".") || p.startsWith(dataPath + ".")) {
+          if (!affectedBindings.includes(dataPath)) affectedBindings.push(dataPath);
+        }
+      }
+    }
+    const affectedCollections: Id[] = [];
+    for (const id of this.collections) {
+      const rec = this.store.get(id);
+      const coll = rec?.node.collection;
+      if (!coll) continue;
+      if (changed.some((p) => p === coll.source || p.startsWith(coll.source + "."))) {
+        if (!affectedCollections.includes(id)) affectedCollections.push(id);
+      }
+    }
+    if (affectedBindings.length === 0 && affectedCollections.length === 0) return [];
+    const issues: ValidationIssue[] = [];
+    for (const id of affectedCollections) {
+      const rec = this.store.get(id);
+      const coll = rec?.node.collection;
+      if (!rec || !coll) continue;
+      const sourceSegs = segsOf(coll.source);
+      const replacedWhole = changed.some((p) => p === coll.source);
+      const oldRaw = getPath(this.data, coll.source);
+      // map 形态的单条更新只验证受影响 key，不能为了校验去浅拷五万条 map。
+      if (!coll.window && !replacedWhole && isRecord(oldRaw)) {
+        const keys = new Set<string>();
+        for (const p of changed) {
+          if (p.startsWith(coll.source + ".")) keys.add(p.slice(coll.source.length + 1).split(".")[0]!);
+        }
+        for (const key of keys) {
+          const item = previewPath(this.data, patch, [...sourceSegs, key]);
+          if (item === undefined || item === null) continue;
+          const single: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
+          Object.defineProperty(single, key, {
+            value: item,
+            enumerable: true,
+            configurable: true,
+            writable: true,
+          });
+          issues.push(...this.collectionRawIssues(rec.node, single, new Set([key])));
+        }
+        continue;
+      }
+      issues.push(...this.collectionRawIssues(rec.node, previewPath(this.data, patch, sourceSegs)));
+    }
+    const reported = new Set<string>();
+    for (const dataPath of affectedBindings) {
+      const ids = this.bindIndex.get(dataPath);
+      if (!ids) continue;
+      for (const id of ids) {
+        const rec = this.store.get(id);
+        const pairs = this.boundNodes.get(id);
+        if (!rec || !pairs) continue;
+        for (const pair of pairs) {
+          const next = previewPath(this.data, patch, pair.pathSegs);
+          if (
+            !this.boundValueOk(rec.node.kind, pair.fieldSegs, next) &&
+            !reported.has(id + ":" + pair.fieldSegs.join("."))
+          ) {
+            reported.add(id + ":" + pair.fieldSegs.join("."));
+            issues.push({
+              code: "settings",
+              message:
+                "绑定值类型不对：" + rec.node.kind + "." + pair.fieldSegs.join(".") + "（节点 " + id + "）",
+            });
+          }
+        }
+      }
+    }
+    return issues;
+  }
+
+  private focusIssues(at: Id): ValidationIssue[] {
+    const rec = this.store.get(at);
+    if (!rec) return [{ code: "tree", message: "focus 失败：找不到节点 " + at }];
+    if (!rec.handle) return [{ code: "tree", message: "focus 失败：节点尚未挂载 " + at }];
+    return [];
+  }
+
+  private scrollToIssues(at: Id, x: number, y: number): ValidationIssue[] {
+    const rec = this.store.get(at);
+    if (!rec) return [{ code: "tree", message: "scrollTo 失败：找不到节点 " + at }];
+    if (!rec.handle) return [{ code: "tree", message: "scrollTo 失败：节点尚未挂载 " + at }];
+    if (!Number.isFinite(x) || !Number.isFinite(y))
+      return [{ code: "tree", message: "scrollTo 需要有限数字 x / y" }];
+    return [];
+  }
+
+  private patchPreparation(
+    rec: Rec,
+    set: Record<string, unknown>,
+    unset: string[] = [],
+  ): { issues: ValidationIssue[]; candidate?: Record<string, unknown> } {
+    const issues: ValidationIssue[] = [];
+    const paths = [...Object.keys(set), ...unset];
+    for (const path of paths) {
+      const bad = unsafePathSegment(path);
+      if (bad)
+        return { issues: [{ code: "path", message: "patch 路径不安全：" + path + "（" + bad + "）" }] };
+    }
+    const patchable = new Set(["settings", "slot", "a11y", "class", "title", "hidden", "on"]);
+    for (const path of paths) {
+      const parts = path.split(".");
+      if (!patchable.has(parts[0]!)) {
+        issues.push({
+          code: "tree",
+          message: "patch 不能修改节点结构字段：" + path + "（节点 " + rec.node.id + "）",
+        });
+      } else if (parts[0] === "settings" && parts.length !== 2) {
+        issues.push({
+          code: "settings",
+          message: "patch 只能直接写 settings 的顶层字段：" + path + "（节点 " + rec.node.id + "）",
+        });
+      }
+    }
+    if (issues.length > 0) return { issues };
+    let candidate: Record<string, unknown>;
+    try {
+      candidate = JSON.parse(JSON.stringify(rec.node)) as Record<string, unknown>;
+      for (const [path, value] of Object.entries(set)) setPath(candidate, path, value);
+      for (const path of unset) setPath(candidate, path, null);
+    } catch (error) {
+      issues.push({ code: "path", message: "patch 路径不安全：" + String(error) });
+      return { issues };
+    }
+    issues.push(
+      ...validateNodeShallow(candidate, "节点 " + rec.node.id, (kind) => this.kindFields.get(kind)),
+    );
+    if (issues.length === 0)
+      issues.push(...this.referenceTreeIssues(candidate, new Set(this.store.nodes.keys())));
+    return { issues, candidate };
+  }
+
+  private messageIssues(msg: unknown): ValidationIssue[] {
+    if (!isRecord(msg) || typeof msg.t !== "string") {
+      return [{ code: "protocol", message: "消息必须是带 t 的对象" }];
+    }
+    const protocol = (message: string): ValidationIssue => ({ code: "protocol", message });
+    switch (msg.t) {
+      case "install":
+        return this.installIssues(msg.doc);
+      case "replace":
+        if (typeof msg.at !== "string" || !isRecord(msg.node))
+          return [protocol("replace 需要字符串 at 与节点 node")];
+        return this.replaceIssues(msg.at, msg.node);
+      case "insert":
+        if (typeof msg.parent !== "string" || !isRecord(msg.node))
+          return [protocol("insert 需要字符串 parent 与节点 node")];
+        if (msg.before !== undefined && typeof msg.before !== "string")
+          return [protocol("insert.before 必须是字符串")];
+        return this.insertIssues(msg.parent, msg.node, msg.before);
+      case "patch":
+        if (typeof msg.at !== "string" || !isRecord(msg.set))
+          return [protocol("patch 需要字符串 at 与对象 set")];
+        if (
+          msg.unset !== undefined &&
+          (!Array.isArray(msg.unset) || !msg.unset.every((p) => typeof p === "string"))
+        )
+          return [protocol("patch.unset 必须是字符串数组")];
+        {
+          const rec = this.store.get(msg.at);
+          if (!rec) return [{ code: "tree", message: "patch 失败：找不到节点 " + msg.at }];
+          const prep = this.patchPreparation(rec, msg.set, (msg.unset as string[] | undefined) ?? []);
+          return prep.issues;
+        }
+      case "remove":
+        if (typeof msg.at !== "string") return [protocol("remove 需要字符串 at")];
+        return this.removeIssues(msg.at);
+      case "move":
+        if (typeof msg.at !== "string" || typeof msg.parent !== "string")
+          return [protocol("move 需要字符串 at 与 parent")];
+        if (msg.order !== undefined && typeof msg.order !== "number")
+          return [protocol("move.order 必须是数字")];
+        if (msg.before !== undefined && typeof msg.before !== "string")
+          return [protocol("move.before 必须是字符串")];
+        return this.moveIssues(msg.at, msg.parent, msg.order as number | undefined, msg.before);
+      case "data":
+        if (!isRecord(msg.patch)) return [protocol("data 需要对象 patch")];
+        return this.dataIssues(msg.patch);
+      case "activate":
+        if (typeof msg.page !== "string") return [protocol("activate 需要字符串 page")];
+        if (!this.store.get(msg.page))
+          return [{ code: "page", message: "activate 失败：找不到页面 " + msg.page }];
+        return this.pageIds.has(msg.page)
+          ? []
+          : [{ code: "page", message: "activate 失败：页面未在 pages 声明 " + msg.page }];
+      case "focus":
+        if (typeof msg.at !== "string") return [protocol("focus 需要字符串 at")];
+        return this.focusIssues(msg.at);
+      case "scrollTo":
+        if (typeof msg.at !== "string") return [protocol("scrollTo 需要字符串 at")];
+        if (
+          typeof msg.x !== "number" ||
+          typeof msg.y !== "number" ||
+          !Number.isFinite(msg.x) ||
+          !Number.isFinite(msg.y)
+        )
+          return [protocol("scrollTo 需要有限数字 x / y")];
+        return this.scrollToIssues(msg.at, msg.x, msg.y);
+      default:
+        return [protocol("未知的消息类型：" + msg.t)];
+    }
+  }
+
   // ---------- 装载 ----------
 
   install(doc: TreeDocument): void {
-    if (!this.validatePages(doc)) return;
+    const issues = this.installIssues(doc);
+    if (issues.length > 0) return this.reportIssues(issues);
     this.teardownCurrent();
     this.store.clear();
     this.collState.clear();
@@ -146,6 +770,7 @@ export class Engine {
     rootRec.attached = true;
     this.attachTree(rootRec);
     this.expandAllUnder(doc.root.id);
+    this.notifyMounted(rootRec);
   }
 
   /**
@@ -157,7 +782,8 @@ export class Engine {
     doc: TreeDocument,
     opts: { chunkSize?: number; schedule?: () => Promise<void> } = {},
   ): Promise<void> {
-    if (!this.validatePages(doc)) return;
+    const issues = this.installIssues(doc);
+    if (issues.length > 0) return this.reportIssues(issues);
     const chunk = opts.chunkSize ?? 500;
     const yieldNow = opts.schedule ?? (() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
 
@@ -204,35 +830,7 @@ export class Engine {
       if (rec.handle) this.renderer.reconcile(rec);
     });
     this.expandAllUnder(doc.root.id);
-  }
-
-  /** pages 必须都能在树里找到，active 必须属于 pages；非法文档在改树前就拒绝。 */
-  private validatePages(doc: TreeDocument): boolean {
-    const ids = new Set<Id>();
-    const stack: Node[] = [doc.root];
-    while (stack.length > 0) {
-      const node = stack.pop()!;
-      ids.add(node.id);
-      for (const child of node.layout ?? []) stack.push(child);
-    }
-
-    const seen = new Set<Id>();
-    for (const page of doc.pages ?? []) {
-      if (seen.has(page.id)) {
-        this.fault("page", "重复的页面 id：" + page.id);
-        return false;
-      }
-      seen.add(page.id);
-      if (!ids.has(page.id)) {
-        this.fault("page", "页面不在树里：" + page.id);
-        return false;
-      }
-    }
-    if (doc.active && !seen.has(doc.active)) {
-      this.fault("page", "active 不在 pages 里：" + doc.active);
-      return false;
-    }
-    return true;
+    this.notifyMounted(rootRec);
   }
 
   private isParked(id: Id): boolean {
@@ -259,6 +857,37 @@ export class Engine {
     return typeof node.order === "number" ? node.order : (layoutIndex + 1) * 10;
   }
 
+  /** 校验节点字段与它的 collection 模板；返回是否没有新的契约问题。 */
+  private validateNodeFields(node: Node): boolean {
+    let ok = true;
+    for (const issue of validateNodeShallow(node, "节点 " + node.id, (kind) => this.kindFields.get(kind))) {
+      this.fault(issue.code, issue.message);
+      ok = false;
+    }
+    const collection = (node as { collection?: unknown }).collection;
+    if (collection !== null && typeof collection === "object" && !Array.isArray(collection)) {
+      const templates = (collection as { templates?: unknown }).templates;
+      if (templates !== null && typeof templates === "object" && !Array.isArray(templates)) {
+        for (const template of Object.values(templates as Record<string, unknown>)) {
+          for (const issue of validateTree(template, (kind) => this.kindFields.get(kind), true)) {
+            this.fault(issue.code, issue.message);
+            ok = false;
+          }
+        }
+      }
+    }
+    return ok;
+  }
+
+  private boundValueOk(kind: string, fieldSegs: string[], value: unknown): boolean {
+    const fields = this.kindFields.get(kind);
+    if (!fields) return true;
+    if (fieldSegs.length !== 1) return false;
+    const want = fields[fieldSegs[0]!];
+    if (!want) return false;
+    return value === undefined || value === null || settingValueOk(want, value);
+  }
+
   /** 建一个节点自己的记录：重复 id、超深、契约问题都在这里处理 */
   private admit(
     node: Node,
@@ -278,34 +907,7 @@ export class Engine {
       return { rec: dup, fresh: false };
     }
     if (!this.kinds[node.kind]) this.fault("kind", "未知 kind：" + node.kind + "（节点 " + node.id + "）");
-    const fields = this.kindFields.get(node.kind);
-    if (fields) {
-      for (const [key, value] of Object.entries(node.settings ?? {})) {
-        if (value === undefined || value === null) continue;
-        const want = fields[key];
-        if (!want) {
-          this.fault(
-            "settings",
-            "settings 字段不在契约里：" + node.kind + "." + key + "（节点 " + node.id + "）",
-          );
-          continue;
-        }
-        const ok =
-          want === "integer"
-            ? Number.isInteger(value)
-            : want === "options"
-              ? isOptions(value)
-              : typeof value === want;
-        if (!ok)
-          this.fault(
-            "settings",
-            "settings 类型不对：" + node.kind + "." + key + " 应为 " + want + "（节点 " + node.id + "）",
-          );
-      }
-    }
-    if (node.collection && (node.layout?.length ?? 0) > 0) {
-      this.fault("collection", "collection 与 layout 不能同时存在（节点 " + node.id + "）");
-    }
+    this.validateNodeFields(node);
 
     const rec = this.store.add(
       {
@@ -352,11 +954,11 @@ export class Engine {
     const bind = rec.node.bind;
     if (!bind || Object.keys(bind).length === 0) return;
     const pairs: Bound[] = [];
+    const fields = this.kindFields.get(rec.node.kind);
     for (const [field, dataPath] of Object.entries(bind)) {
-      if (dataPath.startsWith("item.")) {
-        this.fault("bind", "静态节点不能用 item. 作用域：" + rec.node.id + "." + field);
-        continue;
-      }
+      const bad = unsafePathSegment(field) ?? unsafePathSegment(dataPath);
+      if (bad || dataPath.startsWith("item.")) continue;
+      if (fields && (field.includes(".") || !Object.hasOwn(fields, field))) continue;
       pairs.push({ nodeId: rec.node.id, fieldSegs: segsOf(field), pathSegs: segsOf(dataPath) });
       let set = this.bindIndex.get(dataPath);
       if (!set) {
@@ -392,6 +994,13 @@ export class Engine {
     for (const { fieldSegs, pathSegs } of pairs) {
       const next = getSegs(this.data, pathSegs);
       if (sameValue(getSegs(settings, fieldSegs), next)) continue;
+      if (!this.boundValueOk(rec.node.kind, fieldSegs, next)) {
+        this.fault(
+          "settings",
+          "绑定值类型不对：" + rec.node.kind + "." + fieldSegs.join(".") + "（节点 " + rec.node.id + "）",
+        );
+        return false;
+      }
       setSegs(settings, fieldSegs, next);
       changed = true;
     }
@@ -438,13 +1047,28 @@ export class Engine {
     }
   }
 
+  /** 通知已挂到 DOM 的节点触发幂等的 mounted 钩子（复合组件/模态初始焦点）。 */
+  private notifyMounted(root: Rec): void {
+    this.store.walk(root.node.id, (rec) => {
+      if (rec.handle && rec.attached) this.renderer.mounted(rec);
+    });
+  }
+
   // ---------- 四种更新 ----------
 
   /** 局部树 / 单节点：让 at 这棵子树等价于 next，但 at 自己的身份和元素保留 */
   replace(at: Id, next: Node, layoutIndex?: number): void {
+    const issues = this.replaceIssues(at, next);
+    if (issues.length > 0) return this.reportIssues(issues);
+    this.replaceChecked(at, next, layoutIndex);
+    const rec = this.store.get(at);
+    if (rec) this.notifyMounted(rec);
+  }
+
+  /** 已由 replace 的前置检查覆盖整棵子树；这里只做结构更新，可递归调用。 */
+  private replaceChecked(at: Id, next: Node, layoutIndex?: number): void {
     const rec = this.store.get(at);
     if (!rec) return this.fault("tree", "replace 失败：找不到节点 " + at);
-    if (next.id !== at) return this.fault("tree", "replace 失败：with.id 必须等于 at");
     const index = layoutIndex ?? rec.layoutIndex;
     rec.layoutIndex = index;
 
@@ -453,14 +1077,20 @@ export class Engine {
     if (kindChanged) this.renderer.unmount(rec);
 
     this.unregisterBinds(at);
-    // layout 留下来：以后 buildDeeper（惰性挂载）还要靠它
-    const nextWithoutBind = { ...next };
-    delete nextWithoutBind.bind;
+    // collection 配置换了就从数据重新展开，旧的实例状态不能继续沿用。
+    if (rec.node.collection) {
+      this.collections.delete(at);
+      this.collState.delete(at);
+    }
     rec.node = {
-      ...nextWithoutBind,
+      ...next,
       order: this.normalizeOrder(next, index),
       layout: next.layout ? [...next.layout] : [],
     };
+    if (rec.node.collection) {
+      this.collections.add(at);
+      this.collState.delete(at);
+    }
     this.registerBinds(rec);
     if (!kindChanged) this.renderer.patchNode(rec);
 
@@ -472,7 +1102,7 @@ export class Engine {
       const child = desired[i]!;
       if (this.store.get(child.id)) {
         keep.add(child.id);
-        this.replace(child.id, child, i);
+        this.replaceChecked(child.id, child, i);
       } else {
         const r = this.build(child, at, 0, i);
         keep.add(child.id);
@@ -496,6 +1126,8 @@ export class Engine {
    * 用于挂载后的 Handle.add / insertBefore。
    */
   insert(parent: Id, node: Node, before?: Id): void {
+    const issues = this.insertIssues(parent, node, before);
+    if (issues.length > 0) return this.reportIssues(issues);
     const parentRec = this.store.get(parent);
     if (!parentRec) return this.fault("tree", "insert 失败：找不到父节点 " + parent);
     if (parentRec.node.collection) {
@@ -528,27 +1160,18 @@ export class Engine {
     }
     this.renderer.reconcile(parentRec);
     this.expandAllUnder(rec.node.id);
+    this.notifyMounted(rec);
   }
 
   /** 改节点自己：settings/class/a11y/slot 这些 */
   patch(at: Id, set: Record<string, unknown>, unset: string[] = []): void {
     const rec = this.store.get(at);
     if (!rec) return this.fault("tree", "patch 失败：找不到节点 " + at);
+    const prep = this.patchPreparation(rec, set, unset);
+    if (prep.issues.length > 0) return this.reportIssues(prep.issues);
     const target = rec.node as unknown as Record<string, unknown>;
-    const fields = this.kindFields.get(rec.node.kind);
     let changed = false;
     for (const [p, v] of Object.entries(set)) {
-      // patch 也得守契约，不能绕过 build 时的校验
-      if (p.startsWith("settings.")) {
-        const field = p.slice("settings.".length).split(".")[0]!;
-        if (fields && !(field in fields)) {
-          this.fault(
-            "settings",
-            "patch 的字段不在契约里：" + rec.node.kind + "." + field + "（节点 " + at + "）",
-          );
-          continue;
-        }
-      }
       if (sameValue(getPath(target, p), v)) continue;
       setPath(target, p, v);
       changed = true;
@@ -562,12 +1185,15 @@ export class Engine {
   }
 
   remove(at: Id): void {
-    if (!this.store.get(at)) return;
+    const issues = this.removeIssues(at);
+    if (issues.length > 0) return this.reportIssues(issues);
     this.removeSubtree(at);
   }
 
   /** 把节点挪到另一个父亲下面（浏览器是搬元素，不是重建） */
   move(at: Id, parent: Id, order?: number, before?: Id): void {
+    const issues = this.moveIssues(at, parent, order, before);
+    if (issues.length > 0) return this.reportIssues(issues);
     const rec = this.store.get(at);
     const next = this.store.get(parent);
     if (!rec) return this.fault("move", "move 失败：找不到节点 " + at);
@@ -604,6 +1230,18 @@ export class Engine {
     this.attachTree(rec);
     if (oldParent) this.renderer.reconcile(oldParent);
     this.renderer.reconcile(next);
+    this.notifyMounted(rec);
+  }
+
+  /** 集合生成的实例及后代只能由 collection 数据管理。 */
+  private collectionOwnerOf(id: Id): Rec | null {
+    let rec = this.store.get(id);
+    while (rec && rec.parent !== null) {
+      const parent = this.store.get(rec.parent);
+      if (parent?.node.collection) return parent;
+      rec = parent;
+    }
+    return null;
   }
 
   private isUnder(id: Id, ancestor: Id): boolean {
@@ -623,6 +1261,8 @@ export class Engine {
 
   /** 数据更新：只发数据，引擎自己找到归属节点、重算那部分 */
   applyData(patch: Record<string, unknown>): void {
+    const issues = this.dataIssues(patch);
+    if (issues.length > 0) return this.reportIssues(issues);
     mergePatchInPlace(this.data, patch);
     const changed = collectPaths(patch);
     for (const id of this.collections) {
@@ -661,6 +1301,7 @@ export class Engine {
     if (this.activePage === pageId) return;
     const page = this.store.get(pageId);
     if (!page) return this.fault("page", "activate 失败：找不到页面 " + pageId);
+    if (!this.pageIds.has(pageId)) return this.fault("page", "activate 失败：页面未在 pages 声明 " + pageId);
 
     if (this.activePage) {
       const cur = this.store.get(this.activePage);
@@ -679,6 +1320,7 @@ export class Engine {
       this.attachTree(p);
     }
     this.expandAllUnder(pageId);
+    this.notifyMounted(page);
 
     const saved = this.pageStates.get(pageId);
     if (saved) this.restoreState(saved);
@@ -692,17 +1334,35 @@ export class Engine {
     }
   }
 
+  /** 应用层要求把焦点给某个节点（复合 kind 优先内部 focusTarget）。 */
+  focus(at: Id): void {
+    const issues = this.focusIssues(at);
+    if (issues.length > 0) return this.reportIssues(issues);
+    const h = this.store.get(at)!.handle!;
+    this.host.focus?.(h.parts.focusTarget ?? h.el);
+  }
+
+  /** 应用层要求滚动某个节点。 */
+  scrollTo(at: Id, x: number, y: number): void {
+    const issues = this.scrollToIssues(at, x, y);
+    if (issues.length > 0) return this.reportIssues(issues);
+    const h = this.store.get(at)!.handle!;
+    this.host.setScroll?.(h.el, x, y);
+  }
+
   /**
    * 摘下来之前，把这一页的焦点和滚动位置记下来。
    * 只问声明了 slot.scroll 的节点——对每个元素都读一次 scrollTop 会强制布局。
    */
   private captureState(root: Rec): PageState {
     const active = this.host.activeElement?.() ?? null;
-    let focus: Id | null = null;
+    let focus: PageFocus | null = null;
     const scrolls: Array<[Id, { x: number; y: number }]> = [];
     this.store.walk(root.node.id, (rec) => {
       if (!rec.handle) return;
-      if (active && rec.handle.el === active) focus = rec.node.id;
+      if (active && (rec.handle.el === active || this.host.contains?.(rec.handle.el, active) === true)) {
+        focus = { nodeId: rec.node.id, element: active };
+      }
       if (rec.node.slot?.scroll && this.host.scrollOf)
         scrolls.push([rec.node.id, this.host.scrollOf(rec.handle.el)]);
     });
@@ -715,15 +1375,19 @@ export class Engine {
       if (rec?.handle) this.host.setScroll?.(rec.handle.el, pos.x, pos.y);
     }
     if (state.focus) {
-      const rec = this.store.get(state.focus);
-      if (rec?.handle) this.host.focus?.(rec.handle.el);
+      const rec = this.store.get(state.focus.nodeId);
+      if (rec?.handle) {
+        const element = state.focus.element;
+        const connected = this.host.isConnected?.(element) ?? true;
+        this.host.focus?.(connected ? element : (rec.handle.parts.focusTarget ?? rec.handle.el));
+      }
     }
   }
 
   // ---------- 事件 ----------
 
   /** 返回 true 表示应用要求 preventDefault（宿主据此阻止原始事件） */
-  dispatch(nodeId: Id, type: string, value?: string): boolean {
+  dispatch(nodeId: Id, type: string, value?: string, payload?: EventPayload): boolean {
     const targetId = nodeId;
     // 标签页的方向键漫游：只在 role=tab（或 tab kind）上生效，移动焦点后按一次点击交给应用激活
     if (
@@ -734,10 +1398,11 @@ export class Engine {
       return false;
     }
     let cur = this.store.get(nodeId);
+    let prevented = false;
     while (cur) {
       const raw = cur.node.on?.[type];
       if (raw) {
-        const spec = typeof raw === "string" ? { action: raw, prevent: undefined } : raw;
+        const spec = typeof raw === "string" ? { action: raw, prevent: undefined, stop: undefined } : raw;
         const handlerId = cur.node.id;
         const event: EventMessage = {
           nodeId: handlerId,
@@ -746,17 +1411,19 @@ export class Engine {
           action: spec.action,
           ...(value !== undefined ? { value } : {}),
           ...(spec.prevent !== undefined ? { prevent: spec.prevent } : {}),
+          ...(payload !== undefined ? { payload } : {}),
         };
         this.opts.onEvent?.(event);
         this.emit({
           t: "event",
           ...event,
         });
-        return spec.prevent === true;
+        if (spec.prevent === true) prevented = true;
+        if (spec.stop === true) break;
       }
       cur = cur.parent ? this.store.get(cur.parent) : undefined;
     }
-    return false;
+    return prevented;
   }
 
   /** 兄弟里找 role=tab 的节点，按方向键移动焦点并触发它的 click（自动激活） */
@@ -882,10 +1549,28 @@ export class Engine {
    */
   receive(msg: InboundMessage): void {
     this.counters.messages++;
-    if ("base" in msg && typeof msg.base === "number" && msg.base !== this.version) {
+    const raw = msg as unknown as Record<string, unknown>;
+    if (!isRecord(raw)) {
+      this.fault("protocol", "消息必须是对象");
+      return;
+    }
+    if (raw.base !== undefined && (typeof raw.base !== "number" || !Number.isFinite(raw.base))) {
+      this.fault("protocol", "base 必须是有限数字");
+      return;
+    }
+    if (typeof raw.base === "number" && raw.base !== this.version) {
       this.counters.resyncs++;
       this.emit({ t: "resync", expect: this.version });
-      this.fault("stale", "版本对不上：消息基于 " + msg.base + "，引擎在 " + this.version);
+      this.fault("stale", "版本对不上：消息基于 " + raw.base + "，引擎在 " + this.version);
+      return;
+    }
+    const issues = this.messageIssues(raw);
+    if (issues.length > 0) {
+      if (typeof raw.base === "number") {
+        this.counters.resyncs++;
+        this.emit({ t: "resync", expect: this.version });
+      }
+      this.reportIssues(issues);
       return;
     }
     this.renderer.resetCounts();
@@ -917,6 +1602,12 @@ export class Engine {
           break;
         case "activate":
           this.activate(msg.page);
+          break;
+        case "focus":
+          this.focus(msg.at);
+          break;
+        case "scrollTo":
+          this.scrollTo(msg.at, msg.x, msg.y);
           break;
       }
     } catch (error) {
@@ -1009,7 +1700,21 @@ export class Engine {
       const map = raw as Record<string, Record<string, unknown>>;
       for (const key of Object.keys(map)) entries.push({ key, item: map[key] ?? {} });
     } else {
-      items.forEach((item, i) => entries.push({ key: String(item?.[coll.key] ?? i), item }));
+      const seen = new Set<string>();
+      items.forEach((item, i) => {
+        const rawKey = item?.[coll.key];
+        if ((typeof rawKey !== "string" && typeof rawKey !== "number") || String(rawKey).length === 0) {
+          this.fault("collection", "集合 key 缺失：" + coll.source + "[" + i + "] 的 " + coll.key);
+          return;
+        }
+        const key = String(rawKey);
+        if (seen.has(key)) {
+          this.fault("collection", "集合 key 重复：" + coll.source + " -> " + key);
+          return;
+        }
+        seen.add(key);
+        entries.push({ key, item });
+      });
     }
 
     const prev = this.collState.get(collRec.node.id) ?? new Map<string, Instance>();
@@ -1038,6 +1743,19 @@ export class Engine {
           const next = getSegs(item, b.pathSegs);
           const settings = rec.node.settings ?? {};
           if (sameValue(getSegs(settings, b.fieldSegs), next)) continue;
+          if (!this.boundValueOk(rec.node.kind, b.fieldSegs, next)) {
+            this.fault(
+              "settings",
+              "集合绑定值类型不对：" +
+                rec.node.kind +
+                "." +
+                b.fieldSegs.join(".") +
+                "（节点 " +
+                b.nodeId +
+                "）",
+            );
+            continue;
+          }
           rec.node.settings = { ...settings };
           setSegs(rec.node.settings as Record<string, unknown>, b.fieldSegs, next);
           this.renderer.patchNode(rec);
@@ -1067,6 +1785,7 @@ export class Engine {
       this.expandNested(rec.node.id);
       this.renderer.ensureTree(rec);
       this.attachTree(rec);
+      this.notifyMounted(rec);
     }
     this.renderer.reconcile(collRec);
     this.collState.set(collRec.node.id, next);
@@ -1101,6 +1820,19 @@ export class Engine {
         const next = getSegs(item, b.pathSegs);
         const settings = node.node.settings ?? {};
         if (sameValue(getSegs(settings, b.fieldSegs), next)) continue;
+        if (!this.boundValueOk(node.node.kind, b.fieldSegs, next)) {
+          this.fault(
+            "settings",
+            "集合绑定值类型不对：" +
+              node.node.kind +
+              "." +
+              b.fieldSegs.join(".") +
+              "（节点 " +
+              b.nodeId +
+              "）",
+          );
+          continue;
+        }
         node.node.settings = { ...settings };
         setSegs(node.node.settings as Record<string, unknown>, b.fieldSegs, next);
         this.renderer.patchNode(node);
@@ -1142,6 +1874,11 @@ export class Engine {
     if (tpl.bind && Object.keys(tpl.bind).length > 0) {
       node.settings = { ...(tpl.settings ?? {}) };
       for (const [field, dataPath] of Object.entries(tpl.bind)) {
+        const bad = unsafePathSegment(field) ?? unsafePathSegment(dataPath);
+        if (bad) {
+          this.fault("path", "模板 bind 路径不安全：" + tpl.id + "." + field + "（" + bad + "）");
+          continue;
+        }
         const pathSegs = dataPath.startsWith("item.") ? segsOf(dataPath.slice(5)) : segsOf(dataPath);
         setSegs(node.settings as Record<string, unknown>, segsOf(field), getSegs(item, pathSegs));
         bound.push({ nodeId: id, fieldSegs: segsOf(field), pathSegs });

@@ -3,6 +3,7 @@ import type {
   Collection,
   InboundMessage,
   NodeAction,
+  EventPayload,
   OutboundMessage,
   TreeDocument,
   ViewportInfo,
@@ -34,6 +35,7 @@ export interface SdkEvent {
   action: string;
   value?: string;
   prevent?: boolean;
+  payload?: EventPayload;
 }
 
 export interface SdkNode {
@@ -50,6 +52,7 @@ export interface SdkNode {
   a11y?: A11y;
   class?: string;
   title?: string;
+  hidden?: boolean;
 }
 
 const NODE_KEYS = new Set([
@@ -62,6 +65,7 @@ const NODE_KEYS = new Set([
   "a11y",
   "class",
   "title",
+  "hidden",
   "settings",
 ]);
 
@@ -272,6 +276,14 @@ export class Sdk {
     this.sendWithBase({ t: "activate", page });
   }
 
+  focus(at: string): void {
+    this.sendWithBase({ t: "focus", at });
+  }
+
+  scrollTo(at: string, x: number, y: number): void {
+    this.sendWithBase({ t: "scrollTo", at, x, y });
+  }
+
   // ---------------- 收消息 ----------------
 
   /** 把引擎推回来的消息喂给它 */
@@ -290,6 +302,7 @@ export class Sdk {
             action: m.action,
             ...(m.value !== undefined ? { value: m.value } : {}),
             ...(m.prevent !== undefined ? { prevent: m.prevent } : {}),
+            ...(m.payload !== undefined ? { payload: m.payload } : {}),
           });
         break;
       case "fault":

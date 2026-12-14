@@ -17,6 +17,8 @@ export interface KindCtx {
 export interface Kind {
   create(ctx: KindCtx): Handle;
   update(ctx: KindCtx, h: Handle): void;
+  /** 节点真正挂到 DOM 后的幂等钩子（初始 open 的模态等需要） */
+  mounted?(ctx: KindCtx, h: Handle): void;
   /** 卸载时释放组件自己的资源（监听、RAF、ResizeObserver 等）。 */
   destroy?(ctx: KindCtx, h: Handle): void;
   /** 自定义 kind 的 settings 契约；核心 kind 用生成表。 */
@@ -58,11 +60,74 @@ function applySlot(ctx: KindCtx, h: Handle): void {
   host.setVar(h.el, "--nl-grow", num(s?.grow));
   host.setVar(h.el, "--nl-shrink", num(s?.shrink));
   host.setVar(h.el, "--nl-basis", px(s?.basis));
+
+  // slot 的实际 CSS 属性用元素级声明，保证压过 kind 默认规则；缺省则清掉，回到组件默认。
+  if (!host.setStyle) return;
+  const justify: Record<string, string> = {
+    start: "flex-start",
+    center: "center",
+    end: "flex-end",
+    between: "space-between",
+    around: "space-around",
+  };
+  const items: Record<string, string> = {
+    start: "flex-start",
+    center: "center",
+    end: "flex-end",
+    stretch: "stretch",
+    baseline: "baseline",
+  };
+  const align: Record<string, string> = { start: "flex-start", center: "center", stretch: "stretch" };
+  let direction: string | null = null;
+  let wrap: string | null = null;
+  if (s?.flow === "row") [direction, wrap] = ["row", "nowrap"];
+  else if (s?.flow === "column") [direction, wrap] = ["column", "nowrap"];
+  else if (s?.flow === "row-wrap") [direction, wrap] = ["row", "wrap"];
+  else if (s?.flow === "column-wrap") [direction, wrap] = ["column", "wrap"];
+  let overflowX: string | null = s?.overflow ?? null;
+  let overflowY: string | null = s?.overflow ?? null;
+  if (s?.scroll === "x" || s?.scroll === "both") overflowX = "auto";
+  if (s?.scroll === "y" || s?.scroll === "both") overflowY = "auto";
+  const declared: Array<[string, string | null]> = [
+    ["width", px(s?.size?.width)],
+    ["height", px(s?.size?.height)],
+    ["min-width", px(s?.minSize?.width)],
+    ["min-height", px(s?.minSize?.height)],
+    ["max-width", px(s?.maxSize?.width)],
+    ["max-height", px(s?.maxSize?.height)],
+    ["padding", px(s?.padding)],
+    ["margin", px(s?.margin)],
+    ["gap", px(s?.gap)],
+    ["aspect-ratio", s?.aspectRatio === undefined ? null : String(s.aspectRatio)],
+    ["flex-grow", num(s?.grow)],
+    ["flex-shrink", num(s?.shrink)],
+    ["flex-basis", px(s?.basis)],
+    ["flex-direction", direction],
+    ["flex-wrap", wrap],
+    ["justify-content", s?.justify ? (justify[s.justify] ?? null) : null],
+    ["align-items", s?.items ? (items[s.items] ?? null) : null],
+    ["align-self", s?.align ? (align[s.align] ?? null) : null],
+    ["overflow-x", overflowX],
+    ["overflow-y", overflowY],
+    ["grid-area", s?.gridArea ?? null],
+    ["grid-column", s?.gridColumn ?? null],
+    ["grid-row", s?.gridRow ?? null],
+    ["justify-self", s?.justifySelf ?? null],
+    ["position", s?.position ?? null],
+    ["top", px(s?.top)],
+    ["right", px(s?.right)],
+    ["bottom", px(s?.bottom)],
+    ["left", px(s?.left)],
+    ["z-index", num(s?.zIndex)],
+  ];
+  for (const [property, value] of declared) host.setStyle(h.el, property, value);
 }
 
 export function applyCommon(ctx: KindCtx, h: Handle, base: string): void {
   const { host, node } = ctx;
+  host.setAttr(h.el, "id", node.id);
   host.setAttr(h.el, "data-nl-id", node.id);
+  host.setAttr(h.el, "data-nl-hidden", node.hidden ? "true" : null);
   host.setAttr(h.el, "data-kind", node.kind);
   // title 是开发期标签，不是 HTML 的 title（不弹提示）
   host.setAttr(h.el, "data-nl-title", node.title ?? null);
@@ -133,6 +198,29 @@ const row: Kind = {
   update(ctx, h) {
     applyCommon(ctx, h, "nl-row");
     ctx.host.setAttr(h.el, "data-spread", val(ctx.node, "spread") ? "true" : null);
+  },
+};
+
+// ---------------------------------------------------------------- grid
+
+const grid: Kind = {
+  create({ host }) {
+    const el = host.create("div");
+    return { el, container: el, parts: {} };
+  },
+  update(ctx, h) {
+    applyCommon(ctx, h, "nl-grid");
+    const { host, node } = ctx;
+    host.setStyle?.(h.el, "display", "grid");
+    const map: Array<[string, string]> = [
+      ["grid-template-columns", "columns"],
+      ["grid-template-rows", "rows"],
+      ["grid-template-areas", "areas"],
+      ["grid-auto-flow", "auto_flow"],
+      ["grid-auto-rows", "auto_rows"],
+      ["grid-auto-columns", "auto_columns"],
+    ];
+    for (const [prop, field] of map) host.setStyle?.(h.el, prop, str(node, field) || null);
   },
 };
 
@@ -235,7 +323,7 @@ const checkbox: Kind = {
     host.setClass(text, "nl-checkbox__label");
     host.insert(el, box, null);
     host.insert(el, text, null);
-    return { el, container: el, parts: { box, text } };
+    return { el, container: el, parts: { box, text, focusTarget: box } };
   },
   update(ctx, h) {
     applyCommon(ctx, h, "nl-checkbox");
@@ -248,8 +336,31 @@ const checkbox: Kind = {
   },
 };
 
-/** 选项签名缓存：只有选项变了才重建 option 元素，避免每次数据更新都打断下拉框 */
-const optionsSignature = new WeakMap<object, string>();
+interface SelectEntry {
+  value: string;
+  label: string;
+  el: El;
+}
+const selectEntries = new WeakMap<object, SelectEntry[]>();
+
+function reconcileOrder(host: Host, parent: El, desired: El[]): void {
+  let cur = host.first(parent);
+  let same = true;
+  for (const el of desired) {
+    if (cur !== el) {
+      same = false;
+      break;
+    }
+    cur = host.next(cur);
+  }
+  if (cur !== null) same = false;
+  if (same) return;
+  let ref: El | null = null;
+  for (let i = desired.length - 1; i >= 0; i--) {
+    host.insert(parent, desired[i]!, ref);
+    ref = desired[i]!;
+  }
+}
 
 const select: Kind = {
   create({ host }) {
@@ -261,17 +372,31 @@ const select: Kind = {
     const { host, node } = ctx;
     const options = parseOptions(val(node, "options"));
     setDisabled(host, h.el, Boolean(val(node, "disabled")));
-    const signature = JSON.stringify(options);
-    if (optionsSignature.get(h.el as object) !== signature) {
-      host.clear(h.el);
-      for (const option of options) {
-        const el = host.create("option");
-        host.setAttr(el, "value", option.value);
-        host.setText(el, option.label ?? option.value);
-        host.insert(h.el, el, null);
+    const prev = selectEntries.get(h.el as object) ?? [];
+    const byValue = new Map(prev.map((entry) => [entry.value, entry]));
+    const next = options.map((option) => {
+      const label = option.label ?? option.value;
+      const old = byValue.get(option.value);
+      if (old) {
+        if (old.label !== label) {
+          old.label = label;
+          host.setText(old.el, label);
+        }
+        return old;
       }
-      optionsSignature.set(h.el as object, signature);
-    }
+      const el = host.create("option");
+      host.setAttr(el, "value", option.value);
+      host.setText(el, label);
+      return { value: option.value, label, el };
+    });
+    const desired = new Set(next.map((entry) => entry.el));
+    for (const old of prev) if (!desired.has(old.el)) host.remove(h.el, old.el);
+    reconcileOrder(
+      host,
+      h.el,
+      next.map((entry) => entry.el),
+    );
+    selectEntries.set(h.el as object, next);
     const v = str(node, "value");
     if (host.readValue?.(h.el) !== v) {
       if (host.setProp) host.setProp(h.el, "value", v);
@@ -328,8 +453,14 @@ const link: Kind = {
   },
 };
 
-/** 单选组的选项签名：只有选项/值/禁用变了才重建，避免打断用户点击 */
-const radioSignature = new WeakMap<object, string>();
+interface RadioEntry {
+  value: string;
+  label: string;
+  wrap: El;
+  input: El;
+  text: El;
+}
+const radioEntries = new WeakMap<object, RadioEntry[]>();
 
 const radio: Kind = {
   create({ host }) {
@@ -351,27 +482,42 @@ const radio: Kind = {
     const options = parseOptions(val(node, "options"));
     const value = str(node, "value");
     const disabled = Boolean(val(node, "disabled"));
-    const signature = JSON.stringify({ options, value, disabled });
-    if (radioSignature.get(h.el as object) === signature) return;
-    host.clear(h.parts.options!);
-    for (const option of options) {
-      const wrap = host.create("label");
-      host.setClass(wrap, "nl-radio__option");
-      const input = host.create("input");
-      host.setAttr(input, "type", "radio");
-      host.setAttr(input, "name", node.id);
-      host.setAttr(input, "value", option.value);
-      setDisabled(host, input, disabled);
-      if (host.setProp) host.setProp(input, "checked", option.value === value);
-      else host.setAttr(input, "checked", option.value === value ? "true" : null);
-      const text = host.create("span");
-      host.setClass(text, "nl-radio__label");
-      host.setText(text, option.label ?? option.value);
-      host.insert(wrap, input, null);
-      host.insert(wrap, text, null);
-      host.insert(h.parts.options!, wrap, null);
-    }
-    radioSignature.set(h.el as object, signature);
+    const prev = radioEntries.get(h.el as object) ?? [];
+    const byValue = new Map(prev.map((entry) => [entry.value, entry]));
+    const next = options.map((option) => {
+      const optionLabel = option.label ?? option.value;
+      let entry = byValue.get(option.value);
+      if (!entry) {
+        const wrap = host.create("label");
+        host.setClass(wrap, "nl-radio__option");
+        const input = host.create("input");
+        host.setAttr(input, "type", "radio");
+        host.setAttr(input, "name", node.id);
+        host.setAttr(input, "value", option.value);
+        const text = host.create("span");
+        host.setClass(text, "nl-radio__label");
+        host.setText(text, optionLabel);
+        host.insert(wrap, input, null);
+        host.insert(wrap, text, null);
+        entry = { value: option.value, label: optionLabel, wrap, input, text };
+      } else if (entry.label !== optionLabel) {
+        entry.label = optionLabel;
+        host.setText(entry.text, optionLabel);
+      }
+      setDisabled(host, entry.input, disabled);
+      if (host.setProp) host.setProp(entry.input, "checked", option.value === value);
+      else host.setAttr(entry.input, "checked", option.value === value ? "true" : null);
+      return entry;
+    });
+    const desired = new Set(next.map((entry) => entry.wrap));
+    for (const old of prev) if (!desired.has(old.wrap)) host.remove(h.parts.options!, old.wrap);
+    reconcileOrder(
+      host,
+      h.parts.options!,
+      next.map((entry) => entry.wrap),
+    );
+    radioEntries.set(h.el as object, next);
+    h.parts.focusTarget = (next.find((entry) => entry.value === value) ?? next[0])?.input ?? h.el;
   },
 };
 
@@ -414,9 +560,19 @@ const modal: Kind = {
 
     const open = Boolean(val(node, "open"));
     const was = modalOpen.get(h.el as object) ?? false;
-    if (open && !was) host.enterModal?.(h.el);
-    if (!open && was) host.exitModal?.(h.el);
-    modalOpen.set(h.el as object, open);
+    const connected = host.isConnected?.(h.el) ?? true;
+    if (open && !was && connected) {
+      host.enterModal?.(h.el);
+      modalOpen.set(h.el as object, true);
+    } else if (!open && was) {
+      host.exitModal?.(h.el);
+      modalOpen.set(h.el as object, false);
+    }
+  },
+  mounted(ctx, h) {
+    if (!val(ctx.node, "open") || modalOpen.get(h.el as object)) return;
+    ctx.host.enterModal?.(h.el);
+    modalOpen.set(h.el as object, true);
   },
   destroy(ctx, h) {
     if (!modalOpen.get(h.el as object)) return;
@@ -467,6 +623,7 @@ export interface KindDefinition {
   fields?: Record<string, SettingType>;
   create?(ctx: KindCtx): Handle;
   update?(ctx: KindCtx, h: Handle): void;
+  mounted?(ctx: KindCtx, h: Handle): void;
   destroy?(ctx: KindCtx, h: Handle): void;
 }
 
@@ -479,6 +636,7 @@ export function defineKind(def: KindDefinition): Kind {
   return {
     ...(def.fields ? { fields: def.fields } : {}),
     ...(def.destroy ? { destroy: def.destroy } : {}),
+    ...(def.mounted ? { mounted: def.mounted } : {}),
     create(ctx) {
       if (def.create) return def.create(ctx);
       const el = ctx.host.create(def.tag ?? "div");
@@ -505,6 +663,7 @@ export const defaultKinds: Record<string, Kind> = {
   app: box("div", "nl-app"),
   column: box("div", "nl-column"),
   row,
+  grid,
   list: box("div", "nl-list"),
   text: textKind,
   button,

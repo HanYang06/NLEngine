@@ -115,6 +115,18 @@ export class Renderer {
     this.counts.patched++;
   }
 
+  /** 节点已挂到 DOM 后调用组件的 mounted 钩子；钩子自己必须是幂等的。 */
+  mounted(rec: Rec): void {
+    if (!rec.handle) return;
+    try {
+      this.kindOf(rec).mounted?.({ host: this.host, node: rec.node }, rec.handle);
+    } catch (error) {
+      this.onError(
+        "组件挂载钩子失败：" + rec.node.kind + "（节点 " + rec.node.id + "）：" + errorText(error),
+      );
+    }
+  }
+
   /**
    * 子节点按 rec.children 的顺序落位。
    * 用最长递增子序列找出「本来就在正确相对顺序里」的那些，只搬剩下的。

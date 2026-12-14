@@ -4,6 +4,7 @@ export interface FakeEl {
   tag: string;
   attrs: Map<string, string>;
   vars: Map<string, string>;
+  styles: Map<string, string>;
   props: Map<string, unknown>;
   className: string | null;
   text: string;
@@ -23,6 +24,7 @@ export class FakeHost implements Host {
       tag,
       attrs: new Map(),
       vars: new Map(),
+      styles: new Map(),
       props: new Map(),
       className: null,
       text: "",
@@ -48,6 +50,11 @@ export class FakeHost implements Host {
     const e = el as FakeEl;
     if (value === null) e.vars.delete(name);
     else e.vars.set(name, value);
+  }
+  setStyle(el: El, name: string, value: string | null): void {
+    const e = el as FakeEl;
+    if (value === null) e.styles.delete(name);
+    else e.styles.set(name, value);
   }
   insert(parent: El, child: El, before: El | null): void {
     this.inserts++;
@@ -87,6 +94,17 @@ export class FakeHost implements Host {
   }
   isComposing(el: El): boolean {
     return this.composing.has(el as FakeEl);
+  }
+  contains(root: El, target: El): boolean {
+    let cur = target as FakeEl | null;
+    while (cur) {
+      if (cur === (root as FakeEl)) return true;
+      cur = cur.parent;
+    }
+    return false;
+  }
+  isConnected(el: El): boolean {
+    return (el as FakeEl).parent !== null;
   }
   size(el: El): { width: number; height: number } {
     const e = el as FakeEl;

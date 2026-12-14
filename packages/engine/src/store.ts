@@ -15,6 +15,33 @@ export interface Rec {
   layoutIndex: number;
 }
 
+const UNSAFE_SEGMENTS = new Set(["__proto__", "prototype", "constructor"]);
+const UNSAFE_PATH = new Error("不安全的路径段");
+
+/** 返回路径里第一个会碰到原型链的段；没有就返回 null。 */
+export function unsafePathSegment(path: string): string | null {
+  for (const seg of path.split(".")) if (UNSAFE_SEGMENTS.has(seg)) return seg;
+  return null;
+}
+
+/** JSON 数据/补丁里是否存在会污染原型链的 key（递归）。 */
+export function unsafeDataKey(value: unknown): string | null {
+  if (value === null || typeof value !== "object") return null;
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const hit = unsafeDataKey(item);
+      if (hit) return hit;
+    }
+    return null;
+  }
+  for (const key of Object.keys(value as Record<string, unknown>)) {
+    if (UNSAFE_SEGMENTS.has(key)) return key;
+    const hit = unsafeDataKey((value as Record<string, unknown>)[key]);
+    if (hit) return hit;
+  }
+  return null;
+}
+
 /**
  * 树的内存形态：一张 id → 记录的表。
  * 嵌套只在传输时存在，进来就摊平；同一时刻只有这一份。
@@ -117,7 +144,8 @@ export class Store {
 export function getPath(obj: unknown, path: string): unknown {
   let cur: unknown = obj;
   for (const seg of path.split(".")) {
-    if (cur === null || cur === undefined) return undefined;
+    if (UNSAFE_SEGMENTS.has(seg)) return undefined;
+    if (cur === null || typeof cur !== "object" || !Object.hasOwn(cur, seg)) return undefined;
     cur = (cur as Record<string, unknown>)[seg];
   }
   return cur;
@@ -131,7 +159,8 @@ export function segsOf(path: string): string[] {
 export function getSegs(obj: unknown, segs: string[]): unknown {
   let cur: unknown = obj;
   for (const seg of segs) {
-    if (cur === null || cur === undefined) return undefined;
+    if (UNSAFE_SEGMENTS.has(seg)) return undefined;
+    if (cur === null || typeof cur !== "object" || !Object.hasOwn(cur, seg)) return undefined;
     cur = (cur as Record<string, unknown>)[seg];
   }
   return cur;
@@ -141,11 +170,14 @@ export function setSegs(obj: Record<string, unknown>, segs: string[], value: unk
   let cur: Record<string, unknown> = obj;
   for (let i = 0; i < segs.length - 1; i++) {
     const k = segs[i]!;
-    const next = cur[k];
+    if (UNSAFE_SEGMENTS.has(k)) throw UNSAFE_PATH;
+    const next = Object.hasOwn(cur, k) ? cur[k] : undefined;
     if (next === null || typeof next !== "object") cur[k] = {};
     cur = cur[k] as Record<string, unknown>;
   }
-  cur[segs[segs.length - 1]!] = value;
+  const last = segs[segs.length - 1]!;
+  if (UNSAFE_SEGMENTS.has(last)) throw UNSAFE_PATH;
+  cur[last] = value;
 }
 
 /** 写 "a.b.c"，中间缺的层自动补成对象 */
@@ -154,11 +186,14 @@ export function setPath(obj: Record<string, unknown>, path: string, value: unkno
   let cur: Record<string, unknown> = obj;
   for (let i = 0; i < segs.length - 1; i++) {
     const k = segs[i]!;
-    const next = cur[k];
+    if (UNSAFE_SEGMENTS.has(k)) throw UNSAFE_PATH;
+    const next = Object.hasOwn(cur, k) ? cur[k] : undefined;
     if (next === null || typeof next !== "object") cur[k] = {};
     cur = cur[k] as Record<string, unknown>;
   }
-  cur[segs[segs.length - 1]!] = value;
+  const last = segs[segs.length - 1]!;
+  if (UNSAFE_SEGMENTS.has(last)) throw UNSAFE_PATH;
+  cur[last] = value;
 }
 
 /**
@@ -169,13 +204,15 @@ export function setPath(obj: Record<string, unknown>, path: string, value: unkno
 export function mergePatchInPlace(target: Record<string, unknown>, patch: unknown): Record<string, unknown> {
   if (patch === null || patch === undefined) return target;
   if (typeof patch !== "object" || Array.isArray(patch)) return target;
+  if (unsafeDataKey(patch)) throw UNSAFE_PATH;
   for (const [k, v] of Object.entries(patch as Record<string, unknown>)) {
+    if (UNSAFE_SEGMENTS.has(k)) throw UNSAFE_PATH;
     if (v === null) {
       delete target[k];
       continue;
     }
     if (typeof v === "object" && !Array.isArray(v)) {
-      const cur = target[k];
+      const cur = Object.hasOwn(target, k) ? target[k] : undefined;
       if (cur !== null && typeof cur === "object" && !Array.isArray(cur)) {
         mergePatchInPlace(cur as Record<string, unknown>, v);
       } else {

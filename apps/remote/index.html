@@ -11,7 +11,12 @@
     <div id="app"></div>
     <div id="status">连接中…</div>
     <script type="importmap">
-      { "imports": { "@nl/engine": "/packages/engine/dist/index.js" } }
+      {
+        "imports": {
+          "@nl/engine": "/packages/engine/dist/index.js",
+          "@nl/protocol": "/packages/protocol/dist/index.js"
+        }
+      }
     </script>
     <script type="module" src="./client.js"></script>
   </body>

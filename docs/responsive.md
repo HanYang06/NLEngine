@@ -48,18 +48,21 @@
 
 节点级覆盖只做布局字段；数字按 px，字符串原样进 CSS（`%`、`clamp()`、`min()` 都可以）：
 
-| `slot` 字段                                       | CSS 变量                                   | 说明                    |
-| ------------------------------------------------- | ------------------------------------------ | ----------------------- |
-| `size.width/height`                               | `--nl-w` / `--nl-h`                        | 宽高，所有 kind 都消费  |
-| `minSize.*` / `maxSize.*`                         | `--nl-min-w/h` / `--nl-max-w/h`            | 最小 / 最大尺寸         |
-| `padding`                                         | `--nl-pad`                                 | 内边距                  |
-| `gap`                                             | `--nl-gap`                                 | 容器间距                |
-| `grow` / `shrink` / `basis`                       | `--nl-grow` / `--nl-shrink` / `--nl-basis` | flex 子项；前两个无量纲 |
-| `flow` / `justify` / `items` / `align` / `scroll` | `data-*`                                   | 排布与滚动              |
+| `slot` 字段                                       | CSS 变量                                   | 说明                                                              |
+| ------------------------------------------------- | ------------------------------------------ | ----------------------------------------------------------------- |
+| `size.width/height`                               | `--nl-w` / `--nl-h`                        | 宽高，所有 kind 都消费                                            |
+| `minSize.*` / `maxSize.*`                         | `--nl-min-w/h` / `--nl-max-w/h`            | 最小 / 最大尺寸                                                   |
+| `padding`                                         | `--nl-pad`                                 | 内边距                                                            |
+| `margin` / `aspectRatio` / `overflow`             | 元素级样式                                 | 外边距、宽高比、可见/裁剪；`overflow` 取 visible/hidden/clip/auto |
+| `gap`                                             | `--nl-gap`                                 | 容器间距                                                          |
+| `grow` / `shrink` / `basis`                       | `--nl-grow` / `--nl-shrink` / `--nl-basis` | flex 子项；前两个无量纲                                           |
+| `flow` / `justify` / `items` / `align` / `scroll` | `data-*`                                   | 排布与滚动                                                        |
 
 规则：
 
 - 引擎树里的节点默认 `box-sizing: border-box`、`padding: 0`，省得业务 CSS 各自重置。
+- `slot` 的盒模型字段现在以元素级实际 CSS 属性写入（同时保留 `--nl-*` 变量给组件默认值），所以 `slot` 声明会压过 `.nl-app`、`.nl-image` 和 coarse 媒体规则等 kind 默认，不会被 `:where` 的低特异度吃掉。
+- 节点级 `hidden: true` 是不销毁节点的隐藏开关（`data-nl-hidden` + `display:none !important`）。
 - 组件默认值写在 `var(--nl-*, 默认值)` 里：节点没给值就用默认值，给了就覆盖，不需要提高选择器优先级。
 - 颜色、圆角、定位、阴影不在 `slot` 里——那些归 kind 的 CSS；`class` 是逃生口。
 - 尺寸字符串是响应式的第一层手动挡：`size: { width: "min(100%, 420px)" }`。
@@ -103,6 +106,12 @@ WebSocket 刚建好时还在 CONNECTING，这时发视口会被丢掉。远程�
 
 这样服务端一定先拿到 `install` 的版本，再收到视口，不会因为 `base` 过期触发 resync。
 
+## Grid 与定位
+
+- 核心 `grid` kind 写 `display:grid` 与 `grid-template-columns/rows/areas`、`grid-auto-flow/rows/columns`；setting 名为 `columns` / `rows` / `areas` / `auto_flow` / `auto_rows` / `auto_columns`。值直接是 CSS 字符串，可写 `repeat(auto-fill, minmax(200px, 1fr))`。
+- slot 子项放置：`gridArea` / `gridColumn` / `gridRow` / `justifySelf`；定位：`position` / `top` / `right` / `bottom` / `left` / `zIndex`。
+- SDK 布局包的 `GridDef` 已改用核心 grid kind，默认列为 `repeat(auto-fill, minmax(200px, 1fr))`；应用仍可用自己的 class/CSS 作逃生口（例如媒体查询 gap）。响应式仍由浏览器算，不做引擎侧断点求值。
+
 ## 容器查询
 
 组件内部按自己拿到的宽度变，不看视口。显式给容器加 `class: "nl-cq"`：
@@ -138,6 +147,7 @@ WebSocket 刚建好时还在 CONNECTING，这时发视口会被丢掉。远程�
 npm test                 # 断点/盒模型/视口/新 kind 的单测
 npm run verify:responsive # 390 / 900 / 1180 三档 + 计算样式 + 容器查询
 npm run verify:remote     # Node 里的 SDK 真的收到视口并改树
+npm run verify:foundation # 基础契约/计算样式/accessibility 浏览器门禁
 npm run check:docs
 ```
 

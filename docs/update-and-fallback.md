@@ -54,6 +54,8 @@
 - 计数，能看见
 - 回退率超阈值要能报警
 
+校验拒绝也是回退：类型、结构或路径不合法的消息整条不应用，不推进版本、不改 store/DOM，记 `fault`；通过 `receive` 收到且带合法 `base` 时还发 `resync { expect: 当前版本 }`，客户端按同一协议重发根树。组件 create/update/destroy 的运行时异常仍是节点级隔离，消息照常应用、版本照常推进。
+
 **现状：计数有了，日志与告警阈值留给应用。** 引擎累计 `counters.messages / faults / resyncs / byCode`（不随 install 清零），回退率就是 `resyncs / messages`；demo 状态栏直接把它们显示出来。
 
 ## 6. 判断效率的指标

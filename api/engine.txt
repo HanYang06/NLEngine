@@ -4,6 +4,8 @@ type Collection
 type El
 type EngineOptions
 type EventMessage
+type EventPayload
+type EventType
 type FaultCode
 type Handle
 type Host
@@ -24,6 +26,7 @@ type TransportSocket
 type TreeDocument
 type ViewportSize
 value DomHost
+value EVENT_TYPES
 value Engine
 value KIND_FIELDS
 value KIND_NAMES

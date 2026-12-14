@@ -76,6 +76,10 @@ export class Ui implements HandleHost {
     return this._mounted;
   }
 
+  isAttached(handle: Handle): boolean {
+    return this._mounted && handle.root === this.root;
+  }
+
   get disposed(): boolean {
     return this._disposed;
   }
@@ -122,6 +126,10 @@ export class Ui implements HandleHost {
 
   list(init?: NodeInit<"list">): Handle {
     return this.make("list", init);
+  }
+
+  grid(init?: NodeInit<"grid">): Handle {
+    return this.make("grid", init);
   }
 
   text(init?: NodeInit<"text">): Handle {

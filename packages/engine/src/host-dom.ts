@@ -1,5 +1,6 @@
 import type { El, Host } from "./host.js";
 import type { Engine } from "./engine.js";
+import { EVENT_TYPES, type EventPayload } from "@nl/protocol";
 
 /** 浏览器里的输出端口。整个引擎里唯一碰 DOM 的地方。 */
 export class DomHost implements Host {
@@ -9,11 +10,15 @@ export class DomHost implements Host {
   private composing = new WeakSet<Element>();
   /** 打开中的模态：记住原来的焦点 + 键盘拦截器 */
   private traps = new Map<Element, { previous: Element | null; onKey: (ev: KeyboardEvent) => void }>();
+  /** 同时打开的模态，栈顶拿焦点陷阱 */
+  private trapStack: Element[] = [];
 
   enterModal(el: El): void {
     const root = el as HTMLElement;
+    if (this.traps.has(root)) return;
     const previous = document.activeElement;
     const onKey = (ev: KeyboardEvent): void => {
+      if (this.trapStack[this.trapStack.length - 1] !== root) return;
       if (ev.key !== "Tab") return;
       const items = focusables(root);
       if (items.length === 0) {
@@ -34,6 +39,7 @@ export class DomHost implements Host {
     };
     document.addEventListener("keydown", onKey, true);
     this.traps.set(root, { previous, onKey });
+    this.trapStack.push(root);
     (focusables(root)[0] ?? root).focus();
   }
 
@@ -41,9 +47,11 @@ export class DomHost implements Host {
     const root = el as HTMLElement;
     const state = this.traps.get(root);
     if (!state) return;
+    const wasTop = this.trapStack[this.trapStack.length - 1] === root;
     document.removeEventListener("keydown", state.onKey, true);
     this.traps.delete(root);
-    if (state.previous instanceof HTMLElement && state.previous.isConnected) state.previous.focus();
+    this.trapStack = this.trapStack.filter((trap) => trap !== root);
+    if (wasTop && state.previous instanceof HTMLElement && state.previous.isConnected) state.previous.focus();
   }
 
   /** 由 bindEvents 在 compositionstart/end 时调用 */
@@ -70,6 +78,11 @@ export class DomHost implements Host {
     else e.className = value;
   }
   setVar(el: El, name: string, value: string | null): void {
+    const e = el as HTMLElement;
+    if (value === null) e.style.removeProperty(name);
+    else e.style.setProperty(name, value);
+  }
+  setStyle(el: El, name: string, value: string | null): void {
     const e = el as HTMLElement;
     if (value === null) e.style.removeProperty(name);
     else e.style.setProperty(name, value);
@@ -125,6 +138,12 @@ export class DomHost implements Host {
     const e = el as HTMLInputElement;
     return typeof e.value === "string" ? e.value : null;
   }
+  isConnected(el: El): boolean {
+    return el instanceof Node && el.isConnected;
+  }
+  contains(root: El, target: El): boolean {
+    return root instanceof Node && target instanceof Node && root.contains(target);
+  }
 }
 
 /** 事件委托：从点到的元素往上找 data-nl-id，再把动作交回引擎 */
@@ -143,29 +162,85 @@ export function bindEvents(root: El, engine: Engine, host?: DomHost): void {
     return typeof t?.value === "string" ? t.value : undefined;
   };
 
-  const types: Array<keyof HTMLElementEventMap> = [
-    "click",
-    "dblclick",
-    "input",
-    "change",
-    "keydown",
-    "focusin",
-    "focusout",
-    "pointerdown",
-    "pointerup",
-    "wheel",
-    "submit",
-    "mouseenter",
-    "mouseleave",
-  ];
-  for (const type of types) {
-    // mouseenter / mouseleave 不冒泡，只能靠捕获阶段拿到
-    const capture = type === "mouseenter" || type === "mouseleave";
+  const payloadOf = (ev: Event): EventPayload | undefined => {
+    const payload: EventPayload = {};
+    let any = false;
+    if (typeof KeyboardEvent !== "undefined" && ev instanceof KeyboardEvent) {
+      payload.key = ev.key;
+      payload.code = ev.code;
+      payload.repeat = ev.repeat;
+      payload.isComposing = ev.isComposing;
+      any = true;
+    }
+    if (typeof MouseEvent !== "undefined" && ev instanceof MouseEvent) {
+      payload.clientX = ev.clientX;
+      payload.clientY = ev.clientY;
+      payload.button = ev.button;
+      payload.buttons = ev.buttons;
+      any = true;
+    }
+    if (typeof PointerEvent !== "undefined" && ev instanceof PointerEvent) {
+      payload.pointerType = ev.pointerType;
+      any = true;
+    }
+    if (typeof WheelEvent !== "undefined" && ev instanceof WheelEvent) {
+      payload.deltaX = ev.deltaX;
+      payload.deltaY = ev.deltaY;
+      any = true;
+    }
+    if (typeof KeyboardEvent !== "undefined" && (ev instanceof KeyboardEvent || ev instanceof MouseEvent)) {
+      payload.altKey = ev.altKey;
+      payload.ctrlKey = ev.ctrlKey;
+      payload.metaKey = ev.metaKey;
+      payload.shiftKey = ev.shiftKey;
+      any = true;
+    }
+    const target = ev.target;
+    if (ev.type === "input" || ev.type === "change") {
+      if (target instanceof HTMLInputElement) {
+        payload.value = target.value;
+        if (target.type === "checkbox" || target.type === "radio") payload.checked = target.checked;
+        any = true;
+      } else if (target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement) {
+        payload.value = target.value;
+        any = true;
+      }
+    }
+    if (
+      typeof CompositionEvent !== "undefined" &&
+      ev instanceof CompositionEvent &&
+      ev.type.startsWith("composition")
+    ) {
+      if (ev.data !== null) payload.data = ev.data;
+      any = true;
+    }
+    if (ev.type === "scroll" && target instanceof HTMLElement) {
+      payload.scrollTop = target.scrollTop;
+      payload.scrollLeft = target.scrollLeft;
+      any = true;
+    }
+    if (typeof TransitionEvent !== "undefined" && ev instanceof TransitionEvent) {
+      payload.propertyName = ev.propertyName;
+      payload.elapsedTime = ev.elapsedTime;
+      any = true;
+    }
+    if (typeof AnimationEvent !== "undefined" && ev instanceof AnimationEvent) {
+      payload.animationName = ev.animationName;
+      payload.elapsedTime = ev.elapsedTime;
+      any = true;
+    }
+    return any ? payload : undefined;
+  };
+
+  const captureTypes = new Set<string>(["mouseenter", "mouseleave", "scroll", "load", "error"]);
+  for (const type of EVENT_TYPES) {
+    // 不冒泡的事件（enter/leave、scroll、资源 load/error）只能靠捕获阶段拿到
+    const capture = captureTypes.has(type);
     container.addEventListener(
       type,
       (ev) => {
         const id = findId(ev.target);
-        if (id && engine.dispatch(id, type, valueOf(ev))) ev.preventDefault();
+        if (id && engine.dispatch(id, type, valueOf(ev), payloadOf(ev))) ev.preventDefault();
       },
       capture,
     );

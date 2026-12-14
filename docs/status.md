@@ -1,6 +1,6 @@
 # 现状：能力、证据与缺口
 
-**最后核对**：2026-12-14；状态随每项 backlog 提交更新。
+**最后核对**：2026-12-15；状态随每项 backlog 提交更新。
 
 这份表是**唯一的状态来源**：怎么用看 [README](../README.md)，接下来做什么看 [backlog.md](backlog.md)，文档目录见 [docs 索引](README.md)。
 
@@ -18,72 +18,77 @@
 
 ## 引擎（`packages/engine`）
 
-| 能力                                                                 | 状态 | 证据                                                                                                                  | 缺口                                                                                   |
-| -------------------------------------------------------------------- | ---- | --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| 整树装载 `install`                                                   | ✅   | `packages/engine/test/engine.test.ts`（装载）                                                                         | —                                                                                      |
-| 分块装载 `installChunked`                                            | ✅   | `packages/engine/test/engine.test.ts`（分块装载）、`tools/verify.mjs`（`apps/demo/chunked.html` 真浏览器对比）        | —                                                                                      |
-| 单节点 `patch`                                                       | ✅   | `packages/engine/test/engine.test.ts`（单节点更新）                                                                   | —                                                                                      |
-| 局部树 `replace`                                                     | ✅   | `packages/engine/test/engine.test.ts`（局部树更新）                                                                   | —                                                                                      |
-| 数据更新 `applyData`（数组 / map / select / 嵌套集合）               | ✅   | `packages/engine/test/engine.test.ts`（数据更新、map 形态、select、嵌套集合）                                         | —                                                                                      |
-| 换页 `activate`（收起来、上限、焦点、滚动）                          | ✅   | `packages/engine/test/engine.test.ts`（路由、换页保住状态）                                                           | —                                                                                      |
-| 重排只搬该搬的（LIS）                                                | ✅   | `packages/engine/test/engine.test.ts`（重排只搬该搬的）                                                               | —                                                                                      |
-| 事件委托与冒泡                                                       | ✅   | `packages/engine/test/protocol.test.ts`（事件冒泡）、`packages/engine/test/engine.test.ts`（事件扩展）                | 13 种事件（含 pointer / wheel / submit / enter-leave），事件消息带 `type` 与 `prevent` |
-| `on` 的 `{ action, prevent }` 形式                                   | ✅   | `packages/engine/test/engine.test.ts`（对象形式与祖先 prevent）、`tools/verify.mjs`（prevent 生效）                   | —                                                                                      |
-| 静态 `bind`                                                          | ✅   | `packages/engine/test/engine.test.ts`（静态 bind）                                                                    | —                                                                                      |
-| 窗口化 `collection.window`                                           | ✅   | `packages/engine/test/engine.test.ts`（窗口化、形状与 itemHeight 校验）、`tools/verify.mjs`                           | 变高行有意不做，替代方案见 windowing.md                                                |
-| 几何回流（滚动）                                                     | ✅   | `packages/engine/test/engine.test.ts`（几何回流）、`tools/verify.mjs`                                                 | —                                                                                      |
-| 几何回流（尺寸变化）                                                 | ✅   | `tools/verify.mjs`（resize 触发几何重报）                                                                             | 无单测，靠 e2e                                                                         |
-| 输入法合成期间不写 value                                             | ✅   | `packages/engine/test/engine.test.ts`（输入法）、`tools/verify.mjs`（真浏览器 composition）                           | —                                                                                      |
-| 深树（迭代建 / 挂 / 卸，2000 层）                                    | ✅   | `packages/engine/test/engine.test.ts`（深树）                                                                         | 默认上限 10000 层，只是数据体检                                                        |
-| settings 契约校验                                                    | ✅   | `packages/engine/test/engine.test.ts`（组件契约、patch 也要守契约）                                                   | —                                                                                      |
-| 运行时异常隔离                                                       | ✅   | `packages/engine/test/engine.test.ts`（运行时异常隔离）                                                               | —                                                                                      |
-| 卸载钩子 `destroy`                                                   | ✅   | `packages/engine/test/kind.test.ts`（重新 install 时先卸载）、`packages/engine/test/engine.test.ts`（运行时异常隔离） | —                                                                                      |
-| 子节点顺序语义                                                       | ✅   | `packages/engine/test/engine.test.ts`（顺序语义）、`packages/sdk-ts/test/sdk.test.ts`（节点顺序）                     | —                                                                                      |
-| 死字段（`emit` / `source` / `ledger` / `unimplemented` / `partial`） | ✅   | `schema/tree/tree.schema.json`、`packages/engine/test/schema.test.ts`（SDK 文档过 schema）                            | 已删除（P1-09）                                                                        |
-| 盒模型 `slot`（size / min / max / padding / gap / flex）             | ✅   | `packages/engine/test/engine.test.ts`（slot 盒模型）、`tools/verify-responsive.mjs`（计算样式）                       | —                                                                                      |
-| 视口回传 `reportViewport`                                            | ✅   | `packages/engine/test/engine.test.ts`（视口回流）、`tools/verify-remote.mjs`（服务端收到视口）                        | —                                                                                      |
+| 能力                                                                               | 状态 | 证据                                                                                                                                                                             | 缺口                                    |
+| ---------------------------------------------------------------------------------- | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| 整树装载 `install`                                                                 | ✅   | `packages/engine/test/engine.test.ts`（装载）                                                                                                                                    | —                                       |
+| 分块装载 `installChunked`                                                          | ✅   | `packages/engine/test/engine.test.ts`（分块装载）、`tools/verify.mjs`（`apps/demo/chunked.html` 真浏览器对比）                                                                   | —                                       |
+| 单节点 `patch`                                                                     | ✅   | `packages/engine/test/engine.test.ts`（单节点更新）、`packages/engine/test/contract.test.ts`（类型/结构字段）、`packages/engine/test/atomic.test.ts`（拒绝不改状态）             | —                                       |
+| 局部树 `replace`                                                                   | ✅   | `packages/engine/test/engine.test.ts`（局部树更新）、`packages/engine/test/invariants.test.ts`（bind/collection 索引与借用 id 拒绝）                                             | —                                       |
+| 数据更新 `applyData`（数组 / map / select / 嵌套集合）                             | ✅   | `packages/engine/test/engine.test.ts`（数据更新、map 形态、select、嵌套集合）、`packages/engine/test/invariants.test.ts`（key 校验与原子拒绝）                                   | —                                       |
+| 换页 `activate`（收起来、上限、焦点、滚动）                                        | ✅   | `packages/engine/test/engine.test.ts`（路由、换页保住状态）、`packages/engine/test/focus.test.ts`（checkbox 内部焦点）                                                           | —                                       |
+| 焦点与可编程命令                                                                   | ✅   | `packages/engine/test/focus.test.ts`、`tools/verify-foundation.mjs`（换页内部焦点、嵌套模态、focus/scrollTo）                                                                    | —                                       |
+| 重排只搬该搬的（LIS）                                                              | ✅   | `packages/engine/test/engine.test.ts`（重排只搬该搬的）                                                                                                                          | —                                       |
+| 事件委托与冒泡                                                                     | ✅   | `packages/engine/test/protocol.test.ts`（完整冒泡）、`packages/engine/test/engine.test.ts`（事件扩展）、`packages/engine/test/events.test.ts`（事件名表、payload、stop/prevent） | —                                       |
+| `on` 的 `{ action, prevent }` 形式                                                 | ✅   | `packages/engine/test/engine.test.ts`（对象形式与祖先 prevent）、`tools/verify.mjs`（prevent 生效）                                                                              | —                                       |
+| 静态 `bind`                                                                        | ✅   | `packages/engine/test/engine.test.ts`（静态 bind）、`packages/engine/test/contract.test.ts`（字段与数据类型校验）                                                                | —                                       |
+| 窗口化 `collection.window`                                                         | ✅   | `packages/engine/test/engine.test.ts`（窗口化、形状与 itemHeight 校验）、`tools/verify.mjs`                                                                                      | 变高行有意不做，替代方案见 windowing.md |
+| 几何回流（滚动）                                                                   | ✅   | `packages/engine/test/engine.test.ts`（几何回流）、`tools/verify.mjs`                                                                                                            | —                                       |
+| 几何回流（尺寸变化）                                                               | ✅   | `tools/verify.mjs`（resize 触发几何重报）                                                                                                                                        | 无单测，靠 e2e                          |
+| 输入法合成期间不写 value                                                           | ✅   | `packages/engine/test/engine.test.ts`（输入法）、`tools/verify.mjs`（真浏览器 composition）                                                                                      | —                                       |
+| 深树（迭代建 / 挂 / 卸，2000 层）                                                  | ✅   | `packages/engine/test/engine.test.ts`（深树）                                                                                                                                    | 默认上限 10000 层，只是数据体检         |
+| 路径与数据结构安全（自有属性、原型保护）                                           | ✅   | `packages/engine/test/safety.test.ts`（读取不走原型、写入/合并拒绝危险路径、data/patch/bind 产生 path fault）                                                                    | 协议消息体校验见 P0-03                  |
+| 结构不变量与集合身份                                                               | ✅   | `packages/engine/test/invariants.test.ts`（索引一致性、replace 簿记、外部 id 拒绝、key/collection 所有权、固定种子序列）                                                         | —                                       |
+| settings 契约校验                                                                  | ✅   | `packages/engine/test/engine.test.ts`（组件契约）、`packages/engine/test/contract.test.ts`、`packages/engine/test/atomic.test.ts`（原子拒绝）                                    | —                                       |
+| 运行时异常隔离                                                                     | ✅   | `packages/engine/test/engine.test.ts`（运行时异常隔离）                                                                                                                          | —                                       |
+| 卸载钩子 `destroy`                                                                 | ✅   | `packages/engine/test/kind.test.ts`（重新 install 时先卸载）、`packages/engine/test/engine.test.ts`（运行时异常隔离）                                                            | —                                       |
+| 子节点顺序语义                                                                     | ✅   | `packages/engine/test/engine.test.ts`（顺序语义）、`packages/sdk-ts/test/sdk.test.ts`（节点顺序）                                                                                | —                                       |
+| 死字段（`emit` / `source` / `ledger` / `unimplemented` / `partial`）与声明字段行为 | ✅   | `packages/engine/test/schema.test.ts`（SDK 文档过 schema）、`packages/engine/test/contract.test.ts`（字段行为矩阵；`app.name/version` 已删除）                                   | —                                       |
+| 盒模型 `slot`（size / min / max / padding / margin / gap / overflow / flex）       | ✅   | `packages/engine/test/layout.test.ts`、`packages/engine/test/grid.test.ts`、`tools/verify-responsive.mjs`、`tools/verify-foundation.mjs`（真实计算样式）                         | —                                       |
+| 视口回传 `reportViewport`                                                          | ✅   | `packages/engine/test/engine.test.ts`（视口回流）、`tools/verify-remote.mjs`（服务端收到视口）                                                                                   | —                                       |
 
 ## 组件契约
 
-| 能力                                                  | 状态 | 证据                                                                                                                       | 缺口  |
-| ----------------------------------------------------- | ---- | -------------------------------------------------------------------------------------------------------------------------- | ----- |
-| 17 个核心 kind（结构 / 内容 / 表单 / 浮层 / 标签页）  | ✅   | `tools/gen-kinds.mjs`、`packages/engine/test/engine.test.ts`（注册表一一对应、表单 kind、modal、tabs）                     | —     |
-| 模态（焦点陷阱、Esc、焦点归还）                       | ✅   | `packages/engine/test/engine.test.ts`（modal）、`tools/verify.mjs`（4 项对话框键盘检查）                                   | —     |
-| 标签页（roving tabindex、方向键漫游、自动激活）       | ✅   | `packages/engine/test/engine.test.ts`（tabs）、`tools/verify.mjs`（4 项标签页键盘检查）                                    | —     |
-| 4 个基础 kind（card / item / panel / split）          | ✅   | `packages/components-basic/src/generated/kinds.ts`、`packages/engine/test/engine.test.ts`（基础组件包与 basic 段一一对应） | —     |
-| 业务 kind 在 SDK 侧可达                               | ✅   | `packages/sdk-ts/test/sdk.test.ts`（基础组件包的 kind 也有带类型的方法）                                                   | —     |
-| 契约只有一个来源                                      | ✅   | `schema/tree/kinds.json` → `tools/gen-kinds.mjs`（四份产物）                                                               | —     |
-| 内容与表单第一批（image / link / radio / spinner）    | ✅   | `packages/engine/test/engine.test.ts`（组件第一批）、`tools/verify-gallery.mjs`                                            | —     |
-| 表单 `disabled` 与 `input.type`                       | ✅   | `packages/engine/test/engine.test.ts`（组件第一批）                                                                        | —     |
-| 组件第二批（table / date / popover / drawer / toast） | ⬜   | —                                                                                                                          | P4-08 |
+| 能力                                                        | 状态 | 证据                                                                                                                                                         | 缺口                                           |
+| ----------------------------------------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------- |
+| 18 个核心 kind（结构 / 内容 / 表单 / 浮层 / 标签页 / grid） | ✅   | `tools/gen-kinds.mjs`、`packages/engine/test/engine.test.ts`（注册表一一对应、表单 kind、modal、tabs）、`packages/engine/test/grid.test.ts`                  | —                                              |
+| 模态（焦点陷阱、焦点归还）                                  | ✅   | `packages/engine/test/engine.test.ts`（modal）、`packages/engine/test/focus.test.ts`、`tools/verify.mjs`、`tools/verify-foundation.mjs`（初始焦点 / 嵌套栈） | Esc 仍由应用的 on.keydown 驱动（不是隐式行为） |
+| 标签页（roving tabindex、方向键漫游、自动激活）             | ✅   | `packages/engine/test/engine.test.ts`（tabs）、`tools/verify.mjs`（4 项标签页键盘检查）                                                                      | —                                              |
+| 4 个基础 kind（card / item / panel / split）                | ✅   | `packages/components-basic/src/generated/kinds.ts`、`packages/engine/test/engine.test.ts`（基础组件包与 basic 段一一对应）                                   | —                                              |
+| 业务 kind 在 SDK 侧可达                                     | ✅   | `packages/sdk-ts/test/sdk.test.ts`（基础组件包的 kind 也有带类型的方法）                                                                                     | —                                              |
+| 契约只有一个来源                                            | ✅   | `schema/tree/kinds.json` → `tools/gen-kinds.mjs`（四份产物）                                                                                                 | —                                              |
+| 内容与表单第一批（image / link / radio / spinner）          | ✅   | `packages/engine/test/engine.test.ts`（组件第一批）、`tools/verify-gallery.mjs`                                                                              | —                                              |
+| 表单 `disabled` 与 `input.type`                             | ✅   | `packages/engine/test/engine.test.ts`（组件第一批）                                                                                                          | —                                              |
+| 表单事件与选项复用                                          | ✅   | `packages/engine/test/engine.test.ts`、`packages/engine/test/events.test.ts`、`tools/verify-foundation.mjs`（checked、radio 复用与焦点）                     | —                                              |
+| 组件第二批（table / date / popover / drawer / toast）       | ⬜   | —                                                                                                                                                            | P4-08                                          |
 
 ## 无障碍
 
-| 能力                                                                      | 状态 | 证据                                                                                                     | 缺口                               |
-| ------------------------------------------------------------------------- | ---- | -------------------------------------------------------------------------------------------------------- | ---------------------------------- |
-| a11y 属性（role / label / description / labelledBy / describedBy / live） | ✅   | `packages/engine/test/engine.test.ts`（无障碍属性）、`tools/verify.mjs`（对话框 / 标签页 / live region） | 没有自动化可访问性审计（axe 之类） |
-| 模态与标签页的语义角色                                                    | ✅   | `tools/verify.mjs`（role / aria-modal / aria-selected）                                                  | —                                  |
+| 能力                                                                            | 状态 | 证据                                                                                                 | 缺口               |
+| ------------------------------------------------------------------------------- | ---- | ---------------------------------------------------------------------------------------------------- | ------------------ |
+| a11y 属性与关联（role / label / description / labelledBy / describedBy / live） | ✅   | `packages/engine/test/a11y.test.ts`、`tools/verify-foundation.mjs`（可访问名称查询、axe 0 critical） | 真机走查仍归 P4-09 |
+| 模态与标签页的语义角色                                                          | ✅   | `tools/verify.mjs`（role / aria-modal / aria-selected）                                              | —                  |
 
 ## 协议与版本
 
-| 能力                                                                                 | 状态 | 证据                                                                                          | 缺口             |
-| ------------------------------------------------------------------------------------ | ---- | --------------------------------------------------------------------------------------------- | ---------------- |
-| 8 条上行消息（install / insert / replace / move / patch / remove / data / activate） | ✅   | `packages/engine/test/protocol.test.ts`                                                       | —                |
-| 6 条下行消息（version / event / fault / resync / geometry / viewport）               | ✅   | `packages/engine/test/engine.test.ts`（事件从引擎推回去、版本、视口）                         | —                |
-| `base` 版本校验与 resync                                                             | ✅   | `packages/engine/test/engine.test.ts`（版本对不上就要求重发）                                 | —                |
-| 客户端基版本推进                                                                     | ✅   | `packages/sdk-ts/test/sdk.test.ts`（异步通道连发多条不会 stale、resync 以引擎为准）           | —                |
-| 回退与错误计数                                                                       | ✅   | `packages/engine/test/engine.test.ts`（计数与回退可观测性）、`tools/verify.mjs`（状态栏显示） | 告警阈值留给应用 |
+| 能力                                                                                                | 状态 | 证据                                                                                                                   | 缺口             |
+| --------------------------------------------------------------------------------------------------- | ---- | ---------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| 上行消息（install / insert / replace / move / patch / remove / data / activate / focus / scrollTo） | ✅   | `packages/engine/test/protocol.test.ts`、`packages/engine/test/focus.test.ts`                                          | —                |
+| 6 条下行消息（version / event / fault / resync / geometry / viewport）                              | ✅   | `packages/engine/test/engine.test.ts`（事件从引擎推回去、版本、视口）                                                  | —                |
+| `base` 版本校验与 resync                                                                            | ✅   | `packages/engine/test/engine.test.ts`（版本对不上就要求重发）                                                          | —                |
+| 消息预检与原子拒绝                                                                                  | ✅   | `packages/engine/test/atomic.test.ts`（非法 install/patch/insert/remove/move/data 整条拒绝，resync，后续合法更新成功） | —                |
+| 客户端基版本推进                                                                                    | ✅   | `packages/sdk-ts/test/sdk.test.ts`（异步通道连发多条不会 stale、resync 以引擎为准）                                    | —                |
+| 回退与错误计数                                                                                      | ✅   | `packages/engine/test/engine.test.ts`（计数与回退可观测性）、`tools/verify.mjs`（状态栏显示）                          | 告警阈值留给应用 |
 
 ## SDK 低层（`packages/sdk-ts`）
 
-| 能力                                    | 状态 | 证据                                                                                                                       | 缺口 |
-| --------------------------------------- | ---- | -------------------------------------------------------------------------------------------------------------------------- | ---- |
-| 造节点 / 契约字段平铺 / 越界报错        | ✅   | `packages/sdk-ts/test/sdk.test.ts`                                                                                         | —    |
-| `document` / `windowSlice`              | ✅   | `packages/sdk-ts/test/sdk.test.ts`                                                                                         | —    |
-| 8 条消息发送（带 base、move 带 before） | ✅   | `packages/sdk-ts/test/sdk.test.ts`                                                                                         | —    |
-| 收 event / fault / resync / geometry    | ✅   | `packages/sdk-ts/test/sdk.test.ts`、`packages/sdk-ts/test/handle.test.ts`                                                  | —    |
-| 视口订阅 `onViewport` / 断点常量        | ✅   | `packages/sdk-ts/test/viewport.test.ts`、`packages/sdk-ts/test/responsive.test.ts`                                         | —    |
-| 独立传输通道                            | ✅   | `packages/engine/test/transport.test.ts`、`packages/sdk-ts/test/transport.test.ts`（attachEngine / attachSdk / reconnect） | —    |
+| 能力                                                | 状态 | 证据                                                                                                                       | 缺口 |
+| --------------------------------------------------- | ---- | -------------------------------------------------------------------------------------------------------------------------- | ---- |
+| 造节点 / 契约字段平铺 / 越界报错                    | ✅   | `packages/sdk-ts/test/sdk.test.ts`                                                                                         | —    |
+| `document` / `windowSlice`                          | ✅   | `packages/sdk-ts/test/sdk.test.ts`                                                                                         | —    |
+| 消息发送（带 base、move 带 before、focus/scrollTo） | ✅   | `packages/sdk-ts/test/sdk.test.ts`、`packages/sdk-ts/test/message-commands.test.ts`                                        | —    |
+| 收 event / fault / resync / geometry                | ✅   | `packages/sdk-ts/test/sdk.test.ts`、`packages/sdk-ts/test/handle.test.ts`                                                  | —    |
+| 视口订阅 `onViewport` / 断点常量                    | ✅   | `packages/sdk-ts/test/viewport.test.ts`、`packages/sdk-ts/test/responsive.test.ts`                                         | —    |
+| 独立传输通道                                        | ✅   | `packages/engine/test/transport.test.ts`、`packages/sdk-ts/test/transport.test.ts`（attachEngine / attachSdk / reconnect） | —    |
 
 ## 高层应用层（实验，`packages/sdk-ts` 的 `handle/ui/app/layout`）
 
@@ -110,16 +115,17 @@
 
 ## 响应式与多端
 
-| 能力                                             | 状态 | 证据                                                                                           | 缺口             |
-| ------------------------------------------------ | ---- | ---------------------------------------------------------------------------------------------- | ---------------- |
-| 断点常量与 CSS 同步（sm < 640 / md / lg ≥ 1024） | ✅   | `packages/sdk-ts/test/responsive.test.ts`、`packages/sdk-ts/src/breakpoints.ts`                | —                |
-| 视口回传与远程使用                               | ✅   | `packages/engine/test/engine.test.ts`（视口回流）、`tools/verify-remote.mjs`（服务端收到视口） | —                |
-| 页面骨架断点（手机上下堆叠）                     | ✅   | `packages/sdk-ts/styles/layout.css`、`tools/verify-responsive.mjs`                             | —                |
-| 容器查询口径（`.nl-cq` opt-in）                  | ✅   | `packages/engine/styles/base.css`、`tools/verify-responsive.mjs`                               | 需显式加 class   |
-| 移动端基线（hover / coarse / dvh / safe-area）   | ✅   | `packages/engine/styles/base.css`、`packages/sdk-ts/test/responsive.test.ts`（CSS 契约）       | 真机走查见 P4-09 |
-| 三档视口端到端（390 / 900 / 1180）               | ✅   | `tools/verify-responsive.mjs`                                                                  | —                |
-| RTL / 书写方向                                   | ⬜   | —                                                                                              | P4-07            |
-| 真机走查与 axe 审计                              | ⬜   | —                                                                                              | P4-09            |
+| 能力                                             | 状态 | 证据                                                                                                                                            | 缺口             |
+| ------------------------------------------------ | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| 断点常量与 CSS 同步（sm < 640 / md / lg ≥ 1024） | ✅   | `packages/sdk-ts/test/responsive.test.ts`、`packages/sdk-ts/src/breakpoints.ts`                                                                 | —                |
+| 视口回传与远程使用                               | ✅   | `packages/engine/test/engine.test.ts`（视口回流）、`tools/verify-remote.mjs`（服务端收到视口）                                                  | —                |
+| 页面骨架断点（手机上下堆叠）                     | ✅   | `packages/sdk-ts/styles/layout.css`、`tools/verify-responsive.mjs`                                                                              | —                |
+| 容器查询口径（`.nl-cq` opt-in）                  | ✅   | `packages/engine/styles/base.css`、`tools/verify-responsive.mjs`                                                                                | 需显式加 class   |
+| 移动端基线（hover / coarse / dvh / safe-area）   | ✅   | `packages/engine/styles/base.css`、`packages/sdk-ts/test/responsive.test.ts`（CSS 契约）                                                        | 真机走查见 P4-09 |
+| 三档视口端到端（390 / 900 / 1180）               | ✅   | `tools/verify-responsive.mjs`                                                                                                                   | —                |
+| 核心 grid 与定位原语                             | ✅   | `packages/engine/test/grid.test.ts`、`packages/sdk-ts/test/layout.test.ts`、`tools/verify-foundation.mjs`（CSS Grid auto-fill、跨列、定位层叠） | —                |
+| RTL / 书写方向                                   | ⬜   | —                                                                                                                                               | P4-07            |
+| 真机走查与 axe 审计                              | ⬜   | —                                                                                                                                               | P4-09            |
 
 ## 跨语言
 

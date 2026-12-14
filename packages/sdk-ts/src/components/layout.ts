@@ -58,13 +58,12 @@ export const StackDef = defineComponent({
   },
 });
 
-/** 横向自动换行：根节点本身就是容器。 */
+/** CSS Grid 容器：columns 直接是 grid-template-columns（接受 repeat / auto-fill / minmax）。 */
 export const GridDef = defineComponent({
   name: "nl/grid",
   slots: [],
   create(ui: Ui) {
-    // 换行只由 slot.flow 决定（data-flow 负责），CSS 不再重复声明 flex-wrap
-    return ui.row({ class: "nl-grid", slot: { flow: "row-wrap", gap: 8 } });
+    return ui.grid({ class: "nl-layout-grid", columns: "repeat(auto-fill, minmax(200px, 1fr))" });
   },
 });
 

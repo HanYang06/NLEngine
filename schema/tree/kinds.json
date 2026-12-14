@@ -2,11 +2,16 @@
   "format": "nlframework.kinds/2",
   "note": "core 由引擎实现，basic 由 @nl/components-basic 实现；两边共用这一份字段契约，不要再手写第二份。",
   "core": {
-    "app": {
-      "name": "string",
-      "version": "string"
-    },
+    "app": {},
     "column": {},
+    "grid": {
+      "columns": "string",
+      "rows": "string",
+      "areas": "string",
+      "auto_flow": "string",
+      "auto_rows": "string",
+      "auto_columns": "string"
+    },
     "row": {
       "spread": "boolean"
     },

@@ -2,6 +2,8 @@
 type A11y
 type Collection
 type EventMessage
+type EventPayload
+type EventType
 type Id
 type InboundMessage
 type Node
@@ -12,3 +14,4 @@ type Slot
 type SlotSize
 type TreeDocument
 type ViewportInfo
+value EVENT_TYPES

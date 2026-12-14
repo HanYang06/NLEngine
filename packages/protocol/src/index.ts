@@ -28,6 +28,20 @@ export interface Slot {
   minSize?: SlotSize;
   maxSize?: SlotSize;
   padding?: string | number;
+  margin?: string | number;
+  aspectRatio?: string | number;
+  overflow?: "visible" | "hidden" | "clip" | "auto";
+  /** grid 子项放置；值写 CSS grid-area / grid-column / grid-row 的字符串 */
+  gridArea?: string;
+  gridColumn?: string;
+  gridRow?: string;
+  justifySelf?: "start" | "center" | "end" | "stretch";
+  position?: "relative" | "absolute" | "fixed" | "sticky";
+  top?: string | number;
+  right?: string | number;
+  bottom?: string | number;
+  left?: string | number;
+  zIndex?: number;
   align?: "start" | "center" | "stretch";
   flow?: "row" | "column" | "row-wrap" | "column-wrap";
   gap?: string | number;
@@ -65,10 +79,12 @@ export interface Node {
   a11y?: A11y;
   class?: string;
   title?: string;
+  /** 不销毁的隐藏开关 */
+  hidden?: boolean;
 }
 
 /** 事件处理器：写 action 字符串，或写 `{ action, prevent }` 顺手阻止默认行为 */
-export type NodeAction = string | { action: string; prevent?: boolean };
+export type NodeAction = string | { action: string; prevent?: boolean; stop?: boolean };
 
 export interface Page {
   id: Id;
@@ -95,10 +111,69 @@ export interface EventMessage {
   value?: string;
   /** true 时宿主会对原始 DOM 事件调 preventDefault */
   prevent?: boolean;
-  payload?: unknown;
+  /** 事件的结构化、可序列化载荷；字段随事件类型而变 */
+  payload?: EventPayload;
 }
 
 /** 浏览器视口。SDK 可能跑在 Node 里，服务端只能靠引擎回传这一段。 */
+export interface EventPayload {
+  key?: string;
+  code?: string;
+  repeat?: boolean;
+  isComposing?: boolean;
+  altKey?: boolean;
+  ctrlKey?: boolean;
+  metaKey?: boolean;
+  shiftKey?: boolean;
+  clientX?: number;
+  clientY?: number;
+  button?: number;
+  buttons?: number;
+  pointerType?: string;
+  deltaX?: number;
+  deltaY?: number;
+  value?: string;
+  checked?: boolean;
+  data?: string;
+  scrollTop?: number;
+  scrollLeft?: number;
+  propertyName?: string;
+  animationName?: string;
+  elapsedTime?: number;
+}
+
+/** 树里 on 允许的事件名；宿主接线、校验和文档共用这一张表。 */
+export const EVENT_TYPES = [
+  "click",
+  "dblclick",
+  "contextmenu",
+  "input",
+  "change",
+  "submit",
+  "reset",
+  "keydown",
+  "keyup",
+  "focusin",
+  "focusout",
+  "pointerdown",
+  "pointerup",
+  "pointermove",
+  "pointercancel",
+  "wheel",
+  "mouseenter",
+  "mouseleave",
+  "compositionstart",
+  "compositionupdate",
+  "compositionend",
+  "scroll",
+  "load",
+  "error",
+  "animationend",
+  "transitionend",
+] as const;
+
+export type EventType = (typeof EVENT_TYPES)[number];
+
 export interface ViewportInfo {
   width: number;
   height: number;
@@ -114,7 +189,9 @@ export type InboundMessage =
   | { t: "remove"; at: Id; base?: number }
   | { t: "move"; at: Id; parent: Id; order?: number; before?: Id; base?: number }
   | { t: "data"; patch: Record<string, unknown>; base?: number }
-  | { t: "activate"; page: Id; base?: number };
+  | { t: "activate"; page: Id; base?: number }
+  | { t: "focus"; at: Id; base?: number }
+  | { t: "scrollTo"; at: Id; x: number; y: number; base?: number };
 
 export type OutboundMessage =
   | { t: "version"; v: number }
@@ -127,6 +204,7 @@ export type OutboundMessage =
       action: string;
       value?: string;
       prevent?: boolean;
+      payload?: EventPayload;
     }
   | { t: "fault"; code: string; message: string }
   | { t: "resync"; expect: number }

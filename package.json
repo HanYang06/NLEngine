@@ -41,12 +41,13 @@
     "verify:gallery": "node tools/verify-gallery.mjs",
     "verify:all": "node tools/verify-all.mjs",
     "verify:responsive": "node tools/verify-responsive.mjs",
+    "verify:foundation": "node tools/verify-foundation.mjs",
     "check:generated": "node tools/check-generated.mjs",
     "check": "npm run build && npm run typecheck && npm run lint && npm run format:check && npm run check:themes && npm run check:docs && npm run check:api && npm run check:packages && npm run test:coverage",
     "check:ci": "npm run clean && npm run gen && npm run check:generated && npm run check"
   },
   "devDependencies": {
-    "@eslint/js": "^10.0.1",
+    "@eslint/js": "^9.39.5",
     "@types/node": "^24.3.0",
     "@vitest/coverage-v8": "^5.1.2",
     "ajv": "^8.20.0",

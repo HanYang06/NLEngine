@@ -75,6 +75,36 @@
             "number"
           ]
         },
+        "margin": {
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "aspectRatio": {
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "overflow": {
+          "enum": [
+            "visible",
+            "hidden",
+            "clip",
+            "auto"
+          ]
+        },
+        "gridArea": { "type": "string" },
+        "gridColumn": { "type": "string" },
+        "gridRow": { "type": "string" },
+        "justifySelf": { "enum": ["start", "center", "end", "stretch"] },
+        "position": { "enum": ["relative", "absolute", "fixed", "sticky"] },
+        "top": { "type": ["string", "number"] },
+        "right": { "type": ["string", "number"] },
+        "bottom": { "type": ["string", "number"] },
+        "left": { "type": ["string", "number"] },
+        "zIndex": { "type": "integer" },
         "grow": {
           "type": "number",
           "minimum": 0
@@ -210,6 +240,9 @@
         "title": {
           "type": "string"
         },
+        "hidden": {
+          "type": "boolean"
+        },
         "order": {
           "type": "integer",
           "minimum": 0,
@@ -270,7 +303,7 @@
         },
         "class": {
           "type": "string",
-          "pattern": "^[a-z0-9_-]+( [a-z0-9_-]+)*$"
+          "pattern": "^(?:[a-z0-9_-]+(?: [a-z0-9_-]+)*)?$"
         }
       }
     },
