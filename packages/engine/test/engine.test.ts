@@ -806,7 +806,7 @@ describe("窗口化", () => {
     expect(byId(container, id(7))!.children.length).toBe(0);
   });
 
-  it("itemHeight 不是正数会报 fault，且不写出 NaNpx", () => {
+  it("itemHeight 不是正数会报 fault，整条 install 被拒绝并保留旧树", () => {
     const faults: string[] = [];
     const d = windowDoc();
     (d.root.layout![1]!.layout![1] as unknown as { collection: { window: unknown } }).collection.window = {
@@ -815,12 +815,15 @@ describe("窗口化", () => {
     const host = new FakeHost();
     const container = host.create("div") as FakeEl;
     const engine = new Engine({ host, container, onFault: (e) => faults.push(e.message) });
+    const good = windowDoc();
+    good.data = { feed: { total: 0, offset: 0, items: [] } };
+    engine.install(good);
+    const listBefore = byId(container, id(7))!;
     engine.install(d);
 
     expect(faults.join("|")).toContain("itemHeight 必须是正数");
-    const list = byId(container, id(7))!;
-    expect(list.vars.get("--nl-pad-top")).toBe("0px");
-    expect(list.vars.get("--nl-pad-bottom")).toBe("0px");
+    expect(byId(container, id(7))).toBe(listBefore);
+    expect(listBefore.vars.get("--nl-pad-top")).toBe("0px");
   });
 
   it("total / offset 是坏数字时夹到合法区间", () => {

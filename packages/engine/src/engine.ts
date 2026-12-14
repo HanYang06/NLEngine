@@ -17,11 +17,11 @@ import {
 } from "./store.js";
 import type { EventMessage, Id, Node, TreeDocument } from "./types.js";
 import type { InboundMessage, OutboundMessage } from "./protocol.js";
-import { settingValueOk, validateNodeShallow, validateTree } from "./validate.js";
+import { isRecord, settingValueOk, validateNodeShallow, validateTree, type ValidationIssue } from "./validate.js";
 
 /** 出错分类：外面可以按这个做重试/降级策略 */
 export type FaultCode =
-  "kind" | "settings" | "collection" | "bind" | "move" | "page" | "tree" | "runtime" | "stale" | "path";
+  "kind" | "settings" | "collection" | "bind" | "move" | "page" | "tree" | "runtime" | "stale" | "path" | "protocol";
 
 export interface EngineOptions {
   host: Host;
@@ -113,10 +113,253 @@ export class Engine {
     );
   }
 
+  // ---------- 写入前检查（只读，不修改 store / DOM） ----------
+
+  private reportIssues(issues: ValidationIssue[]): void {
+    for (const issue of issues) this.fault(issue.code, issue.message);
+  }
+
+  private installIssues(doc: unknown): ValidationIssue[] {
+    const issues: ValidationIssue[] = [];
+    if (!isRecord(doc)) {
+      issues.push({ code: "protocol", message: "install 的 doc 必须是对象" });
+      return issues;
+    }
+    const root = doc.root;
+    if (!isRecord(root)) {
+      issues.push({ code: "tree", message: "install 失败：root 必须是节点对象" });
+      return issues;
+    }
+    issues.push(...validateTree(root, (kind) => this.kindFields.get(kind)));
+    const ids = new Set<string>();
+    const stack: Array<{ node: unknown; depth: number }> = [{ node: root, depth: 0 }];
+    while (stack.length > 0) {
+      const { node, depth } = stack.pop()!;
+      if (!isRecord(node)) continue;
+      if (typeof node.id === "string") {
+        if (ids.has(node.id)) issues.push({ code: "tree", message: "重复的节点 id：" + node.id });
+        else ids.add(node.id);
+      }
+      if (depth > this.maxDepth) {
+        issues.push({
+          code: "tree",
+          message: "树太深了（超过 " + this.maxDepth + " 层），节点 " + String(node.id) + " 下面的不再展开",
+        });
+        continue;
+      }
+      if (Array.isArray(node.layout)) {
+        for (let i = node.layout.length - 1; i >= 0; i--) stack.push({ node: node.layout[i], depth: depth + 1 });
+      }
+    }
+    if (doc.data !== undefined && !isRecord(doc.data)) {
+      issues.push({ code: "tree", message: "data 必须是对象" });
+    }
+    const pages = doc.pages;
+    if (pages !== undefined && !Array.isArray(pages)) {
+      issues.push({ code: "page", message: "pages 必须是数组" });
+    } else if (Array.isArray(pages)) {
+      const pageIds = new Set<string>();
+      for (const page of pages) {
+        if (!isRecord(page) || typeof page.id !== "string") {
+          issues.push({ code: "page", message: "页面必须有字符串 id" });
+          continue;
+        }
+        if (pageIds.has(page.id)) issues.push({ code: "page", message: "重复的页面 id：" + page.id });
+        pageIds.add(page.id);
+        if (!ids.has(page.id)) issues.push({ code: "page", message: "页面不在树里：" + page.id });
+      }
+      if (typeof doc.active === "string" && doc.active && !pageIds.has(doc.active)) {
+        issues.push({ code: "page", message: "active 不在 pages 里：" + doc.active });
+      }
+    } else if (typeof doc.active === "string" && doc.active) {
+      issues.push({ code: "page", message: "active 不在 pages 里：" + doc.active });
+    } else if (doc.active !== undefined && doc.active !== null && typeof doc.active !== "string") {
+      issues.push({ code: "page", message: "active 必须是字符串" });
+    }
+    return issues;
+  }
+
+  private replaceIssues(at: Id, next: unknown): ValidationIssue[] {
+    const rec = this.store.get(at);
+    if (!rec) return [{ code: "tree", message: "replace 失败：找不到节点 " + at }];
+    if (!isRecord(next)) return [{ code: "tree", message: "replace 失败：node 必须是节点对象" }];
+    if (next.id !== at) return [{ code: "tree", message: "replace 失败：with.id 必须等于 " + at }];
+    return validateTree(next, (kind) => this.kindFields.get(kind));
+  }
+
+  private insertIssues(parent: Id, node: unknown, before?: Id): ValidationIssue[] {
+    const issues: ValidationIssue[] = [];
+    const parentRec = this.store.get(parent);
+    if (!parentRec) return [{ code: "tree", message: "insert 失败：找不到父节点 " + parent }];
+    if (parentRec.node.collection) {
+      return [{ code: "collection", message: "insert 失败：集合节点不能手动插入子节点（" + parent + "）" }];
+    }
+    if (!isRecord(node)) return [{ code: "tree", message: "insert 失败：node 必须是节点对象" }];
+    if (typeof node.id === "string" && this.store.get(node.id)) {
+      return [{ code: "tree", message: "insert 失败：节点已存在 " + node.id }];
+    }
+    if (before !== undefined) {
+      const beforeRec = this.store.get(before);
+      if (!beforeRec || beforeRec.parent !== parent) {
+        return [{ code: "tree", message: "insert 失败：before 不是父节点的孩子 " + before }];
+      }
+    }
+    issues.push(...validateTree(node, (kind) => this.kindFields.get(kind)));
+    return issues;
+  }
+
+  private removeIssues(at: Id): ValidationIssue[] {
+    return this.store.get(at) ? [] : [{ code: "tree", message: "remove 失败：找不到节点 " + at }];
+  }
+
+  private moveIssues(at: Id, parent: Id, order?: number, before?: Id): ValidationIssue[] {
+    const rec = this.store.get(at);
+    const next = this.store.get(parent);
+    if (!rec) return [{ code: "move", message: "move 失败：找不到节点 " + at }];
+    if (!next) return [{ code: "move", message: "move 失败：找不到新的父亲 " + parent }];
+    if (next.node.collection) return [{ code: "collection", message: "move 失败：不能把节点挪进集合节点 " + parent }];
+    if (this.isUnder(parent, at)) return [{ code: "move", message: "move 失败：不能把节点挪进自己的子树" }];
+    if (order !== undefined && !(Number.isInteger(order) && order >= 0)) {
+      return [{ code: "move", message: "move 失败：order 必须是非负整数" }];
+    }
+    if (before !== undefined && before !== at) {
+      const beforeRec = this.store.get(before);
+      if (!beforeRec || beforeRec.parent !== parent) {
+        return [{ code: "move", message: "move 失败：before 不是目标父亲的孩子 " + before }];
+      }
+    }
+    return [];
+  }
+
+  private dataIssues(patch: Record<string, unknown>): ValidationIssue[] {
+    const bad = unsafeDataKey(patch);
+    if (bad) return [{ code: "path", message: "data 路径不安全：" + bad }];
+    const changed = collectPaths(patch);
+    const affectedBindings: string[] = [];
+    for (const p of changed) {
+      for (const dataPath of this.bindIndex.keys()) {
+        if (dataPath === p || dataPath.startsWith(p + ".") || p.startsWith(dataPath + ".")) {
+          if (!affectedBindings.includes(dataPath)) affectedBindings.push(dataPath);
+        }
+      }
+    }
+    // 常见的大集合滚动数据没有静态 bind；不要为了检查类型而 JSON 克隆整份数据。
+    if (affectedBindings.length === 0) return [];
+    let nextData: Record<string, unknown>;
+    try {
+      nextData = JSON.parse(JSON.stringify(this.data)) as Record<string, unknown>;
+      mergePatchInPlace(nextData, patch);
+    } catch (error) {
+      return [{ code: "path", message: "data 补丁不合法：" + String(error) }];
+    }
+    const issues: ValidationIssue[] = [];
+    const reported = new Set<string>();
+    for (const dataPath of affectedBindings) {
+      const ids = this.bindIndex.get(dataPath);
+      if (!ids) continue;
+      for (const id of ids) {
+        const rec = this.store.get(id);
+        const pairs = this.boundNodes.get(id);
+        if (!rec || !pairs) continue;
+        for (const pair of pairs) {
+          const next = getSegs(nextData, pair.pathSegs);
+          if (!this.boundValueOk(rec.node.kind, pair.fieldSegs, next) && !reported.has(id + ":" + pair.fieldSegs.join("."))) {
+            reported.add(id + ":" + pair.fieldSegs.join("."));
+            issues.push({
+              code: "settings",
+              message: "绑定值类型不对：" + rec.node.kind + "." + pair.fieldSegs.join(".") + "（节点 " + id + "）",
+            });
+          }
+        }
+      }
+    }
+    return issues;
+  }
+
+  private patchPreparation(
+    rec: Rec,
+    set: Record<string, unknown>,
+    unset: string[] = [],
+  ): { issues: ValidationIssue[]; candidate?: Record<string, unknown> } {
+    const issues: ValidationIssue[] = [];
+    const paths = [...Object.keys(set), ...unset];
+    for (const path of paths) {
+      const bad = unsafePathSegment(path);
+      if (bad) return { issues: [{ code: "path", message: "patch 路径不安全：" + path + "（" + bad + "）" }] };
+    }
+    const patchable = new Set(["settings", "slot", "a11y", "class", "title", "on"]);
+    for (const path of paths) {
+      const parts = path.split(".");
+      if (!patchable.has(parts[0]!)) {
+        issues.push({ code: "tree", message: "patch 不能修改节点结构字段：" + path + "（节点 " + rec.node.id + "）" });
+      } else if (parts[0] === "settings" && parts.length !== 2) {
+        issues.push({ code: "settings", message: "patch 只能直接写 settings 的顶层字段：" + path + "（节点 " + rec.node.id + "）" });
+      }
+    }
+    if (issues.length > 0) return { issues };
+    let candidate: Record<string, unknown>;
+    try {
+      candidate = JSON.parse(JSON.stringify(rec.node)) as Record<string, unknown>;
+      for (const [path, value] of Object.entries(set)) setPath(candidate, path, value);
+      for (const path of unset) setPath(candidate, path, null);
+    } catch (error) {
+      issues.push({ code: "path", message: "patch 路径不安全：" + String(error) });
+      return { issues };
+    }
+    issues.push(...validateNodeShallow(candidate, "节点 " + rec.node.id, (kind) => this.kindFields.get(kind)));
+    return { issues, candidate };
+  }
+
+  private messageIssues(msg: unknown): ValidationIssue[] {
+    if (!isRecord(msg) || typeof msg.t !== "string") {
+      return [{ code: "protocol", message: "消息必须是带 t 的对象" }];
+    }
+    const protocol = (message: string): ValidationIssue => ({ code: "protocol", message });
+    switch (msg.t) {
+      case "install":
+        return this.installIssues(msg.doc);
+      case "replace":
+        if (typeof msg.at !== "string" || !isRecord(msg.node)) return [protocol("replace 需要字符串 at 与节点 node")];
+        return this.replaceIssues(msg.at, msg.node);
+      case "insert":
+        if (typeof msg.parent !== "string" || !isRecord(msg.node)) return [protocol("insert 需要字符串 parent 与节点 node")];
+        if (msg.before !== undefined && typeof msg.before !== "string") return [protocol("insert.before 必须是字符串")];
+        return this.insertIssues(msg.parent, msg.node, msg.before);
+      case "patch":
+        if (typeof msg.at !== "string" || !isRecord(msg.set)) return [protocol("patch 需要字符串 at 与对象 set")];
+        if (msg.unset !== undefined && (!Array.isArray(msg.unset) || !msg.unset.every((p) => typeof p === "string")))
+          return [protocol("patch.unset 必须是字符串数组")];
+        {
+          const rec = this.store.get(msg.at);
+          if (!rec) return [{ code: "tree", message: "patch 失败：找不到节点 " + msg.at }];
+          const prep = this.patchPreparation(rec, msg.set, (msg.unset as string[] | undefined) ?? []);
+          return prep.issues;
+        }
+      case "remove":
+        if (typeof msg.at !== "string") return [protocol("remove 需要字符串 at")];
+        return this.removeIssues(msg.at);
+      case "move":
+        if (typeof msg.at !== "string" || typeof msg.parent !== "string") return [protocol("move 需要字符串 at 与 parent")];
+        if (msg.order !== undefined && typeof msg.order !== "number") return [protocol("move.order 必须是数字")];
+        if (msg.before !== undefined && typeof msg.before !== "string") return [protocol("move.before 必须是字符串")];
+        return this.moveIssues(msg.at, msg.parent, msg.order as number | undefined, msg.before);
+      case "data":
+        if (!isRecord(msg.patch)) return [protocol("data 需要对象 patch")];
+        return this.dataIssues(msg.patch);
+      case "activate":
+        if (typeof msg.page !== "string") return [protocol("activate 需要字符串 page")];
+        return this.store.get(msg.page) ? [] : [{ code: "page", message: "activate 失败：找不到页面 " + msg.page }];
+      default:
+        return [protocol("未知的消息类型：" + msg.t)];
+    }
+  }
+
   // ---------- 装载 ----------
 
+
   install(doc: TreeDocument): void {
-    if (!this.validatePages(doc)) return;
+    const issues = this.installIssues(doc);
+    if (issues.length > 0) return this.reportIssues(issues);
     this.teardownCurrent();
     this.store.clear();
     this.collState.clear();
@@ -148,7 +391,8 @@ export class Engine {
     doc: TreeDocument,
     opts: { chunkSize?: number; schedule?: () => Promise<void> } = {},
   ): Promise<void> {
-    if (!this.validatePages(doc)) return;
+    const issues = this.installIssues(doc);
+    if (issues.length > 0) return this.reportIssues(issues);
     const chunk = opts.chunkSize ?? 500;
     const yieldNow = opts.schedule ?? (() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
 
@@ -195,35 +439,6 @@ export class Engine {
       if (rec.handle) this.renderer.reconcile(rec);
     });
     this.expandAllUnder(doc.root.id);
-  }
-
-  /** pages 必须都能在树里找到，active 必须属于 pages；非法文档在改树前就拒绝。 */
-  private validatePages(doc: TreeDocument): boolean {
-    const ids = new Set<Id>();
-    const stack: Node[] = [doc.root];
-    while (stack.length > 0) {
-      const node = stack.pop()!;
-      ids.add(node.id);
-      for (const child of node.layout ?? []) stack.push(child);
-    }
-
-    const seen = new Set<Id>();
-    for (const page of doc.pages ?? []) {
-      if (seen.has(page.id)) {
-        this.fault("page", "重复的页面 id：" + page.id);
-        return false;
-      }
-      seen.add(page.id);
-      if (!ids.has(page.id)) {
-        this.fault("page", "页面不在树里：" + page.id);
-        return false;
-      }
-    }
-    if (doc.active && !seen.has(doc.active)) {
-      this.fault("page", "active 不在 pages 里：" + doc.active);
-      return false;
-    }
-    return true;
   }
 
   private isParked(id: Id): boolean {
@@ -444,10 +659,15 @@ export class Engine {
 
   /** 局部树 / 单节点：让 at 这棵子树等价于 next，但 at 自己的身份和元素保留 */
   replace(at: Id, next: Node, layoutIndex?: number): void {
+    const issues = this.replaceIssues(at, next);
+    if (issues.length > 0) return this.reportIssues(issues);
+    this.replaceChecked(at, next, layoutIndex);
+  }
+
+  /** 已由 replace 的前置检查覆盖整棵子树；这里只做结构更新，可递归调用。 */
+  private replaceChecked(at: Id, next: Node, layoutIndex?: number): void {
     const rec = this.store.get(at);
     if (!rec) return this.fault("tree", "replace 失败：找不到节点 " + at);
-    if (next.id !== at) return this.fault("tree", "replace 失败：with.id 必须等于 at");
-    if (!this.validateNodeFields(next)) return;
     const index = layoutIndex ?? rec.layoutIndex;
     rec.layoutIndex = index;
 
@@ -475,7 +695,7 @@ export class Engine {
       const child = desired[i]!;
       if (this.store.get(child.id)) {
         keep.add(child.id);
-        this.replace(child.id, child, i);
+        this.replaceChecked(child.id, child, i);
       } else {
         const r = this.build(child, at, 0, i);
         keep.add(child.id);
@@ -499,6 +719,8 @@ export class Engine {
    * 用于挂载后的 Handle.add / insertBefore。
    */
   insert(parent: Id, node: Node, before?: Id): void {
+    const issues = this.insertIssues(parent, node, before);
+    if (issues.length > 0) return this.reportIssues(issues);
     const parentRec = this.store.get(parent);
     if (!parentRec) return this.fault("tree", "insert 失败：找不到父节点 " + parent);
     if (parentRec.node.collection) {
@@ -537,27 +759,8 @@ export class Engine {
   patch(at: Id, set: Record<string, unknown>, unset: string[] = []): void {
     const rec = this.store.get(at);
     if (!rec) return this.fault("tree", "patch 失败：找不到节点 " + at);
-    const paths = [...Object.keys(set), ...unset];
-    for (const path of paths) {
-      const bad = unsafePathSegment(path);
-      if (bad) return this.fault("path", "patch 路径不安全：" + path + "（" + bad + "）");
-    }
-    const PATCHABLE = new Set(["settings", "slot", "a11y", "class", "title", "on"]);
-    for (const path of paths) {
-      const root = path.split(".")[0]!;
-      if (!PATCHABLE.has(root)) {
-        return this.fault("tree", "patch 不能修改节点结构字段：" + path + "（节点 " + at + "）");
-      }
-      if (root === "settings" && path.split(".").length !== 2) {
-        return this.fault("settings", "patch 只能直接写 settings 的顶层字段：" + path + "（节点 " + at + "）");
-      }
-    }
-    const candidate = JSON.parse(JSON.stringify(rec.node)) as Record<string, unknown>;
-    for (const [path, value] of Object.entries(set)) setPath(candidate, path, value);
-    for (const path of unset) setPath(candidate, path, null);
-    for (const issue of validateNodeShallow(candidate, "节点 " + at, (kind) => this.kindFields.get(kind))) {
-      return this.fault(issue.code, issue.message);
-    }
+    const prep = this.patchPreparation(rec, set, unset);
+    if (prep.issues.length > 0) return this.reportIssues(prep.issues);
     const target = rec.node as unknown as Record<string, unknown>;
     let changed = false;
     for (const [p, v] of Object.entries(set)) {
@@ -574,12 +777,15 @@ export class Engine {
   }
 
   remove(at: Id): void {
-    if (!this.store.get(at)) return;
+    const issues = this.removeIssues(at);
+    if (issues.length > 0) return this.reportIssues(issues);
     this.removeSubtree(at);
   }
 
   /** 把节点挪到另一个父亲下面（浏览器是搬元素，不是重建） */
   move(at: Id, parent: Id, order?: number, before?: Id): void {
+    const issues = this.moveIssues(at, parent, order, before);
+    if (issues.length > 0) return this.reportIssues(issues);
     const rec = this.store.get(at);
     const next = this.store.get(parent);
     if (!rec) return this.fault("move", "move 失败：找不到节点 " + at);
@@ -635,8 +841,8 @@ export class Engine {
 
   /** 数据更新：只发数据，引擎自己找到归属节点、重算那部分 */
   applyData(patch: Record<string, unknown>): void {
-    const bad = unsafeDataKey(patch);
-    if (bad) return this.fault("path", "data 路径不安全：" + bad);
+    const issues = this.dataIssues(patch);
+    if (issues.length > 0) return this.reportIssues(issues);
     mergePatchInPlace(this.data, patch);
     const changed = collectPaths(patch);
     for (const id of this.collections) {
@@ -896,10 +1102,28 @@ export class Engine {
    */
   receive(msg: InboundMessage): void {
     this.counters.messages++;
-    if ("base" in msg && typeof msg.base === "number" && msg.base !== this.version) {
+    const raw = msg as unknown as Record<string, unknown>;
+    if (!isRecord(raw)) {
+      this.fault("protocol", "消息必须是对象");
+      return;
+    }
+    if (raw.base !== undefined && (typeof raw.base !== "number" || !Number.isFinite(raw.base))) {
+      this.fault("protocol", "base 必须是有限数字");
+      return;
+    }
+    if (typeof raw.base === "number" && raw.base !== this.version) {
       this.counters.resyncs++;
       this.emit({ t: "resync", expect: this.version });
-      this.fault("stale", "版本对不上：消息基于 " + msg.base + "，引擎在 " + this.version);
+      this.fault("stale", "版本对不上：消息基于 " + raw.base + "，引擎在 " + this.version);
+      return;
+    }
+    const issues = this.messageIssues(raw);
+    if (issues.length > 0) {
+      if (typeof raw.base === "number") {
+        this.counters.resyncs++;
+        this.emit({ t: "resync", expect: this.version });
+      }
+      this.reportIssues(issues);
       return;
     }
     this.renderer.resetCounts();

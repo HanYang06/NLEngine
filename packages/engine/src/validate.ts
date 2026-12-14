@@ -4,7 +4,7 @@ import { unsafePathSegment } from "./store.js";
 
 /** 一个纯校验结果；调用方决定是收集还是立即报 fault。 */
 export interface ValidationIssue {
-  code: "settings" | "collection" | "bind" | "tree" | "kind" | "path";
+  code: "kind" | "settings" | "collection" | "bind" | "move" | "page" | "tree" | "path" | "protocol";
   message: string;
 }
 
@@ -25,7 +25,7 @@ export function settingValueOk(want: SettingType, value: unknown): boolean {
   return typeof value === want;
 }
 
-const isRecord = (v: unknown): v is Record<string, unknown> =>
+export const isRecord = (v: unknown): v is Record<string, unknown> =>
   v !== null && typeof v === "object" && !Array.isArray(v);
 const isAbsent = (v: unknown): boolean => v === undefined || v === null;
 

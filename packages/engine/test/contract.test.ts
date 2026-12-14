@@ -111,7 +111,8 @@ describe("统一写入校验", () => {
       const node = { id: id(2), kind: "text", order: 10, settings: { text: "x" }, [key]: value } as Node;
       const { engine, faults } = setup(doc([node]));
       expect(faults.length).toBeGreaterThan(0);
-      expect(engine.node(id(2))).toBeDefined();
+      // 契约校验不通过：整条 install 被拒绝，不能留下半棵树。
+      expect(engine.node(id(2))).toBeUndefined();
     }
   });
 
@@ -119,8 +120,8 @@ describe("统一写入校验", () => {
     const d = doc([{ id: id(2), kind: "text", order: 10, settings: { text: "old" }, bind: { nope: "v" } as never }], { v: "ok" });
     const { engine, container, faults } = setup(d);
     expect(faults.some((f) => f.startsWith("settings:"))).toBe(true);
-    expect(engine.node(id(2))!.settings).not.toHaveProperty("nope");
-    expect(byId(container, id(2))!.text).toBe("old");
+    expect(engine.node(id(2))).toBeUndefined();
+    expect(byId(container, id(2))).toBeUndefined();
 
     const d2 = doc([{ id: id(2), kind: "text", order: 10, settings: { text: "old" }, bind: { text: "v" } }], { v: "ok" });
     const t = setup(d2);

@@ -22,7 +22,7 @@
 | -------------------------------------------------------------------- | ---- | --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
 | 整树装载 `install`                                                   | ✅   | `packages/engine/test/engine.test.ts`（装载）                                                                         | —                                                                                      |
 | 分块装载 `installChunked`                                            | ✅   | `packages/engine/test/engine.test.ts`（分块装载）、`tools/verify.mjs`（`apps/demo/chunked.html` 真浏览器对比）        | —                                                                                      |
-| 单节点 `patch` | ⚠️ | `packages/engine/test/engine.test.ts`（单节点更新）、`packages/engine/test/contract.test.ts`（类型与结构字段校验） | P0-03：拒绝后的 resync / 原子语义未完成 |
+| 单节点 `patch` | ✅   | `packages/engine/test/engine.test.ts`（单节点更新）、`packages/engine/test/contract.test.ts`（类型/结构字段）、`packages/engine/test/atomic.test.ts`（拒绝不改状态） | — |
 | 局部树 `replace` | ⚠️ | `packages/engine/test/engine.test.ts`（局部树更新） | P0-04：索引同步与借用外部 id 的边界未守住 |
 | 数据更新 `applyData`（数组 / map / select / 嵌套集合） | ⚠️ | `packages/engine/test/engine.test.ts`（数据更新、map 形态、select、嵌套集合） | P0-01 / P0-04：路径可沿原型链，collection key 缺失/重复不拒绝 |
 | 换页 `activate`（收起来、上限、焦点、滚动）                          | ✅   | `packages/engine/test/engine.test.ts`（路由、换页保住状态）                                                           | —                                                                                      |
@@ -36,8 +36,8 @@
 | 输入法合成期间不写 value                                             | ✅   | `packages/engine/test/engine.test.ts`（输入法）、`tools/verify.mjs`（真浏览器 composition）                           | —                                                                                      |
 | 深树（迭代建 / 挂 / 卸，2000 层）                                    | ✅   | `packages/engine/test/engine.test.ts`（深树）                                                                         | 默认上限 10000 层，只是数据体检                                                        |
 | 路径与数据结构安全（自有属性、原型保护） | ✅   | `packages/engine/test/safety.test.ts`（读取不走原型、写入/合并拒绝危险路径、data/patch/bind 产生 path fault） | 协议消息体校验见 P0-03 |
-| 更新原子性与结构不变量 | ⚠️ | `packages/engine/test/engine.test.ts`（运行时异常隔离） | P0-03 / P0-04：校验拒绝不保证原子；索引在 replace 后可能失配；collection key 不严格 |
-| settings 契约校验 | ⚠️ | `packages/engine/test/engine.test.ts`（组件契约）、`packages/engine/test/contract.test.ts`（patch/slot/a11y/on/collection/bind 校验） | P0-03：校验失败尚非原子拒绝 |
+| 结构不变量与集合身份 | ⚠️ | `packages/engine/test/atomic.test.ts`（安装/写入原子拒绝与恢复） | P0-04：replace 的索引簿记、外部 id 借用与 collection key 严格校验 |
+| settings 契约校验 | ✅   | `packages/engine/test/engine.test.ts`（组件契约）、`packages/engine/test/contract.test.ts`、`packages/engine/test/atomic.test.ts`（原子拒绝） | — |
 | 运行时异常隔离                                                       | ✅   | `packages/engine/test/engine.test.ts`（运行时异常隔离）                                                               | —                                                                                      |
 | 卸载钩子 `destroy`                                                   | ✅   | `packages/engine/test/kind.test.ts`（重新 install 时先卸载）、`packages/engine/test/engine.test.ts`（运行时异常隔离） | —                                                                                      |
 | 子节点顺序语义                                                       | ✅   | `packages/engine/test/engine.test.ts`（顺序语义）、`packages/sdk-ts/test/sdk.test.ts`（节点顺序）                     | —                                                                                      |
@@ -73,6 +73,7 @@
 | 8 条上行消息（install / insert / replace / move / patch / remove / data / activate） | ✅   | `packages/engine/test/protocol.test.ts`                                                       | —                |
 | 6 条下行消息（version / event / fault / resync / geometry / viewport）               | ✅   | `packages/engine/test/engine.test.ts`（事件从引擎推回去、版本、视口）                         | —                |
 | `base` 版本校验与 resync                                                             | ✅   | `packages/engine/test/engine.test.ts`（版本对不上就要求重发）                                 | —                |
+| 消息预检与原子拒绝 | ✅   | `packages/engine/test/atomic.test.ts`（非法 install/patch/insert/remove/move/data 整条拒绝，resync，后续合法更新成功） | — |
 | 客户端基版本推进                                                                     | ✅   | `packages/sdk-ts/test/sdk.test.ts`（异步通道连发多条不会 stale、resync 以引擎为准）           | —                |
 | 回退与错误计数                                                                       | ✅   | `packages/engine/test/engine.test.ts`（计数与回退可观测性）、`tools/verify.mjs`（状态栏显示） | 告警阈值留给应用 |
 
