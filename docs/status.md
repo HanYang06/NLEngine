@@ -22,25 +22,27 @@
 | -------------------------------------------------------------------- | ---- | --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
 | 整树装载 `install`                                                   | ✅   | `packages/engine/test/engine.test.ts`（装载）                                                                         | —                                                                                      |
 | 分块装载 `installChunked`                                            | ✅   | `packages/engine/test/engine.test.ts`（分块装载）、`tools/verify.mjs`（`apps/demo/chunked.html` 真浏览器对比）        | —                                                                                      |
-| 单节点 `patch`                                                       | ✅   | `packages/engine/test/engine.test.ts`（单节点更新）                                                                   | —                                                                                      |
-| 局部树 `replace`                                                     | ✅   | `packages/engine/test/engine.test.ts`（局部树更新）                                                                   | —                                                                                      |
-| 数据更新 `applyData`（数组 / map / select / 嵌套集合）               | ✅   | `packages/engine/test/engine.test.ts`（数据更新、map 形态、select、嵌套集合）                                         | —                                                                                      |
+| 单节点 `patch` | ⚠️ | `packages/engine/test/engine.test.ts`（单节点更新） | P0-02：`patch` 不校验类型，且可以写 id / kind / layout 等结构字段 |
+| 局部树 `replace` | ⚠️ | `packages/engine/test/engine.test.ts`（局部树更新） | P0-04：索引同步与借用外部 id 的边界未守住 |
+| 数据更新 `applyData`（数组 / map / select / 嵌套集合） | ⚠️ | `packages/engine/test/engine.test.ts`（数据更新、map 形态、select、嵌套集合） | P0-01 / P0-04：路径可沿原型链，collection key 缺失/重复不拒绝 |
 | 换页 `activate`（收起来、上限、焦点、滚动）                          | ✅   | `packages/engine/test/engine.test.ts`（路由、换页保住状态）                                                           | —                                                                                      |
 | 重排只搬该搬的（LIS）                                                | ✅   | `packages/engine/test/engine.test.ts`（重排只搬该搬的）                                                               | —                                                                                      |
-| 事件委托与冒泡                                                       | ✅   | `packages/engine/test/protocol.test.ts`（事件冒泡）、`packages/engine/test/engine.test.ts`（事件扩展）                | 13 种事件（含 pointer / wheel / submit / enter-leave），事件消息带 `type` 与 `prevent` |
+| 事件委托与冒泡 | ⚠️ | `packages/engine/test/protocol.test.ts`（事件冒泡）、`packages/engine/test/engine.test.ts`（事件扩展） | P0-05 / P0-06：只有 13 种事件、载荷仅字符串；只调最近 handler，无 stop |
 | `on` 的 `{ action, prevent }` 形式                                   | ✅   | `packages/engine/test/engine.test.ts`（对象形式与祖先 prevent）、`tools/verify.mjs`（prevent 生效）                   | —                                                                                      |
-| 静态 `bind`                                                          | ✅   | `packages/engine/test/engine.test.ts`（静态 bind）                                                                    | —                                                                                      |
+| 静态 `bind` | ⚠️ | `packages/engine/test/engine.test.ts`（静态 bind） | P0-02：绑定的字段名与类型绕过 settings 契约 |
 | 窗口化 `collection.window`                                           | ✅   | `packages/engine/test/engine.test.ts`（窗口化、形状与 itemHeight 校验）、`tools/verify.mjs`                           | 变高行有意不做，替代方案见 windowing.md                                                |
 | 几何回流（滚动）                                                     | ✅   | `packages/engine/test/engine.test.ts`（几何回流）、`tools/verify.mjs`                                                 | —                                                                                      |
 | 几何回流（尺寸变化）                                                 | ✅   | `tools/verify.mjs`（resize 触发几何重报）                                                                             | 无单测，靠 e2e                                                                         |
 | 输入法合成期间不写 value                                             | ✅   | `packages/engine/test/engine.test.ts`（输入法）、`tools/verify.mjs`（真浏览器 composition）                           | —                                                                                      |
 | 深树（迭代建 / 挂 / 卸，2000 层）                                    | ✅   | `packages/engine/test/engine.test.ts`（深树）                                                                         | 默认上限 10000 层，只是数据体检                                                        |
-| settings 契约校验                                                    | ✅   | `packages/engine/test/engine.test.ts`（组件契约、patch 也要守契约）                                                   | —                                                                                      |
+| 路径与数据结构安全 | ⚠️ | — | P0-01：路径工具可沿原型链，数据合并可被 `__proto__` 影响；缺统一路径/协议 fault 码 |
+| 更新原子性与结构不变量 | ⚠️ | `packages/engine/test/engine.test.ts`（运行时异常隔离） | P0-03 / P0-04：校验拒绝不保证原子；索引在 replace 后可能失配；collection key 不严格 |
+| settings 契约校验 | ⚠️ | `packages/engine/test/engine.test.ts`（组件契约、patch 也要守契约） | P0-02 / P0-03：只查字段名不查类型；校验失败可留下半应用状态 |
 | 运行时异常隔离                                                       | ✅   | `packages/engine/test/engine.test.ts`（运行时异常隔离）                                                               | —                                                                                      |
 | 卸载钩子 `destroy`                                                   | ✅   | `packages/engine/test/kind.test.ts`（重新 install 时先卸载）、`packages/engine/test/engine.test.ts`（运行时异常隔离） | —                                                                                      |
 | 子节点顺序语义                                                       | ✅   | `packages/engine/test/engine.test.ts`（顺序语义）、`packages/sdk-ts/test/sdk.test.ts`（节点顺序）                     | —                                                                                      |
-| 死字段（`emit` / `source` / `ledger` / `unimplemented` / `partial`） | ✅   | `schema/tree/tree.schema.json`、`packages/engine/test/schema.test.ts`（SDK 文档过 schema）                            | 已删除（P1-09）                                                                        |
-| 盒模型 `slot`（size / min / max / padding / gap / flex）             | ✅   | `packages/engine/test/engine.test.ts`（slot 盒模型）、`tools/verify-responsive.mjs`（计算样式）                       | —                                                                                      |
+| 死字段（`emit` / `source` / `ledger` / `unimplemented` / `partial`） | ⚠️ | `schema/tree/tree.schema.json`、`packages/engine/test/schema.test.ts`（SDK 文档过 schema） | P0-02：P1-09 那批已删，但 `app.name` / `app.version` 仍是无行为字段 |
+| 盒模型 `slot`（size / min / max / padding / gap / flex） | ⚠️ | `packages/engine/test/engine.test.ts`（slot 盒模型）、`tools/verify-responsive.mjs`（计算样式） | P0-10：`:where` 被 app / image / coarse 规则覆盖；缺 margin / aspectRatio / overflow / hidden |
 | 视口回传 `reportViewport`                                            | ✅   | `packages/engine/test/engine.test.ts`（视口回流）、`tools/verify-remote.mjs`（服务端收到视口）                        | —                                                                                      |
 
 ## 组件契约
@@ -48,7 +50,7 @@
 | 能力                                                  | 状态 | 证据                                                                                                                       | 缺口  |
 | ----------------------------------------------------- | ---- | -------------------------------------------------------------------------------------------------------------------------- | ----- |
 | 17 个核心 kind（结构 / 内容 / 表单 / 浮层 / 标签页）  | ✅   | `tools/gen-kinds.mjs`、`packages/engine/test/engine.test.ts`（注册表一一对应、表单 kind、modal、tabs）                     | —     |
-| 模态（焦点陷阱、Esc、焦点归还）                       | ✅   | `packages/engine/test/engine.test.ts`（modal）、`tools/verify.mjs`（4 项对话框键盘检查）                                   | —     |
+| 模态（焦点陷阱、焦点归还） | ⚠️ | `packages/engine/test/engine.test.ts`（modal）、`tools/verify.mjs`（4 项对话框键盘检查） | P0-08：初始 open 的聚焦时机、嵌套模态与内部焦点恢复；Esc 是 demo 的 on.keydown 接线，不是引擎内置 |
 | 标签页（roving tabindex、方向键漫游、自动激活）       | ✅   | `packages/engine/test/engine.test.ts`（tabs）、`tools/verify.mjs`（4 项标签页键盘检查）                                    | —     |
 | 4 个基础 kind（card / item / panel / split）          | ✅   | `packages/components-basic/src/generated/kinds.ts`、`packages/engine/test/engine.test.ts`（基础组件包与 basic 段一一对应） | —     |
 | 业务 kind 在 SDK 侧可达                               | ✅   | `packages/sdk-ts/test/sdk.test.ts`（基础组件包的 kind 也有带类型的方法）                                                   | —     |
@@ -61,7 +63,7 @@
 
 | 能力                                                                      | 状态 | 证据                                                                                                     | 缺口                               |
 | ------------------------------------------------------------------------- | ---- | -------------------------------------------------------------------------------------------------------- | ---------------------------------- |
-| a11y 属性（role / label / description / labelledBy / describedBy / live） | ✅   | `packages/engine/test/engine.test.ts`（无障碍属性）、`tools/verify.mjs`（对话框 / 标签页 / live region） | 没有自动化可访问性审计（axe 之类） |
+| a11y 属性（role / label / description / labelledBy / describedBy / live） | ⚠️ | `packages/engine/test/engine.test.ts`（无障碍属性）、`tools/verify.mjs`（对话框 / 标签页 / live region） | P0-09：labelledBy / describedBy / controls 指向的 DOM id 不存在；没有可访问名称与 axe 验证 |
 | 模态与标签页的语义角色                                                    | ✅   | `tools/verify.mjs`（role / aria-modal / aria-selected）                                                  | —                                  |
 
 ## 协议与版本
