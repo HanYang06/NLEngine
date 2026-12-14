@@ -5,7 +5,7 @@ NLFramework 的 TypeScript 客户端：**造树、发消息、收消息**。
 
 SDK **不求值**：数据怎么变成节点，是引擎的事。
 
-> 当前版本 `0.1.0-alpha`：API 仍在早期；`Handle` / `Ui` / `App` / `Router` 是实验层，没有稳定性承诺。
+> 当前版本 `0.1.0-alpha.2`：API 仍在早期；`Handle` / `Ui` / `App` / `Router` 是实验层，没有稳定性承诺。
 
 ## 装
 

@@ -11,7 +11,7 @@ import {
 import { basename, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const VERSION = "0.1.0-alpha";
+export const VERSION = "0.1.0-alpha.2";
 export const TEMPLATES = ["js", "ts"] as const;
 export type Template = (typeof TEMPLATES)[number];
 export const DEFAULT_TARGET = "nlframework-app";

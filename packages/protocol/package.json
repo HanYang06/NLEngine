@@ -1,6 +1,6 @@
 {
   "name": "@hanyang06/protocol",
-  "version": "0.1.0-alpha",
+  "version": "0.1.0-alpha.2",
   "license": "MIT",
   "description": "NLFramework 的树与消息协议类型定义",
   "type": "module",

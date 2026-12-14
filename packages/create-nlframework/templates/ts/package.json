@@ -9,11 +9,11 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@hanyang06/components-basic": "0.1.0-alpha",
-    "@hanyang06/engine": "0.1.0-alpha",
-    "@hanyang06/protocol": "0.1.0-alpha",
-    "@hanyang06/sdk": "0.1.0-alpha",
-    "@hanyang06/theme": "0.1.0-alpha"
+    "@hanyang06/components-basic": "0.1.0-alpha.2",
+    "@hanyang06/engine": "0.1.0-alpha.2",
+    "@hanyang06/protocol": "0.1.0-alpha.2",
+    "@hanyang06/sdk": "0.1.0-alpha.2",
+    "@hanyang06/theme": "0.1.0-alpha.2"
   },
   "devDependencies": {
     "typescript": "^5.9.2",

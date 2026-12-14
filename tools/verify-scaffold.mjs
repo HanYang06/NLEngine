@@ -15,7 +15,7 @@ import { gotoRetry, openPage, runScript, waitUntil } from "./e2e.mjs";
 import { npmCliPath } from "./npm-cli.mjs";
 
 const ROOT = process.cwd();
-const VERSION = "0.1.0-alpha";
+const VERSION = "0.1.0-alpha.2";
 const RUNTIME = ["protocol", "engine", "components-basic", "theme", "sdk-ts"];
 const ALL = [...RUNTIME, "create-nlframework"];
 const TEMPLATES = ["js", "ts"];

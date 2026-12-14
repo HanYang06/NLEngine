@@ -1,6 +1,6 @@
 {
   "name": "@hanyang06/components-basic",
-  "version": "0.1.0-alpha",
+  "version": "0.1.0-alpha.2",
   "license": "MIT",
   "description": "NLFramework 的基础组件包：card / item / panel / split",
   "type": "module",
@@ -20,7 +20,7 @@
     "LICENSE"
   ],
   "dependencies": {
-    "@hanyang06/engine": "0.1.0-alpha"
+    "@hanyang06/engine": "0.1.0-alpha.2"
   },
   "repository": {
     "type": "git",

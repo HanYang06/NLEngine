@@ -1,6 +1,6 @@
 {
   "name": "@hanyang06/theme",
-  "version": "0.1.0-alpha",
+  "version": "0.1.0-alpha.2",
   "license": "MIT",
   "description": "NLFramework 的主题控制器与主题 token",
   "type": "module",

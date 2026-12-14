@@ -12,7 +12,7 @@ import { npmCliPath } from "./npm-cli.mjs";
 
 const ROOT = process.cwd();
 const PACKAGES = ["protocol", "engine", "components-basic", "theme", "sdk-ts"];
-const VERSION = "0.1.0-alpha";
+const VERSION = "0.1.0-alpha.2";
 
 const results = [];
 const check = (name, ok, detail = "") => {
