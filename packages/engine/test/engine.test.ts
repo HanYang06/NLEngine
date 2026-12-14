@@ -1728,6 +1728,159 @@ describe("组件第一批", () => {
     expect(el.attrs.get("src")).toBeUndefined();
   });
 
+  it("image：默认 loading=lazy / decoding=async；空串与缺省一样回落默认或清除可选属性", () => {
+    const d = rootWith([
+      { id: id(2), kind: "image", order: 10, settings: { src: "/a.png" } },
+      {
+        id: id(3),
+        kind: "image",
+        order: 20,
+        settings: {
+          src: "/b.png",
+          srcset: "",
+          sizes: "",
+          loading: "",
+          decoding: "",
+          fetch_priority: "",
+        },
+      },
+    ]);
+    const { container } = setup(d);
+    for (const n of [2, 3]) {
+      const el = byId(container, id(n))!;
+      expect(el.attrs.get("loading")).toBe("lazy");
+      expect(el.attrs.get("decoding")).toBe("async");
+      for (const attr of ["srcset", "sizes", "fetchpriority", "width", "height"]) {
+        expect(el.attrs.has(attr), attr).toBe(false);
+      }
+    }
+  });
+
+  it("image：显式 loading/decoding/srcset/sizes/fetch_priority 与数值宽高落到对应属性", () => {
+    const d = rootWith([
+      {
+        id: id(2),
+        kind: "image",
+        order: 10,
+        settings: {
+          src: "/hero.png",
+          alt: "主视觉",
+          srcset: "/hero-1x.png 1x, /hero-2x.png 2x",
+          sizes: "(min-width: 800px) 800px, 100vw",
+          loading: "eager",
+          decoding: "sync",
+          fetch_priority: "high",
+          width: 1280,
+          height: 720,
+        },
+      },
+    ]);
+    const { container } = setup(d);
+    const el = byId(container, id(2))!;
+    expect(el.attrs.get("loading")).toBe("eager");
+    expect(el.attrs.get("decoding")).toBe("sync");
+    expect(el.attrs.get("fetchpriority")).toBe("high");
+    expect(el.attrs.get("srcset")).toBe("/hero-1x.png 1x, /hero-2x.png 2x");
+    expect(el.attrs.get("sizes")).toBe("(min-width: 800px) 800px, 100vw");
+    expect(el.attrs.get("width")).toBe("1280");
+    expect(el.attrs.get("height")).toBe("720");
+    expect(el.attrs.get("src")).toBe("/hero.png");
+    expect(el.attrs.get("alt")).toBe("主视觉");
+  });
+
+  it("image：patch 覆盖并清除加载/响应式字段，loading/decoding 回落默认", () => {
+    const d = rootWith([
+      {
+        id: id(2),
+        kind: "image",
+        order: 10,
+        settings: {
+          src: "/hero.png",
+          srcset: "/hero-1x.png 1x",
+          sizes: "100vw",
+          loading: "eager",
+          decoding: "sync",
+          fetch_priority: "high",
+          width: 1280,
+          height: 720,
+        },
+      },
+    ]);
+    const { container, engine } = setup(d);
+    const el = byId(container, id(2))!;
+    engine.patch(id(2), {
+      "settings.srcset": "/hero-2x.png 2x",
+      "settings.sizes": "50vw",
+      "settings.loading": "lazy",
+      "settings.decoding": "auto",
+      "settings.fetch_priority": "low",
+      "settings.width": 640,
+      "settings.height": 360,
+    });
+    expect(el.attrs.get("srcset")).toBe("/hero-2x.png 2x");
+    expect(el.attrs.get("sizes")).toBe("50vw");
+    expect(el.attrs.get("loading")).toBe("lazy");
+    expect(el.attrs.get("decoding")).toBe("auto");
+    expect(el.attrs.get("fetchpriority")).toBe("low");
+    expect(el.attrs.get("width")).toBe("640");
+    expect(el.attrs.get("height")).toBe("360");
+    expect(byId(container, id(2))).toBe(el);
+
+    engine.patch(
+      id(2),
+      {
+        "settings.srcset": "",
+        "settings.sizes": "",
+        "settings.loading": "",
+        "settings.decoding": "",
+        "settings.fetch_priority": "",
+      },
+      ["settings.width", "settings.height"],
+    );
+    expect(el.attrs.get("srcset")).toBeUndefined();
+    expect(el.attrs.get("sizes")).toBeUndefined();
+    expect(el.attrs.get("fetchpriority")).toBeUndefined();
+    expect(el.attrs.get("width")).toBeUndefined();
+    expect(el.attrs.get("height")).toBeUndefined();
+    expect(el.attrs.get("loading")).toBe("lazy");
+    expect(el.attrs.get("decoding")).toBe("async");
+    expect(el.attrs.get("src")).toBe("/hero.png");
+    expect(byId(container, id(2))).toBe(el);
+
+    engine.patch(id(2), { "settings.loading": "eager", "settings.decoding": "sync" });
+    engine.patch(id(2), {}, ["settings.loading", "settings.decoding"]);
+    expect(el.attrs.get("loading")).toBe("lazy");
+    expect(el.attrs.get("decoding")).toBe("async");
+  });
+
+  it("image：更新时加载与响应式属性先于 src 写入", () => {
+    const d = rootWith([{ id: id(2), kind: "image", order: 10, settings: { src: "/old.png" } }]);
+    const { container, engine, host } = setup(d);
+    const el = byId(container, id(2))!;
+    const original = host.setAttr.bind(host);
+    const order: string[] = [];
+    host.setAttr = (target, name, value) => {
+      if (target === el) order.push(name);
+      original(target, name, value);
+    };
+    engine.patch(id(2), {
+      "settings.src": "/new.png",
+      "settings.loading": "eager",
+      "settings.decoding": "sync",
+      "settings.fetch_priority": "high",
+      "settings.srcset": "/new-1x.png 1x",
+      "settings.sizes": "100vw",
+      "settings.width": 320,
+      "settings.height": 180,
+    });
+    const srcAt = order.indexOf("src");
+    expect(srcAt).toBeGreaterThan(-1);
+    for (const name of ["loading", "decoding", "fetchpriority", "srcset", "sizes", "width", "height"]) {
+      expect(order.indexOf(name), name + " 应先于 src 写入").toBeGreaterThan(-1);
+      expect(order.indexOf(name), name + " 应先于 src 写入").toBeLessThan(srcAt);
+    }
+  });
+
   it("link：external 加 target/rel，危险 scheme 不写 href", () => {
     const d = rootWith([
       {

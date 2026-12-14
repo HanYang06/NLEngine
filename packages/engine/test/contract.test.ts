@@ -63,6 +63,19 @@ describe("统一写入校验", () => {
     expect(snapshot(el)).toEqual(before);
   });
 
+  it("image.width / height 只接受整数，错误类型整条拒绝且不改 DOM", () => {
+    const { engine, container, faults } = setup(
+      doc([{ id: id(2), kind: "image", order: 10, settings: { src: "/a.png", width: 100, height: 50 } }]),
+    );
+    const el = byId(container, id(2))!;
+    const before = snapshot(el);
+    engine.patch(id(2), { "settings.width": "100" });
+    engine.patch(id(2), { "settings.height": 12.5 });
+    expect(faults.filter((f) => f.startsWith("settings:")).length).toBeGreaterThanOrEqual(2);
+    expect(engine.node(id(2))!.settings).toEqual({ src: "/a.png", width: 100, height: 50 });
+    expect(snapshot(el)).toEqual(before);
+  });
+
   it("patch 不能修改 id / kind / layout / bind / collection / order", () => {
     const { engine, container, faults } = setup(
       doc([{ id: id(2), kind: "text", order: 10, settings: { text: "old" } }]),

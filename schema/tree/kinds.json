@@ -50,7 +50,14 @@
     "image": {
       "src": "string",
       "alt": "string",
-      "fit": "string"
+      "fit": "string",
+      "srcset": "string",
+      "sizes": "string",
+      "loading": "string",
+      "decoding": "string",
+      "fetch_priority": "string",
+      "width": "integer",
+      "height": "integer"
     },
     "link": {
       "text": "string",

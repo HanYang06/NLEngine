@@ -437,6 +437,22 @@ const image: Kind = {
   update(ctx, h) {
     const { host, node } = ctx;
     applyCommon(ctx, h, "nl-image");
+    // 加载提示必须先于 src 写入：浏览器据此决定是否立即加载、按什么优先级与候选集加载。
+    // loading/decoding 缺省或空串回落默认值；其余可空属性空串即清除。
+    host.setAttr(h.el, "loading", str(node, "loading") || "lazy");
+    host.setAttr(h.el, "decoding", str(node, "decoding") || "async");
+    const fetchPriority = str(node, "fetch_priority");
+    host.setAttr(h.el, "fetchpriority", fetchPriority || null);
+    host.setAttr(h.el, "srcset", str(node, "srcset") || null);
+    host.setAttr(h.el, "sizes", str(node, "sizes") || null);
+    const width = val(node, "width");
+    const height = val(node, "height");
+    host.setAttr(h.el, "width", typeof width === "number" && Number.isFinite(width) ? String(width) : null);
+    host.setAttr(
+      h.el,
+      "height",
+      typeof height === "number" && Number.isFinite(height) ? String(height) : null,
+    );
     const src = str(node, "src");
     // 空 src 不能写：浏览器会把当前页当成图片再请求一次
     host.setAttr(h.el, "src", src || null);
