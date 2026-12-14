@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Engine, type EventMessage, type OutboundMessage, type TreeDocument } from "../src/index.ts";
-import { FakeHost, byId, type FakeEl } from "./fake-host.ts";
+import { FakeHost, byId, textContent, type FakeEl } from "./fake-host.ts";
 
 const id = (n: number) => n.toString(16).padStart(16, "0");
 
@@ -65,7 +65,7 @@ describe("insert", () => {
 
     expect(faults).toEqual([]);
     expect(engine.store.get(id(2))?.children).toEqual([id(3), id(4), id(5)]);
-    expect(byId(container, id(5))?.text).toBe("new");
+    expect(textContent(byId(container, id(5))!)).toBe("new");
     expect(engine.node(id(5))?.order).toBe(30);
   });
 

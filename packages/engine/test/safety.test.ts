@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Engine } from "../src/engine.ts";
-import { FakeHost, byId } from "./fake-host.ts";
+import { FakeHost, byId, textContent } from "./fake-host.ts";
 import {
   getPath,
   getSegs,
@@ -75,7 +75,7 @@ describe("路径与数据安全", () => {
     expect(faults.some((f) => f.code === "path")).toBe(true);
     expect(Object.hasOwn(Object.prototype, "polluted")).toBe(false);
     expect(engine.node(id(2))!.settings?.text).toBe("ok");
-    expect((byId(container as never, id(2)) as { text: string }).text).toBe("ok");
+    expect(textContent(byId(container as never, id(2))!)).toBe("ok");
 
     engine.patch(id(2), { "__proto__.polluted": true });
     expect(faults.filter((f) => f.code === "path").length).toBeGreaterThanOrEqual(2);

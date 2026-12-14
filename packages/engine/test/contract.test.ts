@@ -7,7 +7,7 @@ import {
 import { Engine } from "../src/engine.ts";
 import { KIND_FIELDS, type SettingType } from "../src/generated/kinds.ts";
 import type { Node, TreeDocument } from "../src/types.ts";
-import { FakeHost, byId, type FakeEl } from "./fake-host.ts";
+import { FakeHost, byId, textContent, type FakeEl } from "./fake-host.ts";
 
 const id = (n: number) => n.toString(16).padStart(16, "0");
 function doc(layout: Node[] = [], data: Record<string, unknown> = {}): TreeDocument {
@@ -101,7 +101,7 @@ describe("统一写入校验", () => {
       "on.click": "action.go",
     });
     expect(faults).toEqual([]);
-    expect(el.text).toBe("new");
+    expect(textContent(el)).toBe("new");
     expect(el.vars.get("--nl-grow")).toBe("2");
     expect(el.attrs.get("aria-label")).toBe("说明");
     expect(el.className).toContain("x");
@@ -140,11 +140,11 @@ describe("统一写入校验", () => {
       v: "ok",
     });
     const t = setup(d2);
-    expect(byId(t.container, id(2))!.text).toBe("ok");
+    expect(textContent(byId(t.container, id(2))!)).toBe("ok");
     t.engine.applyData({ v: 123 });
     expect(t.faults.some((f) => f.startsWith("settings:"))).toBe(true);
     expect(t.engine.node(id(2))!.settings?.text).toBe("ok");
-    expect(byId(t.container, id(2))!.text).toBe("ok");
+    expect(textContent(byId(t.container, id(2))!)).toBe("ok");
   });
 
   it("options 的重复 value 被契约校验拒绝", () => {

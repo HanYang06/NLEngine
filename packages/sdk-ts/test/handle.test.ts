@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Engine } from "../../engine/src/index.ts";
-import { FakeHost, byId, type FakeEl } from "../../engine/test/fake-host.ts";
+import { FakeHost, byId, textContent, type FakeEl } from "../../engine/test/fake-host.ts";
 import { Sdk, createUi, defineComponent, type Handle, type Ui, type Up } from "../src/index.ts";
 
 const counter = () => {
@@ -128,7 +128,7 @@ describe("Handle", () => {
     engine.install(doc as never);
 
     expect(engine.node(page.id)?.title).toBe("首页");
-    expect(byId(container, title.id)?.text).toBe("你好");
+    expect(textContent(byId(container, title.id)!)).toBe("你好");
   });
 
   it("挂载后 add / set 能实时同步到引擎", () => {
@@ -146,10 +146,10 @@ describe("Handle", () => {
     const late = ui.text({ text: "late" });
     page.add(late);
     expect(engine.node(late.id)).toBeDefined();
-    expect(byId(container, late.id)?.text).toBe("late");
+    expect(textContent(byId(container, late.id)!)).toBe("late");
 
     late.set({ settings: { text: "changed" } });
-    expect(byId(container, late.id)?.text).toBe("changed");
+    expect(textContent(byId(container, late.id)!)).toBe("changed");
   });
 
   it("set 展开成点号 patch：本地与引擎一致，兄弟字段不丢", () => {
@@ -179,7 +179,7 @@ describe("Handle", () => {
     // 引擎侧与本地都保留 variant，不再一边合并一边整块替换
     expect(engine.node(button.id)?.settings).toEqual({ text: "B", variant: "primary" });
     expect(button.toNode().settings).toEqual({ text: "B", variant: "primary" });
-    expect(byId(container, button.id)?.text).toBe("B");
+    expect(textContent(byId(container, button.id)!)).toBe("B");
   });
 
   it("set 的非法 settings 字段由引擎报 fault", () => {

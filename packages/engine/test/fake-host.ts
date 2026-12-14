@@ -36,7 +36,11 @@ export class FakeHost implements Host {
     return el;
   }
   setText(el: El, text: string): void {
-    (el as FakeEl).text = text;
+    const e = el as FakeEl;
+    // 与真实 DOM 的 textContent 赋值一致：替换所有子节点，只留下这段文字。
+    for (const child of e.children) child.parent = null;
+    e.children = [];
+    e.text = text;
   }
   setAttr(el: El, name: string, value: string | null): void {
     const e = el as FakeEl;
@@ -176,5 +180,17 @@ export function texts(root: FakeEl): string[] {
     for (const c of el.children) walk(c);
   };
   walk(root);
+  return out;
+}
+
+/** 等价于 DOM 的 textContent：自身文字加子树文字，按文档顺序拼接。 */
+export function textContent(root: FakeEl): string {
+  let out = "";
+  const stack: FakeEl[] = [root];
+  while (stack.length > 0) {
+    const el = stack.pop()!;
+    out += el.text;
+    for (let i = el.children.length - 1; i >= 0; i--) stack.push(el.children[i]!);
+  }
   return out;
 }
