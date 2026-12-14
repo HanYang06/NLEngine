@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import ts from "typescript";
 
@@ -52,7 +52,12 @@ function exportsOf(dir) {
 const apiDir = join(ROOT, "api");
 if (!existsSync(apiDir)) mkdirSync(apiDir);
 const errors = [];
-const docs = readFileSync(join(ROOT, "docs", "reference", "api.md"), "utf8");
+const referenceDir = join(ROOT, "docs", "reference");
+const docs = readdirSync(referenceDir)
+  .filter((name) => name.endsWith(".md"))
+  .sort()
+  .map((name) => readFileSync(join(referenceDir, name), "utf8"))
+  .join("\n");
 
 for (const pkg of PACKAGES) {
   let rows;
@@ -87,7 +92,7 @@ for (const pkg of PACKAGES) {
     if (!row.startsWith("value ")) continue;
     const name = row.slice("value ".length);
     if (!new RegExp("(?<![A-Za-z0-9_])" + name + "(?![A-Za-z0-9_])").test(docs)) {
-      errors.push("docs/reference/api.md 没写公共导出：" + pkg.name + " " + name);
+      errors.push("docs/reference/ 没写公共导出：" + pkg.name + " " + name);
     }
   }
 }

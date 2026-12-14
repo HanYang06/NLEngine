@@ -104,4 +104,4 @@ type Down =
 - SDK **不认识 DOM**
 - SDK **不碰样式**
 - 低层 Sdk **不持有一份自己的树**：它是"造一次树 → 之后只发数据"
-- 高层 `Handle` / `Ui` / `App` / `Router` 会持有一棵可变树，属于**实验层**，行为与已知问题见 [api.md](../reference/api.md) 的「高层应用层（实验）」
+- 高层 `Handle` / `Ui` / `App` / `Router` 会持有一棵可变树，属于**实验层**，行为与已知问题见 [sdk-api.md](../reference/sdk-api.md) 的「高层应用层（实验）」

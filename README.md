@@ -168,7 +168,7 @@ tools/                  gen-kinds / serve / verify* / shot / bench / nl / check-
 
 ## API
 
-引擎、Host、Kind、SDK、协议、错误码与实验层都在 [docs/reference/api.md](docs/reference/api.md)。
+引擎、Host、Kind、SDK、协议、错误码与实验层从 [docs/reference/api.md](docs/reference/api.md) 进入。
 
 ## 许可
 

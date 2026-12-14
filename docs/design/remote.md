@@ -66,7 +66,7 @@ Python 版最少要实现：
 
 ## 仓库里的 Python SDK
 
-`packages/sdk-py/src/nl_sdk/` 是同一套东西的 Python 版（方法覆盖与差异见 [api.md](../reference/api.md#python)）；`uv sync` 或 `PYTHONPATH=packages/sdk-py/src` 都能导入：
+`packages/sdk-py/src/nl_sdk/` 是同一套东西的 Python 版（方法覆盖与差异见 [sdk-api.md](../reference/sdk-api.md#python)）；`uv sync` 或 `PYTHONPATH=packages/sdk-py/src` 都能导入：
 
 ```python
 from nl_sdk import Sdk

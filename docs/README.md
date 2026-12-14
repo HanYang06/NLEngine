@@ -30,14 +30,17 @@
 
 ### reference/ — 契约与参考
 
-| 文档                                                     | 内容                                                                    |
-| -------------------------------------------------------- | ----------------------------------------------------------------------- |
-| [reference/api.md](reference/api.md)                     | Engine、Host、Kind、SDK 的公开面，主题、协议消息、错误码与 Python SDK。 |
-| [reference/slot.md](reference/slot.md)                   | `slot` 节点布局字段及其 CSS 对应关系；字段以协议类型和 schema 为准。    |
-| [reference/kinds.md](reference/kinds.md)                 | 核心与基础组件分层、契约生成、加 kind 的步骤。                          |
-| [reference/events.md](reference/events.md)               | 事件名、payload 字段、传播与冒泡语义。                                  |
-| [reference/accessibility.md](reference/accessibility.md) | DOM id、可访问名称、焦点与模态生命周期。                                |
-| [reference/responsive.md](reference/responsive.md)       | 响应式的职责划分、断点、视口协议、容器查询、移动端基线。                |
+| 文档                                                     | 内容                                                                 |
+| -------------------------------------------------------- | -------------------------------------------------------------------- |
+| [reference/api.md](reference/api.md)                     | API 入口：按使用者指到下面三页。                                     |
+| [reference/engine-api.md](reference/engine-api.md)       | Engine 方法、Host 端口、Kind 接口。                                  |
+| [reference/sdk-api.md](reference/sdk-api.md)             | Sdk、高层应用层（实验）、主题控制器、Python SDK。                    |
+| [reference/protocol.md](reference/protocol.md)           | 入站 / 出站消息、错误码、传输接线。                                  |
+| [reference/slot.md](reference/slot.md)                   | `slot` 节点布局字段及其 CSS 对应关系；字段以协议类型和 schema 为准。 |
+| [reference/kinds.md](reference/kinds.md)                 | 核心与基础组件分层、契约生成、加 kind 的步骤。                       |
+| [reference/events.md](reference/events.md)               | 事件名、payload 字段、传播与冒泡语义。                               |
+| [reference/accessibility.md](reference/accessibility.md) | DOM id、可访问名称、焦点与模态生命周期。                             |
+| [reference/responsive.md](reference/responsive.md)       | 响应式的职责划分、断点、视口协议、容器查询、移动端基线。             |
 
 ### design/ — 设计与取舍
 
