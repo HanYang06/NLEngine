@@ -420,6 +420,20 @@ describe("计数与回退可观测性", () => {
     expect(engine.counters.byCode.tree).toBeGreaterThanOrEqual(1);
     expect(faults.length).toBeGreaterThanOrEqual(3);
   });
+
+  it("kind 命名不合法时 fault 给出命名规则", () => {
+    const host = new FakeHost();
+    const container = host.create("div") as FakeEl;
+    const faults: string[] = [];
+    const engine = new Engine({ host, container, onFault: (e) => faults.push(e.message) });
+    engine.install({
+      schema: "nlframework.tree/1",
+      version: 1,
+      root: { id: id(1), kind: "badKind", order: 0 },
+    });
+    expect(faults.join("|")).toContain("节点 kind 不合法");
+    expect(faults.join("|")).toContain("^[a-z][a-z0-9_]*$");
+  });
 });
 
 describe("静态 bind", () => {

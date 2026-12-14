@@ -347,7 +347,7 @@ export function validateNodeShallow(
   const id = typeof node.id === "string" ? node.id : label;
   const kind = node.kind;
   if (typeof kind !== "string" || !/^[a-z][a-z0-9_]*$/.test(kind)) {
-    add(issues, "tree", "节点 kind 不合法（节点 " + id + "）");
+    add(issues, "tree", "节点 kind 不合法（节点 " + id + "）：kind 须匹配 ^[a-z][a-z0-9_]*$");
     return issues;
   }
   if (!isAbsent(node.title) && typeof node.title !== "string")
