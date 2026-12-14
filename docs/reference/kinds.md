@@ -50,6 +50,12 @@ const card = defineKind({
 `Sdk.node()` 的规则是**契约声明过的字段优先**：`sdk.card({ title: "x" })` 进 `settings.title`，
 不会再被当成节点级标题静默吞掉。节点级的 `title` 请在创建之后直接设置。
 
+## 文本类 kind 的子节点
+
+`text` / `button` / `link` / `tab` 的根元素同时可以接收 `layout` 子节点。文字写在根的第一个子元素 `span` 里（`parts.text`，类名 `nl-<kind>__label`，不带 `data-nl-id`、不进 store）：`settings.text`（`tab` 是 `settings.label`）只更新这个 span，不会清空 `layout` 子节点。没有子节点时仍是纯文本；空文本也保留 span 和子节点。
+
+`.nl-text` / `.nl-button` 等样式类仍挂在根元素上，所以按根元素选择的样式不变。
+
 ## settings 越界就报错
 
 节点的 settings 里出现契约外字段，引擎当场报 `fault("settings")`，不是静默忽略。

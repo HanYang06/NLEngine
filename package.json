@@ -44,6 +44,7 @@
     "verify:responsive": "node tools/verify-responsive.mjs",
     "verify:foundation": "node tools/verify-foundation.mjs",
     "verify:enter-leave": "node tools/verify-enter-leave.mjs",
+    "verify:composition": "node tools/verify-composition.mjs",
     "check:generated": "node tools/check-generated.mjs",
     "check": "npm run build && npm run typecheck && npm run lint && npm run format:check && npm run check:themes && npm run check:docs && npm run check:api && npm run check:packages && npm run test:coverage",
     "check:ci": "npm run clean && npm run gen && npm run check:generated && npm run check",
