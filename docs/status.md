@@ -23,8 +23,8 @@
 | 整树装载 `install`                                                   | ✅   | `packages/engine/test/engine.test.ts`（装载）                                                                         | —                                                                                      |
 | 分块装载 `installChunked`                                            | ✅   | `packages/engine/test/engine.test.ts`（分块装载）、`tools/verify.mjs`（`apps/demo/chunked.html` 真浏览器对比）        | —                                                                                      |
 | 单节点 `patch` | ✅   | `packages/engine/test/engine.test.ts`（单节点更新）、`packages/engine/test/contract.test.ts`（类型/结构字段）、`packages/engine/test/atomic.test.ts`（拒绝不改状态） | — |
-| 局部树 `replace` | ⚠️ | `packages/engine/test/engine.test.ts`（局部树更新） | P0-04：索引同步与借用外部 id 的边界未守住 |
-| 数据更新 `applyData`（数组 / map / select / 嵌套集合） | ⚠️ | `packages/engine/test/engine.test.ts`（数据更新、map 形态、select、嵌套集合） | P0-01 / P0-04：路径可沿原型链，collection key 缺失/重复不拒绝 |
+| 局部树 `replace` | ✅   | `packages/engine/test/engine.test.ts`（局部树更新）、`packages/engine/test/invariants.test.ts`（bind/collection 索引与借用 id 拒绝） | — |
+| 数据更新 `applyData`（数组 / map / select / 嵌套集合） | ✅   | `packages/engine/test/engine.test.ts`（数据更新、map 形态、select、嵌套集合）、`packages/engine/test/invariants.test.ts`（key 校验与原子拒绝） | — |
 | 换页 `activate`（收起来、上限、焦点、滚动）                          | ✅   | `packages/engine/test/engine.test.ts`（路由、换页保住状态）                                                           | —                                                                                      |
 | 重排只搬该搬的（LIS）                                                | ✅   | `packages/engine/test/engine.test.ts`（重排只搬该搬的）                                                               | —                                                                                      |
 | 事件委托与冒泡 | ⚠️ | `packages/engine/test/protocol.test.ts`（事件冒泡）、`packages/engine/test/engine.test.ts`（事件扩展） | P0-05 / P0-06：只有 13 种事件、载荷仅字符串；只调最近 handler，无 stop |
@@ -36,7 +36,7 @@
 | 输入法合成期间不写 value                                             | ✅   | `packages/engine/test/engine.test.ts`（输入法）、`tools/verify.mjs`（真浏览器 composition）                           | —                                                                                      |
 | 深树（迭代建 / 挂 / 卸，2000 层）                                    | ✅   | `packages/engine/test/engine.test.ts`（深树）                                                                         | 默认上限 10000 层，只是数据体检                                                        |
 | 路径与数据结构安全（自有属性、原型保护） | ✅   | `packages/engine/test/safety.test.ts`（读取不走原型、写入/合并拒绝危险路径、data/patch/bind 产生 path fault） | 协议消息体校验见 P0-03 |
-| 结构不变量与集合身份 | ⚠️ | `packages/engine/test/atomic.test.ts`（安装/写入原子拒绝与恢复） | P0-04：replace 的索引簿记、外部 id 借用与 collection key 严格校验 |
+| 结构不变量与集合身份 | ✅   | `packages/engine/test/invariants.test.ts`（索引一致性、replace 簿记、外部 id 拒绝、key/collection 所有权、固定种子序列） | — |
 | settings 契约校验 | ✅   | `packages/engine/test/engine.test.ts`（组件契约）、`packages/engine/test/contract.test.ts`、`packages/engine/test/atomic.test.ts`（原子拒绝） | — |
 | 运行时异常隔离                                                       | ✅   | `packages/engine/test/engine.test.ts`（运行时异常隔离）                                                               | —                                                                                      |
 | 卸载钩子 `destroy`                                                   | ✅   | `packages/engine/test/kind.test.ts`（重新 install 时先卸载）、`packages/engine/test/engine.test.ts`（运行时异常隔离） | —                                                                                      |

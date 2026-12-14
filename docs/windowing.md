@@ -62,7 +62,7 @@ sdk.onGeometry((g) => {
 - 窗口化的集合**不能有 layout 子节点**（和普通集合一样）。
 - 上下留白用的是 `padding`，如果你的 kind 自带 padding 需要留意叠加。
 - 窗口化只接受**数组形态**的 `items`（source 解析成 `{ total, offset, items }`）；map 形态 + window 不支持，见 P2-07。
-- source 给成数组或 map 会当场报 `collection` fault（不会静默渲染空白）；数据还没到（source 是 `undefined`）不算错。
+- source 给成数组或 map、item key 缺失或重复、模板不存在都会在写入前报 `collection` fault，整条 install/data 被拒绝（不会静默渲染空白或回退下标）；数据还没到（source 是 `undefined`）不算错。
 - `itemHeight` 必须是正数；给 0 / NaN 会报 `collection` fault，留白按 0 处理，不会写出 `NaNpx`。
 
 ## 变高行：有意不做，怎么绕

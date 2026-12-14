@@ -787,10 +787,12 @@ describe("窗口化", () => {
     const host = new FakeHost();
     const container = host.create("div") as FakeEl;
     const engine = new Engine({ host, container, onFault: (e) => faults.push(e.message) });
+    engine.install(windowDoc());
+    const listBefore = byId(container, id(7))!;
     engine.install(d);
 
     expect(faults.join("|")).toContain("不能是数组");
-    expect(byId(container, id(7))!.children.length).toBe(0);
+    expect(byId(container, id(7))).toBe(listBefore);
   });
 
   it("source 给 map 会当场报 fault（map + window 不支持）", () => {
@@ -800,10 +802,12 @@ describe("窗口化", () => {
     const host = new FakeHost();
     const container = host.create("div") as FakeEl;
     const engine = new Engine({ host, container, onFault: (e) => faults.push(e.message) });
+    engine.install(windowDoc());
+    const listBefore = byId(container, id(7))!;
     engine.install(d);
 
     expect(faults.join("|")).toContain("不支持 map 形态");
-    expect(byId(container, id(7))!.children.length).toBe(0);
+    expect(byId(container, id(7))).toBe(listBefore);
   });
 
   it("itemHeight 不是正数会报 fault，整条 install 被拒绝并保留旧树", () => {
