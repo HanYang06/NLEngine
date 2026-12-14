@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Sdk, createUi, type Up } from "../src/index.ts";
+import { Sdk, createUi, defineComponent, definePackage, type Up } from "../src/index.ts";
 
 const counter = () => {
   let n = 0;
@@ -87,5 +87,36 @@ describe("Ui.make", () => {
     const { ui } = setup();
     ui.dispose();
     expect(() => ui.make("image", { src: "/a.png" })).toThrow(/dispose/);
+  });
+});
+
+describe("Ui.use / installPackage", () => {
+  it("组件定义可直用，也可经 package 批量绑定", () => {
+    const { ui } = setup();
+    const widget = defineComponent({
+      name: "probe/widget",
+      create(ui) {
+        return ui.text({ text: "w" });
+      },
+    });
+    expect(ui.use(widget).node.kind).toBe("text");
+    const pkg = definePackage({ name: "probe-pkg", components: { widget } });
+    const factories = ui.installPackage(pkg);
+    expect(factories["probe/widget"]?.().node.kind).toBe("text");
+  });
+
+  it("订阅转发到 sdk，input 工厂可用", () => {
+    const { sdk, ui } = setup();
+    const seen: string[] = [];
+    ui.onEvent(() => seen.push("event"));
+    ui.onFault(() => seen.push("fault"));
+    ui.onResync(() => seen.push("resync"));
+    ui.onGeometry(() => seen.push("geometry"));
+    sdk.receive({ t: "event", nodeId: "0123456789abcdef", type: "click", action: "a" });
+    sdk.receive({ t: "fault", code: "tree", message: "x" });
+    sdk.receive({ t: "resync", expect: 0 });
+    sdk.receive({ t: "geometry", nodeId: "0123456789abcdef", x: 0, y: 0, width: 1, height: 1 });
+    expect(seen).toEqual(["event", "fault", "resync", "geometry"]);
+    expect(ui.input({ placeholder: "p" }).node.kind).toBe("input");
   });
 });
