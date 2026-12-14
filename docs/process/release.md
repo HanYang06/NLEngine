@@ -28,16 +28,33 @@ npm run verify:pack                       # 五个运行时包的 tarball：干�
 npm run verify:scaffold                   # 脚手架：js / ts 双模板生成 + 安装 + build + 真浏览器
 ```
 
+## 发布说明
+
+发布说明存放在 `docs/history/releases/<tag>.md`，会原样作为 GitHub Release 正文。它由 PR 自动生成，不再手写一份摘要。
+
+- **PR 是条目单位**：生成器取上一个 tag 到当前 tag 之间合并的 PR，按 Conventional Commits 类型分组（`feat` 新功能、`fix` 修复、`perf` 性能、`docs` 文档、其余工程与维护），每条带 PR 链接和作者。
+- **PR 标题必须是 Conventional Commits**，例如 `feat(scaffold): 交互式提问`、`fix(engine): 修复焦点`；`!` 或正文里的 `BREAKING CHANGE:` 会进入“升级须知”。
+- **没有关联 PR 的提交不能发布**：`check-release-notes` 会失败，请先通过 PR 合入。只有回填历史版本时才用 `--allow-unlinked`，未关联 PR 的旧提交会以 commit 链接列出。
+- **可以人工补，不能删**：可以在自动生成的文件里补 `## 亮点`、升级说明、已知问题或验证细节，但不能删掉自动列出的 PR / 提交条目和标准章节；改完仍要跑校验。
+
+```bash
+npm run release:notes -- v<version> --write   # 生成 docs/history/releases/v<version>.md 草稿
+npm run check:release-notes -- v<version>    # 校验覆盖范围、必需章节与 compare 链接
+```
+
+生成器需要 GitHub token：已 `gh auth login` 可直接用，或在环境里设 `GH_TOKEN`。回填历史版本时追加 `--allow-unlinked`。
+
 ## 自动发布（GitHub Actions + Trusted Publishing）
 
 [.github/workflows/release.yml](../../.github/workflows/release.yml) 在推送 `v*.*.*` tag 时触发，也可以手动 `workflow_dispatch` 一个已存在的 tag（代码取所选分支，通常 main；版本仍以 tag 为准）。流程：
 
 1. `tools/check-release.mjs` 核对 tag 与版本。
-2. `npm ci` 后跑 `npm run check`、`npm run verify:pack`、`npm run verify:scaffold`。
-3. `tools/publish-release.mjs` 按依赖顺序发布：protocol → engine → components-basic → theme → sdk → create-nlframework；已存在的版本跳过。
-4. 等 registry 可见后，核对每个包的 `latest` 都指向这次版本。
-5. `tools/publish-github-packages.mjs` 把五个 scoped 运行时包同步到 GitHub Packages 的 npm registry（`npm.pkg.github.com`，`GITHUB_TOKEN` + job 的 `packages: write`；已存在跳过）。`create-nlframework` 是 unscoped，不在 GitHub Packages（该 registry 只接受 owner scope 的 scoped 包）。
-6. `tools/create-github-release.mjs` 用 `gh release create` 建 GitHub Release：读 `docs/history/releases/<tag>.md` 作为说明，prerelease 自动标记，已存在则跳过。workflow 的 job 权限里有 `contents: write` 供这一步使用。
+2. `npm ci` 后先跑 `tools/check-release-notes.mjs` 校验发布说明：覆盖上一个 tag 以来的每个 PR / 提交，必需章节与 compare 链接齐全。发布说明不合格就不会发布。
+3. 跑 `npm run check`、`npm run verify:pack`、`npm run verify:scaffold`。
+4. `tools/publish-release.mjs` 按依赖顺序发布：protocol → engine → components-basic → theme → sdk → create-nlframework；已存在的版本跳过。
+5. 等 registry 可见后，核对每个包的 `latest` 都指向这次版本。
+6. `tools/publish-github-packages.mjs` 把五个 scoped 运行时包同步到 GitHub Packages 的 npm registry（`npm.pkg.github.com`，`GITHUB_TOKEN` + job 的 `packages: write`；已存在跳过）。`create-nlframework` 是 unscoped，不在 GitHub Packages（该 registry 只接受 owner scope 的 scoped 包）。
+7. `tools/create-github-release.mjs` 用 `gh release create` 建 GitHub Release：读取并校验 `docs/history/releases/<tag>.md`；找不到或不合法就失败，不再回退到没有结构的自动文案。prerelease 自动标记，已存在则跳过。workflow 的 job 权限里有 `contents: write` 供这一步使用。
 
 发布身份用 **npm Trusted Publishing**（GitHub OIDC）：job 有 `id-token: write`，不需要 `NPM_TOKEN`，也不需要本机登录 / 2FA。npm 侧每个包要先配一次 Trusted Publisher，指向仓库 `HanYang06/NLFramework` 和文件名 `release.yml`、允许 publish：
 
@@ -55,8 +72,9 @@ npm trust github create-nlframework --file release.yml --repo HanYang06/NLFramew
 ### 发一个版本的步骤
 
 1. 六个包版本、内部依赖、两个模板依赖、`create-nlframework` 的 `VERSION` 一起改到新版本并提交（先合入 main）。
-2. 在 main 上打 tag 并推送：`git tag v<version>`、`git push origin v<version>`。
-3. 看 Actions 的 Release run；成功后 workflow summary 会列出本次发布的包。用 `npm view @hanyang06/engine@<version> version` 确认。
+2. 在合入版本号的同一个分支上生成并审阅发布说明：`npm run release:notes -- v<version> --write`。需要时补 `## 亮点`、升级须知、已知问题，再提交；不要在 tag 之后才补文案。
+3. 在 main 上打 tag 并推送：`git tag v<version>`、`git push origin v<version>`。
+4. 看 Actions 的 Release run；成功后 workflow summary 会列出本次发布的包。用 `npm view @hanyang06/engine@<version> version` 确认。
 
 ### GitHub Packages（第二个 npm registry）
 
