@@ -12,6 +12,10 @@ export class DomHost implements Host {
   private traps = new Map<Element, { previous: Element | null; onKey: (ev: KeyboardEvent) => void }>();
   /** 同时打开的模态，栈顶拿焦点陷阱 */
   private trapStack: Element[] = [];
+  /** 被宿主设为 inert 的背景元素，退出时恢复原状态 */
+  private inerted: Array<{ el: Element; had: boolean; value: string | null }> = [];
+  /** 第一个 modal 打开前的 inline overflow，最后一个关闭时恢复 */
+  private scrollLock: { html: string; body: string } | null = null;
 
   enterModal(el: El): void {
     const root = el as HTMLElement;
@@ -40,6 +44,7 @@ export class DomHost implements Host {
     document.addEventListener("keydown", onKey, true);
     this.traps.set(root, { previous, onKey });
     this.trapStack.push(root);
+    this.isolateModalBackground();
     (focusables(root)[0] ?? root).focus();
   }
 
@@ -51,7 +56,51 @@ export class DomHost implements Host {
     document.removeEventListener("keydown", state.onKey, true);
     this.traps.delete(root);
     this.trapStack = this.trapStack.filter((trap) => trap !== root);
+    this.isolateModalBackground();
     if (wasTop && state.previous instanceof HTMLElement && state.previous.isConnected) state.previous.focus();
+  }
+
+  private restoreModalInert(): void {
+    for (const { el, had, value } of this.inerted) {
+      if (had) el.setAttribute("inert", value ?? "");
+      else el.removeAttribute("inert");
+    }
+    this.inerted = [];
+  }
+
+  /** 顶层 modal 路径外的兄弟都 inert，html/body 锁滚动；栈变化时按栈顶重算。 */
+  private isolateModalBackground(): void {
+    this.restoreModalInert();
+    const top = this.trapStack[this.trapStack.length - 1];
+    if (!top) {
+      if (this.scrollLock) {
+        document.documentElement.style.overflow = this.scrollLock.html;
+        document.body.style.overflow = this.scrollLock.body;
+        this.scrollLock = null;
+      }
+      return;
+    }
+    if (!this.scrollLock) {
+      this.scrollLock = {
+        html: document.documentElement.style.overflow,
+        body: document.body.style.overflow,
+      };
+      document.documentElement.style.overflow = "hidden";
+      document.body.style.overflow = "hidden";
+    }
+    let node: Element | null = top;
+    while (node && node !== document.body) {
+      const parent: HTMLElement | null = node.parentElement;
+      if (!parent) break;
+      for (const sibling of Array.from(parent.children) as Element[]) {
+        if (sibling === node) continue;
+        const had = sibling.hasAttribute("inert");
+        const value = sibling.getAttribute("inert");
+        if (!had) sibling.setAttribute("inert", "");
+        this.inerted.push({ el: sibling, had, value });
+      }
+      node = parent;
+    }
   }
 
   /** 由 bindEvents 在 compositionstart/end 时调用 */

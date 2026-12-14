@@ -233,12 +233,21 @@ await runScript("foundation", async ({ browser, check }) => {
       [ids.outerModal, ids.outerButton],
     );
     const outerFocused = await page.evaluate((id) => id === document.activeElement?.id, ids.outerButton);
+    const outerIsolation = await page.evaluate(() => ({
+      inert: document.querySelectorAll("[inert]").length,
+      locked:
+        document.documentElement.style.overflow === "hidden" &&
+        document.body.style.overflow === "hidden",
+    }));
     await page.evaluate((id) => window.__foundation.sdk.patch(id, { "settings.open": true }), ids.innerModal);
     await page.waitForFunction(
       (id) => document.getElementById(id)?.contains(document.activeElement),
       ids.innerModal,
     );
     const innerFocused = await page.evaluate((id) => id === document.activeElement?.id, ids.innerButton);
+    const innerLocked = await page.evaluate(
+      () => document.documentElement.style.overflow === "hidden" && document.body.style.overflow === "hidden",
+    );
     let insideAll = true;
     for (let i = 0; i < 4; i++) {
       await page.keyboard.press("Tab");
@@ -254,14 +263,41 @@ await runScript("foundation", async ({ browser, check }) => {
       ids.innerModal,
     );
     const returnedToOuter = await page.evaluate((id) => document.activeElement?.id === id, ids.outerButton);
+    const afterInner = await page.evaluate(() => ({
+      inert: document.querySelectorAll("[inert]").length,
+      locked:
+        document.documentElement.style.overflow === "hidden" &&
+        document.body.style.overflow === "hidden",
+    }));
     await page.evaluate(
       (id) => window.__foundation.sdk.patch(id, { "settings.open": false }),
       ids.outerModal,
     );
+    await page.waitForFunction(
+      () =>
+        document.querySelectorAll("[inert]").length === 0 &&
+        document.documentElement.style.overflow !== "hidden" &&
+        document.body.style.overflow !== "hidden",
+    );
+    const afterOuter = await page.evaluate(() => ({
+      inert: document.querySelectorAll("[inert]").length,
+      htmlOverflow: document.documentElement.style.overflow,
+      bodyOverflow: document.body.style.overflow,
+    }));
     check(
       "嵌套模态焦点栈与关闭归还",
       outerFocused && innerFocused && insideAll && returnedToOuter,
       JSON.stringify({ outerFocused, innerFocused, insideAll, returnedToOuter }),
+    );
+    check(
+      "嵌套模态：背景 inert/滚动锁逐层生效并恢复",
+      outerIsolation.inert > 0 &&
+        outerIsolation.locked &&
+        innerLocked &&
+        afterInner.inert > 0 &&
+        afterInner.locked &&
+        afterOuter.inert === 0,
+      JSON.stringify({ outerIsolation, innerLocked, afterInner, afterOuter }),
     );
 
     // 换页保存并恢复 checkbox 内部 input 的焦点。
