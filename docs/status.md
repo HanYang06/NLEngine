@@ -35,7 +35,7 @@
 | 几何回流（尺寸变化）                                                 | ✅   | `tools/verify.mjs`（resize 触发几何重报）                                                                             | 无单测，靠 e2e                                                                         |
 | 输入法合成期间不写 value                                             | ✅   | `packages/engine/test/engine.test.ts`（输入法）、`tools/verify.mjs`（真浏览器 composition）                           | —                                                                                      |
 | 深树（迭代建 / 挂 / 卸，2000 层）                                    | ✅   | `packages/engine/test/engine.test.ts`（深树）                                                                         | 默认上限 10000 层，只是数据体检                                                        |
-| 路径与数据结构安全 | ⚠️ | — | P0-01：路径工具可沿原型链，数据合并可被 `__proto__` 影响；缺统一路径/协议 fault 码 |
+| 路径与数据结构安全（自有属性、原型保护） | ✅   | `packages/engine/test/safety.test.ts`（读取不走原型、写入/合并拒绝危险路径、data/patch/bind 产生 path fault） | 协议消息体校验见 P0-03 |
 | 更新原子性与结构不变量 | ⚠️ | `packages/engine/test/engine.test.ts`（运行时异常隔离） | P0-03 / P0-04：校验拒绝不保证原子；索引在 replace 后可能失配；collection key 不严格 |
 | settings 契约校验 | ⚠️ | `packages/engine/test/engine.test.ts`（组件契约、patch 也要守契约） | P0-02 / P0-03：只查字段名不查类型；校验失败可留下半应用状态 |
 | 运行时异常隔离                                                       | ✅   | `packages/engine/test/engine.test.ts`（运行时异常隔离）                                                               | —                                                                                      |

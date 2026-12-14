@@ -11,6 +11,8 @@ import {
   segsOf,
   setPath,
   setSegs,
+  unsafeDataKey,
+  unsafePathSegment,
   type Rec,
 } from "./store.js";
 import type { EventMessage, Id, Node, TreeDocument } from "./types.js";
@@ -18,7 +20,7 @@ import type { InboundMessage, OutboundMessage } from "./protocol.js";
 
 /** 出错分类：外面可以按这个做重试/降级策略 */
 export type FaultCode =
-  "kind" | "settings" | "collection" | "bind" | "move" | "page" | "tree" | "runtime" | "stale";
+  "kind" | "settings" | "collection" | "bind" | "move" | "page" | "tree" | "runtime" | "stale" | "path";
 
 export interface EngineOptions {
   host: Host;
@@ -353,6 +355,11 @@ export class Engine {
     if (!bind || Object.keys(bind).length === 0) return;
     const pairs: Bound[] = [];
     for (const [field, dataPath] of Object.entries(bind)) {
+      const bad = unsafePathSegment(field) ?? unsafePathSegment(dataPath);
+      if (bad) {
+        this.fault("path", "bind 路径不安全（不能经过原型链）：" + rec.node.id + "." + field + " → " + dataPath + "（" + bad + "）");
+        continue;
+      }
       if (dataPath.startsWith("item.")) {
         this.fault("bind", "静态节点不能用 item. 作用域：" + rec.node.id + "." + field);
         continue;
@@ -534,6 +541,10 @@ export class Engine {
   patch(at: Id, set: Record<string, unknown>, unset: string[] = []): void {
     const rec = this.store.get(at);
     if (!rec) return this.fault("tree", "patch 失败：找不到节点 " + at);
+    for (const path of [...Object.keys(set), ...unset]) {
+      const bad = unsafePathSegment(path);
+      if (bad) return this.fault("path", "patch 路径不安全：" + path + "（" + bad + "）");
+    }
     const target = rec.node as unknown as Record<string, unknown>;
     const fields = this.kindFields.get(rec.node.kind);
     let changed = false;
@@ -623,6 +634,8 @@ export class Engine {
 
   /** 数据更新：只发数据，引擎自己找到归属节点、重算那部分 */
   applyData(patch: Record<string, unknown>): void {
+    const bad = unsafeDataKey(patch);
+    if (bad) return this.fault("path", "data 路径不安全：" + bad);
     mergePatchInPlace(this.data, patch);
     const changed = collectPaths(patch);
     for (const id of this.collections) {
@@ -1142,6 +1155,11 @@ export class Engine {
     if (tpl.bind && Object.keys(tpl.bind).length > 0) {
       node.settings = { ...(tpl.settings ?? {}) };
       for (const [field, dataPath] of Object.entries(tpl.bind)) {
+        const bad = unsafePathSegment(field) ?? unsafePathSegment(dataPath);
+        if (bad) {
+          this.fault("path", "模板 bind 路径不安全：" + tpl.id + "." + field + "（" + bad + "）");
+          continue;
+        }
         const pathSegs = dataPath.startsWith("item.") ? segsOf(dataPath.slice(5)) : segsOf(dataPath);
         setSegs(node.settings as Record<string, unknown>, segsOf(field), getSegs(item, pathSegs));
         bound.push({ nodeId: id, fieldSegs: segsOf(field), pathSegs });

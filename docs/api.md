@@ -246,6 +246,7 @@ theme.destroy();
 | `move`       | 挪到自己子树里、节点/父亲不存在                           |
 | `page`       | 激活不存在的页面                                          |
 | `tree`       | 重复 id、树太深、找不到节点                               |
+| `path`       | 路径段经过 `__proto__` / `prototype` / `constructor`，或数据补丁含危险 key |
 | `stale`      | 版本对不上（同时会发 `resync`）                           |
 | `runtime`    | 组件 create/update/destroy 抛错，或一条消息应用时意外异常 |
 
