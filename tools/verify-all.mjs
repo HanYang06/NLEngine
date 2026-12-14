@@ -10,6 +10,7 @@ const scripts = [
   "verify-foundation.mjs",
   "verify-enter-leave.mjs",
   "verify-composition.mjs",
+  "verify-image.mjs",
   "verify-py.mjs",
 ];
 const failed = [];

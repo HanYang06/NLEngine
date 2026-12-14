@@ -56,6 +56,16 @@ const card = defineKind({
 
 `.nl-text` / `.nl-button` 等样式类仍挂在根元素上，所以按根元素选择的样式不变。
 
+## image 的加载与响应式字段
+
+`image` 的 settings 可选 `srcset` / `sizes` / `loading` / `decoding` / `fetch_priority`（都是 string）和 `width` / `height`（integer）。
+
+- `loading` 缺省或空串写 `lazy`，`decoding` 缺省或空串写 `async`（默认行为不变）；显式值原样写属性。
+- `fetch_priority` 映射到 HTML 属性 `fetchpriority`，空串移除属性。
+- `srcset` / `sizes` 空串移除属性；`width` / `height` 为有限 number 时写数值属性，否则移除。
+- `update` 先写 loading / decoding / fetchpriority / srcset / sizes / width / height，再写 `src`，让浏览器按新提示加载。
+- 当前没有 `<picture>` / `<source media>` 的多构图源字段；它不在这组字段的能力里。
+
 ## settings 越界就报错
 
 节点的 settings 里出现契约外字段，引擎当场报 `fault("settings")`，不是静默忽略。
