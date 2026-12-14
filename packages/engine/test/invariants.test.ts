@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Engine } from "../src/engine.ts";
 import type { Node, TreeDocument } from "../src/types.ts";
-import { FakeHost, byId, type FakeEl } from "./fake-host.ts";
+import { FakeHost, byId, textContent, type FakeEl } from "./fake-host.ts";
 
 const id = (n: number) => n.toString(16).padStart(16, "0");
 function leaf(n: number, text: string): Node {
@@ -78,7 +78,7 @@ describe("结构不变量与索引", () => {
     d.data = { v: "first" };
     d.root.layout![0] = { id: id(2), kind: "text", order: 10, settings: { text: "x" }, bind: { text: "v" } };
     const { engine, container } = setup(d);
-    expect(byId(container, id(2))!.text).toBe("first");
+    expect(textContent(byId(container, id(2))!)).toBe("first");
     engine.replace(id(2), {
       id: id(2),
       kind: "text",
@@ -88,7 +88,7 @@ describe("结构不变量与索引", () => {
     });
     expect(engine.node(id(2))!.bind).toEqual({ text: "v" });
     engine.applyData({ v: "second" });
-    expect(byId(container, id(2))!.text).toBe("second");
+    expect(textContent(byId(container, id(2))!)).toBe("second");
   });
 
   it("replace 到 collection 会登记索引，换回普通节点会清理并移除旧实例", () => {
@@ -131,7 +131,7 @@ describe("结构不变量与索引", () => {
     expect(faults.join("|")).toContain("id 重复");
     expect(JSON.stringify([...engine.store.nodes.keys()])).toBe(before);
     expect(engine.node(id(2))!.kind).toBe("text");
-    expect(byId(container, id(2))!.text).toBe("A");
+    expect(textContent(byId(container, id(2))!)).toBe("A");
   });
 
   it("insert 的新子树不能含已有/重复 id", () => {

@@ -219,6 +219,48 @@
             "assertive",
             "off"
           ]
+        },
+        "level": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6
+        },
+        "expanded": {
+          "type": "boolean"
+        },
+        "controls": {
+          "type": "string",
+          "minLength": 1
+        },
+        "current": {
+          "enum": [
+            "page",
+            "step",
+            "location",
+            "date",
+            "time",
+            "true",
+            "false"
+          ]
+        },
+        "hasPopup": {
+          "enum": [
+            "menu",
+            "listbox",
+            "tree",
+            "grid",
+            "dialog"
+          ]
+        },
+        "invalid": {
+          "type": "boolean"
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "errormessage": {
+          "type": "string",
+          "minLength": 1
         }
       }
     },

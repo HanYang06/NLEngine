@@ -4,6 +4,7 @@ import type {
   InboundMessage,
   NodeAction,
   EventPayload,
+  EventType,
   OutboundMessage,
   TreeDocument,
   ViewportInfo,
@@ -46,7 +47,7 @@ export interface SdkNode {
   layout?: SdkNode[];
   settings?: Record<string, unknown>;
   bind?: Record<string, string>;
-  on?: Record<string, NodeAction>;
+  on?: Partial<Record<EventType, NodeAction>>;
   slot?: Record<string, unknown>;
   collection?: Collection;
   a11y?: A11y;
@@ -76,6 +77,12 @@ type OptionalSettings<K extends KindName> = keyof SettingsOf<K> extends never
 
 export type NodeInit<K extends KindName> = Omit<Partial<SdkNode>, "id" | "kind" | "settings"> &
   OptionalSettings<K> & { settings?: SettingsOf<K> };
+
+/** 自定义 kind 的初始化：只接受节点字段与 settings，settings 的类型由调用方给，不按 KIND_FIELDS 校验 */
+export type CustomNodeInit<Settings extends Record<string, unknown>> = Omit<
+  Partial<SdkNode>,
+  "id" | "kind" | "settings"
+> & { settings?: Settings };
 
 export interface SdkOptions {
   newId?: () => string;
@@ -145,6 +152,29 @@ export class Sdk {
     }
     if (init.settings) Object.assign(settings, init.settings);
     if (Object.keys(settings).length > 0) out.settings = settings;
+    return out;
+  }
+
+  /**
+   * 造一个自定义 kind 的节点（引擎侧要先 defineKind 注册同名 kind）。
+   * kind 接受任意字符串；settings 的类型由调用方通过泛型给出，SDK 不按内置
+   * KIND_FIELDS 校验，字段契约交给引擎 defineKind.fields 在安装时校验。
+   */
+  customNode<Settings extends Record<string, unknown>>(
+    kind: string,
+    init: CustomNodeInit<Settings> = {} as CustomNodeInit<Settings>,
+  ): SdkNode {
+    // SdkNode.kind 保持封闭的 KindName 联合；自定义 kind 的合法性由引擎 defineKind/validate 负责。
+    const out: SdkNode = { id: this.newId(), kind: kind as KindName };
+    for (const [key, value] of Object.entries(init as Record<string, unknown>)) {
+      if (key === "settings") continue;
+      if (NODE_KEYS.has(key)) {
+        (out as unknown as Record<string, unknown>)[key] = value;
+      } else {
+        throw new Error("自定义 kind " + kind + " 的 init 只接受节点字段与 settings：" + key);
+      }
+    }
+    if (init.settings !== undefined) out.settings = { ...init.settings };
     return out;
   }
 

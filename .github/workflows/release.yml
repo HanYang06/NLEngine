@@ -26,8 +26,12 @@ jobs:
       contents: write
       id-token: write
       packages: write
+      pull-requests: read
     steps:
       - uses: actions/checkout@v7
+        with:
+          # 发布说明要读上一个 tag 与区间提交；浅克隆没有这些历史和 tag。
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -39,6 +43,11 @@ jobs:
           RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
         run: node tools/check-release.mjs "$RELEASE_TAG"
       - run: npm ci
+      - name: 检查发布说明
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+        run: node tools/check-release-notes.mjs "$RELEASE_TAG"
       - run: npm run check
       - run: npm run verify:pack
       - name: 找 Linux 浏览器

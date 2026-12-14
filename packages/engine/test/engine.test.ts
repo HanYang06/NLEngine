@@ -3,7 +3,7 @@ import { basicKinds } from "../../components-basic/src/index.ts";
 import { Engine } from "../src/engine.ts";
 import type { Node, TreeDocument } from "../src/types.ts";
 import { defineKind, type Kind } from "../src/kinds.ts";
-import { FakeHost, byId, count, texts, type FakeEl } from "./fake-host.ts";
+import { FakeHost, byId, count, textContent, texts, type FakeEl } from "./fake-host.ts";
 
 const id = (n: number) => n.toString(16).padStart(16, "0");
 
@@ -84,7 +84,7 @@ describe("装载", () => {
     expect(container.children.length).toBe(1);
     expect(byId(container, id(1))?.tag).toBe("div");
     expect(byId(container, id(2))?.attrs.get("data-kind")).toBe("column");
-    expect(byId(container, id(3))?.text).toBe("A");
+    expect(textContent(byId(container, id(3))!)).toBe("A");
   });
 
   it("按 order 排序，不按数组顺序", () => {
@@ -113,7 +113,7 @@ describe("单节点更新", () => {
     engine.patch(id(6), { "settings.text": "changed" });
     const after = byId(container, id(6))!;
     expect(after).toBe(before);
-    expect(after.text).toBe("changed");
+    expect(textContent(after)).toBe("changed");
   });
 
   it("连续 patch 十次也只动这一个元素", () => {
@@ -192,7 +192,7 @@ describe("局部树更新", () => {
 
     expect(byId(container, id(2))).toBe(nav);
     expect(byId(container, id(3))).toBe(btnA);
-    expect(byId(container, id(3))!.text).toBe("A2");
+    expect(textContent(byId(container, id(3))!)).toBe("A2");
     expect(host.created - created).toBe(0);
   });
 
@@ -232,7 +232,7 @@ describe("数据更新", () => {
 
     expect(byId(container, id(7))!.children.length).toBe(3);
     expect(byId(container, id(7))!.children[0]).toBe(first);
-    expect(host.created - created).toBe(1); // text 模板：每个条目一个元素
+    expect(host.created - created).toBe(2); // text 模板：每个条目一个节点（根 span + 内部文字 span）
     expect(texts(container)).toContain("three");
   });
 
@@ -375,7 +375,7 @@ describe("协议", () => {
     expect(resyncs).toEqual([1]);
     expect(engine.version).toBe(1);
     expect(codes).toEqual(["stale"]);
-    expect(byId(container, id(6))!.text).toBe("hello");
+    expect(textContent(byId(container, id(6))!)).toBe("hello");
   });
 
   it("事件从引擎推回去", () => {
@@ -420,6 +420,20 @@ describe("计数与回退可观测性", () => {
     expect(engine.counters.byCode.tree).toBeGreaterThanOrEqual(1);
     expect(faults.length).toBeGreaterThanOrEqual(3);
   });
+
+  it("kind 命名不合法时 fault 给出命名规则", () => {
+    const host = new FakeHost();
+    const container = host.create("div") as FakeEl;
+    const faults: string[] = [];
+    const engine = new Engine({ host, container, onFault: (e) => faults.push(e.message) });
+    engine.install({
+      schema: "nlframework.tree/1",
+      version: 1,
+      root: { id: id(1), kind: "badKind", order: 0 },
+    });
+    expect(faults.join("|")).toContain("节点 kind 不合法");
+    expect(faults.join("|")).toContain("^[a-z][a-z0-9_]*$");
+  });
 });
 
 describe("静态 bind", () => {
@@ -433,7 +447,7 @@ describe("静态 bind", () => {
       bind: { text: "greeting" },
     } as never);
     const { container } = setup(d);
-    expect(byId(container, id(20))!.text).toBe("你好");
+    expect(textContent(byId(container, id(20))!)).toBe("你好");
   });
 
   it("数据一变就跟着变，元素不重建", () => {
@@ -444,7 +458,7 @@ describe("静态 bind", () => {
     const before = byId(container, id(20))!;
     engine.applyData({ greeting: "再见" });
     expect(byId(container, id(20))).toBe(before);
-    expect(before.text).toBe("再见");
+    expect(textContent(before)).toBe("再见");
   });
 });
 
@@ -881,7 +895,7 @@ describe("深树", () => {
 
     expect(faults).toEqual([]);
     expect(engine.store.nodes.size).toBe(2001);
-    expect(byId(container, id(9000))?.text).toBe("底");
+    expect(textContent(byId(container, id(9000))!)).toBe("底");
 
     // 卸载同样走迭代：整棵删掉不留残余
     engine.remove((leaf as { id: string }).id);
@@ -1157,7 +1171,7 @@ describe("分块装载", () => {
     const engine = new Engine({ host, container, newId: () => (n++).toString(16).padStart(16, "0") });
     await engine.installChunked(doc(), { chunkSize: 2, schedule: async () => {} });
     engine.receive({ t: "patch", at: id(6), set: { "settings.text": "改过" } });
-    expect(byId(container, id(6))!.text).toBe("改过");
+    expect(textContent(byId(container, id(6))!)).toBe("改过");
     expect(engine.stats.patched).toBe(1);
   });
 });
@@ -1267,7 +1281,7 @@ describe("运行时异常隔离", () => {
     host.insert = original;
     engine.receive({ t: "patch", at: id(6), set: { "settings.text": "还能用" }, base: 1 });
     expect(engine.version).toBe(2);
-    expect(byId(container, id(6))!.text).toBe("还能用");
+    expect(textContent(byId(container, id(6))!)).toBe("还能用");
   });
 });
 
@@ -1364,6 +1378,186 @@ describe("表单 kind", () => {
     (d.root.layout![2]!.settings as Record<string, unknown>).options = "nope";
     engine.install(d);
     expect(faults.join("|")).toContain("类型不对");
+  });
+
+  const nativeDoc = (): TreeDocument => ({
+    schema: "nlframework.tree/1",
+    version: 1,
+    root: {
+      id: id(1),
+      kind: "column",
+      order: 0,
+      layout: [
+        {
+          id: id(2),
+          kind: "input",
+          order: 10,
+          settings: {
+            name: "email",
+            autocomplete: "email",
+            required: true,
+            readonly: true,
+            minlength: 3,
+            maxlength: 64,
+            pattern: "[^@]+@[^@]+",
+          },
+        },
+        {
+          id: id(3),
+          kind: "textarea",
+          order: 20,
+          settings: {
+            name: "bio",
+            autocomplete: "off",
+            required: true,
+            readonly: true,
+            minlength: 2,
+            maxlength: 200,
+          },
+        },
+        {
+          id: id(4),
+          kind: "select",
+          order: 30,
+          settings: {
+            name: "fruit",
+            autocomplete: "off",
+            required: true,
+            options: [{ value: "a", label: "A" }],
+          },
+        },
+      ],
+    },
+  });
+  function setupWithFaults(d: TreeDocument) {
+    const host = new FakeHost();
+    const container = host.create("div") as FakeEl;
+    const faults: string[] = [];
+    const engine = new Engine({ host, container, onFault: (e) => faults.push(e.name + ": " + e.message) });
+    engine.install(d);
+    return { host, container, engine, faults };
+  }
+
+  it("input：name/autocomplete/required/readonly/minlength/maxlength/pattern 落原生属性，可 patch 清除", () => {
+    const { container, engine, faults } = setupWithFaults(nativeDoc());
+    expect(faults).toEqual([]);
+    const el = byId(container, id(2))!;
+    expect(el.tag).toBe("input");
+    expect(el.attrs.get("name")).toBe("email");
+    expect(el.attrs.get("autocomplete")).toBe("email");
+    expect(el.attrs.get("minlength")).toBe("3");
+    expect(el.attrs.get("maxlength")).toBe("64");
+    expect(el.attrs.get("pattern")).toBe("[^@]+@[^@]+");
+    expect(el.props.get("required")).toBe(true);
+    expect(el.props.get("readOnly")).toBe(true);
+
+    engine.patch(
+      id(2),
+      {
+        "settings.name": "",
+        "settings.autocomplete": "",
+        "settings.pattern": "",
+        "settings.required": false,
+        "settings.readonly": false,
+      },
+      ["settings.minlength", "settings.maxlength"],
+    );
+    expect(el.attrs.get("name")).toBeUndefined();
+    expect(el.attrs.get("autocomplete")).toBeUndefined();
+    expect(el.attrs.get("pattern")).toBeUndefined();
+    expect(el.attrs.get("minlength")).toBeUndefined();
+    expect(el.attrs.get("maxlength")).toBeUndefined();
+    expect(el.props.get("required")).toBe(false);
+    expect(el.props.get("readOnly")).toBe(false);
+
+    engine.patch(id(2), { "settings.required": true, "settings.readonly": true });
+    expect(el.props.get("required")).toBe(true);
+    expect(el.props.get("readOnly")).toBe(true);
+  });
+
+  it("textarea：name/autocomplete/required/readonly/minlength/maxlength 落原生属性，可 patch 清除", () => {
+    const { container, engine, faults } = setupWithFaults(nativeDoc());
+    expect(faults).toEqual([]);
+    const el = byId(container, id(3))!;
+    expect(el.tag).toBe("textarea");
+    expect(el.attrs.get("name")).toBe("bio");
+    expect(el.attrs.get("autocomplete")).toBe("off");
+    expect(el.attrs.get("minlength")).toBe("2");
+    expect(el.attrs.get("maxlength")).toBe("200");
+    expect(el.props.get("required")).toBe(true);
+    expect(el.props.get("readOnly")).toBe(true);
+
+    engine.patch(
+      id(3),
+      {
+        "settings.name": "",
+        "settings.autocomplete": "",
+        "settings.required": false,
+        "settings.readonly": false,
+      },
+      ["settings.minlength", "settings.maxlength"],
+    );
+    expect(el.attrs.get("name")).toBeUndefined();
+    expect(el.attrs.get("autocomplete")).toBeUndefined();
+    expect(el.attrs.get("minlength")).toBeUndefined();
+    expect(el.attrs.get("maxlength")).toBeUndefined();
+    expect(el.props.get("required")).toBe(false);
+    expect(el.props.get("readOnly")).toBe(false);
+  });
+
+  it("select：name/autocomplete/required 落原生属性，可 patch 清除", () => {
+    const { container, engine, faults } = setupWithFaults(nativeDoc());
+    expect(faults).toEqual([]);
+    const el = byId(container, id(4))!;
+    expect(el.tag).toBe("select");
+    expect(el.attrs.get("name")).toBe("fruit");
+    expect(el.attrs.get("autocomplete")).toBe("off");
+    expect(el.props.get("required")).toBe(true);
+
+    engine.patch(id(4), {
+      "settings.name": "",
+      "settings.autocomplete": "",
+      "settings.required": false,
+    });
+    expect(el.attrs.get("name")).toBeUndefined();
+    expect(el.attrs.get("autocomplete")).toBeUndefined();
+    expect(el.props.get("required")).toBe(false);
+  });
+
+  it("P9-06：没有 setProp 的宿主退回布尔 attribute", () => {
+    const host = new FakeHost();
+    Object.defineProperty(host, "setProp", { value: undefined, configurable: true });
+    const container = host.create("div") as FakeEl;
+    const engine = new Engine({ host, container });
+    engine.install(nativeDoc());
+    const el = byId(container, id(2))!;
+    expect(el.attrs.get("required")).toBe("true");
+    expect(el.attrs.get("readonly")).toBe("true");
+    engine.patch(id(2), { "settings.required": false, "settings.readonly": false });
+    expect(el.attrs.get("required")).toBeUndefined();
+    expect(el.attrs.get("readonly")).toBeUndefined();
+  });
+
+  it("P9-06：表单字段类型不对整条 patch 被拒且不改 DOM", () => {
+    const { container, engine, faults } = setupWithFaults(nativeDoc());
+    const before = faults.length;
+    const input = byId(container, id(2))!;
+    const textarea = byId(container, id(3))!;
+    const select = byId(container, id(4))!;
+    engine.patch(id(2), { "settings.required": "yes" });
+    engine.patch(id(2), { "settings.minlength": "3" });
+    engine.patch(id(2), { "settings.name": 123 });
+    engine.patch(id(2), { "settings.pattern": 123 });
+    engine.patch(id(3), { "settings.maxlength": 1.5 });
+    engine.patch(id(4), { "settings.required": 1 });
+    expect(faults.length - before).toBeGreaterThanOrEqual(6);
+    expect(faults.filter((f) => f.startsWith("settings:")).length).toBeGreaterThanOrEqual(6);
+    expect(input.attrs.get("name")).toBe("email");
+    expect(input.attrs.get("minlength")).toBe("3");
+    expect(input.attrs.get("pattern")).toBe("[^@]+@[^@]+");
+    expect(input.props.get("required")).toBe(true);
+    expect(textarea.attrs.get("maxlength")).toBe("200");
+    expect(select.props.get("required")).toBe(true);
   });
 });
 
@@ -1728,6 +1922,159 @@ describe("组件第一批", () => {
     expect(el.attrs.get("src")).toBeUndefined();
   });
 
+  it("image：默认 loading=lazy / decoding=async；空串与缺省一样回落默认或清除可选属性", () => {
+    const d = rootWith([
+      { id: id(2), kind: "image", order: 10, settings: { src: "/a.png" } },
+      {
+        id: id(3),
+        kind: "image",
+        order: 20,
+        settings: {
+          src: "/b.png",
+          srcset: "",
+          sizes: "",
+          loading: "",
+          decoding: "",
+          fetch_priority: "",
+        },
+      },
+    ]);
+    const { container } = setup(d);
+    for (const n of [2, 3]) {
+      const el = byId(container, id(n))!;
+      expect(el.attrs.get("loading")).toBe("lazy");
+      expect(el.attrs.get("decoding")).toBe("async");
+      for (const attr of ["srcset", "sizes", "fetchpriority", "width", "height"]) {
+        expect(el.attrs.has(attr), attr).toBe(false);
+      }
+    }
+  });
+
+  it("image：显式 loading/decoding/srcset/sizes/fetch_priority 与数值宽高落到对应属性", () => {
+    const d = rootWith([
+      {
+        id: id(2),
+        kind: "image",
+        order: 10,
+        settings: {
+          src: "/hero.png",
+          alt: "主视觉",
+          srcset: "/hero-1x.png 1x, /hero-2x.png 2x",
+          sizes: "(min-width: 800px) 800px, 100vw",
+          loading: "eager",
+          decoding: "sync",
+          fetch_priority: "high",
+          width: 1280,
+          height: 720,
+        },
+      },
+    ]);
+    const { container } = setup(d);
+    const el = byId(container, id(2))!;
+    expect(el.attrs.get("loading")).toBe("eager");
+    expect(el.attrs.get("decoding")).toBe("sync");
+    expect(el.attrs.get("fetchpriority")).toBe("high");
+    expect(el.attrs.get("srcset")).toBe("/hero-1x.png 1x, /hero-2x.png 2x");
+    expect(el.attrs.get("sizes")).toBe("(min-width: 800px) 800px, 100vw");
+    expect(el.attrs.get("width")).toBe("1280");
+    expect(el.attrs.get("height")).toBe("720");
+    expect(el.attrs.get("src")).toBe("/hero.png");
+    expect(el.attrs.get("alt")).toBe("主视觉");
+  });
+
+  it("image：patch 覆盖并清除加载/响应式字段，loading/decoding 回落默认", () => {
+    const d = rootWith([
+      {
+        id: id(2),
+        kind: "image",
+        order: 10,
+        settings: {
+          src: "/hero.png",
+          srcset: "/hero-1x.png 1x",
+          sizes: "100vw",
+          loading: "eager",
+          decoding: "sync",
+          fetch_priority: "high",
+          width: 1280,
+          height: 720,
+        },
+      },
+    ]);
+    const { container, engine } = setup(d);
+    const el = byId(container, id(2))!;
+    engine.patch(id(2), {
+      "settings.srcset": "/hero-2x.png 2x",
+      "settings.sizes": "50vw",
+      "settings.loading": "lazy",
+      "settings.decoding": "auto",
+      "settings.fetch_priority": "low",
+      "settings.width": 640,
+      "settings.height": 360,
+    });
+    expect(el.attrs.get("srcset")).toBe("/hero-2x.png 2x");
+    expect(el.attrs.get("sizes")).toBe("50vw");
+    expect(el.attrs.get("loading")).toBe("lazy");
+    expect(el.attrs.get("decoding")).toBe("auto");
+    expect(el.attrs.get("fetchpriority")).toBe("low");
+    expect(el.attrs.get("width")).toBe("640");
+    expect(el.attrs.get("height")).toBe("360");
+    expect(byId(container, id(2))).toBe(el);
+
+    engine.patch(
+      id(2),
+      {
+        "settings.srcset": "",
+        "settings.sizes": "",
+        "settings.loading": "",
+        "settings.decoding": "",
+        "settings.fetch_priority": "",
+      },
+      ["settings.width", "settings.height"],
+    );
+    expect(el.attrs.get("srcset")).toBeUndefined();
+    expect(el.attrs.get("sizes")).toBeUndefined();
+    expect(el.attrs.get("fetchpriority")).toBeUndefined();
+    expect(el.attrs.get("width")).toBeUndefined();
+    expect(el.attrs.get("height")).toBeUndefined();
+    expect(el.attrs.get("loading")).toBe("lazy");
+    expect(el.attrs.get("decoding")).toBe("async");
+    expect(el.attrs.get("src")).toBe("/hero.png");
+    expect(byId(container, id(2))).toBe(el);
+
+    engine.patch(id(2), { "settings.loading": "eager", "settings.decoding": "sync" });
+    engine.patch(id(2), {}, ["settings.loading", "settings.decoding"]);
+    expect(el.attrs.get("loading")).toBe("lazy");
+    expect(el.attrs.get("decoding")).toBe("async");
+  });
+
+  it("image：更新时加载与响应式属性先于 src 写入", () => {
+    const d = rootWith([{ id: id(2), kind: "image", order: 10, settings: { src: "/old.png" } }]);
+    const { container, engine, host } = setup(d);
+    const el = byId(container, id(2))!;
+    const original = host.setAttr.bind(host);
+    const order: string[] = [];
+    host.setAttr = (target, name, value) => {
+      if (target === el) order.push(name);
+      original(target, name, value);
+    };
+    engine.patch(id(2), {
+      "settings.src": "/new.png",
+      "settings.loading": "eager",
+      "settings.decoding": "sync",
+      "settings.fetch_priority": "high",
+      "settings.srcset": "/new-1x.png 1x",
+      "settings.sizes": "100vw",
+      "settings.width": 320,
+      "settings.height": 180,
+    });
+    const srcAt = order.indexOf("src");
+    expect(srcAt).toBeGreaterThan(-1);
+    for (const name of ["loading", "decoding", "fetchpriority", "srcset", "sizes", "width", "height"]) {
+      expect(order.indexOf(name), name + " 应先于 src 写入").toBeGreaterThan(-1);
+      expect(order.indexOf(name), name + " 应先于 src 写入").toBeLessThan(srcAt);
+    }
+  });
+
   it("link：external 加 target/rel，危险 scheme 不写 href", () => {
     const d = rootWith([
       {
@@ -1818,5 +2165,217 @@ describe("组件第一批", () => {
     expect(byId(container, id(4))!.props.get("disabled")).toBe(true);
     expect(byId(container, id(5))!.children[0]!.props.get("disabled")).toBe(true);
     expect(byId(container, id(6))!.props.get("disabled")).toBe(true);
+  });
+});
+
+describe("文本 kind 与 layout 子节点共存（P9-01）", () => {
+  const CONTAINERS = [
+    { node: id(2), name: "text", text: "文本", key: "settings.text" },
+    { node: id(3), name: "button", text: "按钮", key: "settings.text" },
+    { node: id(4), name: "link", text: "链接", key: "settings.text" },
+    { node: id(5), name: "tab", text: "标签", key: "settings.label" },
+  ] as const;
+  const LAYOUT: Record<string, string[]> = {
+    [id(2)]: [id(30), id(31)],
+    [id(3)]: [id(32)],
+    [id(4)]: [id(33), id(34)],
+    [id(5)]: [id(35)],
+  };
+  const PURE = [
+    { node: id(6), text: "纯文本" },
+    { node: id(7), text: "纯按钮" },
+    { node: id(8), text: "纯链接" },
+    { node: id(9), text: "纯标签" },
+  ] as const;
+  const childIds = (root: FakeEl): Array<string | null> =>
+    root.children.slice(1).map((c) => c.attrs.get("data-nl-id") ?? null);
+
+  function compositionDoc(): TreeDocument {
+    return {
+      schema: "nlframework.tree/1",
+      version: 1,
+      root: {
+        id: id(1),
+        kind: "column",
+        order: 0,
+        layout: [
+          {
+            id: id(2),
+            kind: "text",
+            order: 10,
+            settings: { text: "文本" },
+            layout: [
+              { id: id(30), kind: "text", order: 10, settings: { text: "甲" } },
+              { id: id(31), kind: "text", order: 20, settings: { text: "乙" } },
+            ],
+          },
+          {
+            id: id(3),
+            kind: "button",
+            order: 20,
+            settings: { text: "按钮" },
+            layout: [{ id: id(32), kind: "text", order: 10, settings: { text: "丙" } }],
+          },
+          {
+            id: id(4),
+            kind: "link",
+            order: 30,
+            settings: { text: "链接", href: "https://example.com/a" },
+            layout: [
+              { id: id(33), kind: "text", order: 10, settings: { text: "丁" } },
+              { id: id(34), kind: "text", order: 20, settings: { text: "戊" } },
+            ],
+          },
+          {
+            id: id(5),
+            kind: "tab",
+            order: 40,
+            settings: { label: "标签", selected: true },
+            layout: [{ id: id(35), kind: "text", order: 10, settings: { text: "己" } }],
+          },
+          { id: id(6), kind: "text", order: 50, settings: { text: "纯文本" } },
+          { id: id(7), kind: "button", order: 60, settings: { text: "纯按钮" } },
+          { id: id(8), kind: "link", order: 70, settings: { text: "纯链接" } },
+          { id: id(9), kind: "tab", order: 80, settings: { label: "纯标签" } },
+        ],
+      },
+    };
+  }
+
+  function setupComposition() {
+    const host = new FakeHost();
+    const container = host.create("div") as FakeEl;
+    const faults: string[] = [];
+    const engine = new Engine({ host, container, onFault: (e) => faults.push(e.name + ": " + e.message) });
+    engine.install(compositionDoc());
+    return { host, container, engine, faults };
+  }
+
+  it("初始：文字在内部 span，layout 子节点照常挂上，内部 span 不占节点 id", () => {
+    const { container, engine, faults } = setupComposition();
+    expect(faults).toEqual([]);
+    for (const c of CONTAINERS) {
+      const root = byId(container, c.node)!;
+      const span = root.children[0]!;
+      expect(root.text).toBe("");
+      expect(span.tag).toBe("span");
+      expect(span.text).toBe(c.text);
+      expect(span.attrs.has("data-nl-id")).toBe(false);
+      expect(span.attrs.get("data-kind")).toBeUndefined();
+      expect(childIds(root)).toEqual(LAYOUT[c.node]);
+    }
+    expect(engine.store.nodes.size).toBe(15);
+    const domIds: string[] = [];
+    const walk = (el: FakeEl): void => {
+      const nid = el.attrs.get("data-nl-id");
+      if (nid) domIds.push(nid);
+      for (const child of el.children) walk(child);
+    };
+    walk(container);
+    expect(domIds).toHaveLength(engine.store.nodes.size);
+  });
+
+  it("没有 layout 子节点时纯文本照常显示，空文字也保留内部 span", () => {
+    const { container, engine, faults } = setupComposition();
+    for (const pure of PURE) {
+      const root = byId(container, pure.node)!;
+      expect(root.children).toHaveLength(1);
+      expect(root.children[0]!.tag).toBe("span");
+      expect(textContent(root)).toBe(pure.text);
+    }
+    engine.patch(id(6), { "settings.text": "" });
+    expect(faults).toEqual([]);
+    expect(textContent(byId(container, id(6))!)).toBe("");
+    expect(byId(container, id(6))!.children).toHaveLength(1);
+  });
+
+  it("patch 文本：四类 kind 只改文字，根、内部 span、子节点身份与顺序都不变", () => {
+    const { container, engine, faults } = setupComposition();
+    const before = new Map<string, { root: FakeEl; span: FakeEl; kids: FakeEl[] }>();
+    for (const c of CONTAINERS) {
+      const root = byId(container, c.node)!;
+      before.set(c.node, { root, span: root.children[0]!, kids: root.children.slice(1) });
+    }
+    for (const c of CONTAINERS) engine.patch(c.node, { [c.key]: c.text + "（新）" });
+    expect(faults).toEqual([]);
+    for (const c of CONTAINERS) {
+      const root = byId(container, c.node)!;
+      const old = before.get(c.node)!;
+      expect(root).toBe(old.root);
+      expect(root.children[0]).toBe(old.span);
+      expect(old.span.text).toBe(c.text + "（新）");
+      expect(root.children).toHaveLength(old.kids.length + 1);
+      old.kids.forEach((kid, i) => expect(root.children[i + 1]).toBe(kid));
+      expect(childIds(root)).toEqual(LAYOUT[c.node]);
+    }
+  });
+
+  it("patch href：链接文字与 layout 子节点仍在，元素身份不变", () => {
+    const { container, engine, faults } = setupComposition();
+    const link = byId(container, id(4))!;
+    const span = link.children[0]!;
+    const kids = link.children.slice(1);
+    engine.patch(id(4), { "settings.href": "https://example.org/next" });
+    expect(faults).toEqual([]);
+    expect(byId(container, id(4))).toBe(link);
+    expect(link.attrs.get("href")).toBe("https://example.org/next");
+    expect(link.children[0]).toBe(span);
+    expect(span.text).toBe("链接");
+    expect(link.children).toHaveLength(kids.length + 1);
+    kids.forEach((kid, i) => expect(link.children[i + 1]).toBe(kid));
+    expect(childIds(link)).toEqual(LAYOUT[id(4)]);
+  });
+
+  it("空文本：清空后内部 span 与 layout 子节点仍在，也能再写回文字", () => {
+    const { container, engine, faults } = setupComposition();
+    const spans = new Map<string, FakeEl>();
+    const kids = new Map<string, FakeEl[]>();
+    for (const c of CONTAINERS) {
+      const root = byId(container, c.node)!;
+      spans.set(c.node, root.children[0]!);
+      kids.set(c.node, root.children.slice(1));
+    }
+    for (const c of CONTAINERS) engine.patch(c.node, { [c.key]: "" });
+    expect(faults).toEqual([]);
+    for (const c of CONTAINERS) {
+      const root = byId(container, c.node)!;
+      expect(root.children[0]).toBe(spans.get(c.node));
+      expect(root.children[0]!.text).toBe("");
+      expect(childIds(root)).toEqual(LAYOUT[c.node]);
+      kids.get(c.node)!.forEach((kid, i) => expect(root.children[i + 1]).toBe(kid));
+    }
+    engine.patch(id(2), { "settings.text": "写回" });
+    expect(byId(container, id(2))!.children[0]!.text).toBe("写回");
+    expect(childIds(byId(container, id(2))!)).toEqual(LAYOUT[id(2)]);
+  });
+
+  it("增删/重排 layout 子节点：文字部分始终在最前，子节点元素复用", () => {
+    const { container, engine, faults } = setupComposition();
+    let next = 90;
+    for (const c of CONTAINERS) {
+      const root = byId(container, c.node)!;
+      const span = root.children[0]!;
+      const original = root.children.slice(1);
+      const first = LAYOUT[c.node]![0]!;
+      const addedId = id(next++);
+      engine.insert(c.node, { id: addedId, kind: "text", order: 99, settings: { text: "新子节点" } });
+      expect(root.children[0]).toBe(span);
+      expect(childIds(root)).toEqual([...LAYOUT[c.node]!, addedId]);
+      for (const el of original) expect(root.children).toContain(el);
+
+      engine.move(addedId, c.node, undefined, first);
+      const added = byId(container, addedId)!;
+      expect(root.children[0]).toBe(span);
+      expect(root.children[1]).toBe(added);
+      expect(childIds(root)).toEqual([addedId, ...LAYOUT[c.node]!]);
+      for (const el of original) expect(root.children).toContain(el);
+
+      engine.remove(first);
+      expect(root.children[0]).toBe(span);
+      expect(root.children).toContain(added);
+      expect(childIds(root)).toEqual([addedId, ...LAYOUT[c.node]!.slice(1)]);
+      expect(span.text).toBe(c.text);
+    }
+    expect(faults).toEqual([]);
   });
 });

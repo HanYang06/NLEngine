@@ -64,6 +64,7 @@
 ## 相关
 
 - [one-representation.md](one-representation.md)：为什么编译产物还是树。
+- [ssr.md](ssr.md)：服务端生成首屏 HTML 时，同一引擎、序列化与 hydration 的边界。
 - [windowing.md](windowing.md)：目前已经落地的窗口化。
 - [long-task.md](long-task.md)：目前已经落地的分块装载。
 - [status.md](../status.md)：当前实际能力与证据。

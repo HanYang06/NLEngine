@@ -90,6 +90,9 @@ function randomId(): Id {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+/** DOM 里不冒泡的 enter/leave 事件：dispatch 只调用目标节点自己的 handler，不沿祖先链。 */
+const OWN_TARGET_ONLY_EVENTS = new Set(["mouseenter", "mouseleave", "pointerenter", "pointerleave"]);
+
 function mergePreview(oldValue: unknown, patchValue: unknown): unknown {
   if (patchValue === undefined) return oldValue;
   if (patchValue === null) return undefined;
@@ -483,7 +486,7 @@ export class Engine {
     return issues;
   }
 
-  /** aria-labelledby / describedBy / tab.controls 的 IDREF 必须是现存节点 id（空格分隔）。 */
+  /** a11y 的 labelledBy / describedBy / controls / errormessage 与 tab.controls 的 IDREF 必须是现存节点 id（空格分隔）。 */
   private referenceNodeIssues(node: unknown, known: Set<string>): ValidationIssue[] {
     if (!isRecord(node)) return [];
     const issues: ValidationIssue[] = [];
@@ -503,6 +506,8 @@ export class Engine {
     if (isRecord(node.a11y)) {
       check(node.a11y.labelledBy, "a11y.labelledBy");
       check(node.a11y.describedBy, "a11y.describedBy");
+      check(node.a11y.controls, "a11y.controls");
+      check(node.a11y.errormessage, "a11y.errormessage");
     }
     if (node.kind === "tab" && isRecord(node.settings)) check(node.settings.controls, "tab.controls");
     return issues;
@@ -1399,8 +1404,9 @@ export class Engine {
     }
     let cur = this.store.get(nodeId);
     let prevented = false;
+    const bubbles = !OWN_TARGET_ONLY_EVENTS.has(type);
     while (cur) {
-      const raw = cur.node.on?.[type];
+      const raw = cur.node.on?.[type as keyof NonNullable<Node["on"]>];
       if (raw) {
         const spec = typeof raw === "string" ? { action: raw, prevent: undefined, stop: undefined } : raw;
         const handlerId = cur.node.id;
@@ -1421,6 +1427,7 @@ export class Engine {
         if (spec.prevent === true) prevented = true;
         if (spec.stop === true) break;
       }
+      if (!bubbles) break;
       cur = cur.parent ? this.store.get(cur.parent) : undefined;
     }
     return prevented;

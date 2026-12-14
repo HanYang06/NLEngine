@@ -56,12 +56,26 @@ export interface KindSettingsMap {
     src?: string;
     alt?: string;
     fit?: string;
+    srcset?: string;
+    sizes?: string;
+    loading?: string;
+    decoding?: string;
+    fetch_priority?: string;
+    width?: number;
+    height?: number;
   };
   input: {
     placeholder?: string;
     value?: string;
     type?: string;
     disabled?: boolean;
+    name?: string;
+    autocomplete?: string;
+    required?: boolean;
+    readonly?: boolean;
+    minlength?: number;
+    maxlength?: number;
+    pattern?: string;
   };
   link: {
     text?: string;
@@ -85,6 +99,9 @@ export interface KindSettingsMap {
     value?: string;
     options?: SelectOption[];
     disabled?: boolean;
+    name?: string;
+    autocomplete?: string;
+    required?: boolean;
   };
   spinner: {
     label?: string;
@@ -104,6 +121,12 @@ export interface KindSettingsMap {
     value?: string;
     rows?: number;
     disabled?: boolean;
+    name?: string;
+    autocomplete?: string;
+    required?: boolean;
+    readonly?: boolean;
+    minlength?: number;
+    maxlength?: number;
   };
 }
 
@@ -116,18 +139,18 @@ export const KIND_FIELDS: Record<string, Record<string, SettingType>> = {
   checkbox: { label: "string", checked: "boolean", disabled: "boolean" },
   column: {  },
   grid: { columns: "string", rows: "string", areas: "string", auto_flow: "string", auto_rows: "string", auto_columns: "string" },
-  image: { src: "string", alt: "string", fit: "string" },
-  input: { placeholder: "string", value: "string", type: "string", disabled: "boolean" },
+  image: { src: "string", alt: "string", fit: "string", srcset: "string", sizes: "string", loading: "string", decoding: "string", fetch_priority: "string", width: "integer", height: "integer" },
+  input: { placeholder: "string", value: "string", type: "string", disabled: "boolean", name: "string", autocomplete: "string", required: "boolean", readonly: "boolean", minlength: "integer", maxlength: "integer", pattern: "string" },
   link: { text: "string", href: "string", external: "boolean" },
   list: {  },
   modal: { open: "boolean" },
   radio: { label: "string", value: "string", options: "options", disabled: "boolean" },
   row: { spread: "boolean" },
-  select: { value: "string", options: "options", disabled: "boolean" },
+  select: { value: "string", options: "options", disabled: "boolean", name: "string", autocomplete: "string", required: "boolean" },
   spinner: { label: "string" },
   tab: { label: "string", selected: "boolean", controls: "string" },
   tabs: {  },
   text: { text: "string", kind: "string" },
-  textarea: { placeholder: "string", value: "string", rows: "integer", disabled: "boolean" },
+  textarea: { placeholder: "string", value: "string", rows: "integer", disabled: "boolean", name: "string", autocomplete: "string", required: "boolean", readonly: "boolean", minlength: "integer", maxlength: "integer" },
 };
 
