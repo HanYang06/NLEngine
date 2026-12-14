@@ -1,6 +1,6 @@
-# 组件：引擎只带核心，业务自己带
+# 组件（kind）：分层、契约与扩展
 
-## 现在有哪两层
+## 分层
 
 | 层                 | 包                          | 组件                                                                                                                                                                                  |
 | ------------------ | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -14,7 +14,7 @@
 
 历史上 `kinds.json` 里有过 25 个 kind（audio / waveform / hotkey / tile …），那是从隔壁项目复制来的界面，不是这个引擎该决定的东西，已经删掉。
 
-## 契约源在哪
+## 契约来源
 
 ```
 schema/tree/kinds.json
@@ -57,7 +57,7 @@ const card = defineKind({
 
 表单 kind 保持受控快照：settings 里的 value/checked 是应用给的期望值，用户事件的 `payload` 带回 value/checked，应用再 patch；引擎不私藏表单状态。`radio` / `select` 的选项按 value 复用，改 value 或 disabled 不会重建元素；options 的重复 value 会被契约校验拒绝。
 
-## 加一个组件要动哪几处
+## 加一个组件要改哪些地方
 
 核心组件（改引擎）：
 
@@ -72,19 +72,19 @@ const card = defineKind({
 2. `new Engine({ host, container, kinds: { ...basicKinds, ...myKinds } })`
 3. 自己的 CSS；类名建议加前缀，别和 `nl-card` 这类通用名撞（布局包自己的卡片已经改叫 `nl-layout-card`）
 
-## order：权威顺序是 order，不是 layout
+## order 与 layout
 
 - 引擎按 `order` 升序排兄弟；同 `order` 时用 id 兜底。
 - `order` 在 schema 里可省：`Sdk.document()` 会按 layout 位置补 `10 / 20 / 30…`，
-  引擎装载时也会归一化；`replace` / `insert` / `move` 之后顺序按 `order` 稳定（P1-01 完成）。
+  引擎装载时也会归一化；`replace` / `insert` / `move` 之后顺序按 `order` 稳定。
 
-## 树格式的重置
+## 已移除的旧字段
 
 - `chain`（结构地址）和 `ledger`（归属表）是派生数据，已从线格式删掉；父链由树本身表达。
 - `partial` 文档（`mount.mode: append | replace`）已从 schema 与样本里删掉——引擎从没实现过它；
-  节点上的 `emit` / `source` 也一并删除，不再有「有类型、没行为」的字段（P1-09）。
+  节点上的 `emit` / `source` 也一并删除，不再有「有类型、没行为」的字段。
 
-## 兜住它的测试
+## 相关测试
 
 - 「注册表与 kinds.json 一一对应」——少一个实现、多一个契约，`npm test` 立刻红
 - 「每个 kind 都能造出元素并更新」——防止某个 kind 写了一半

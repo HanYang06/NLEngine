@@ -1,37 +1,84 @@
-# 文档索引
+# NLFramework 内部文档
 
-当前进度只看两处：[status.md](status.md)（能力与证据）、[backlog.md](backlog.md)（排期）。
+这是给维护者和 agent 看的项目内部文档，不是对外使用教程。它回答三件事：现在做到哪了、接下来做什么、为什么这么做。
 
-| 文档                                                     | 讲什么                                              | 类型                                 |
-| -------------------------------------------------------- | --------------------------------------------------- | ------------------------------------ |
-| [../README.md](../README.md)                             | 怎么装、怎么跑、仓库长什么样                        | 入口                                 |
-| [status.md](status.md)                                   | 每项能力的实现状态、验证证据、已知缺口              | 现状（唯一状态源）                   |
-| [backlog.md](backlog.md)                                 | 按 P1–P5 排的待办与验收标准                         | 现状（唯一排期源）                   |
-| [testing.md](testing.md)                                 | 测试分层、命令、覆盖率口径、样本与 CI               | 现状                                 |
-| [release.md](release.md)                                 | 发布口径、包顺序、`alpha` 预发布 tag 与发布前后检查 | 现状（流程）                         |
-| [releases/v0.1.0-alpha.md](releases/v0.1.0-alpha.md)     | 首个公开 alpha 的发布说明                           | 发布说明                             |
-| [releases/v0.1.0-alpha.2.md](releases/v0.1.0-alpha.2.md) | 0.1.0-alpha.2 的发布说明                            | 发布说明                             |
-| [dogfood-0.1.0-alpha.md](dogfood-0.1.0-alpha.md)         | 0.1.0-alpha 的外部 dogfood 记录与回填               | 现状                                 |
-| [api.md](api.md)                                         | Engine / Host / Kind / Sdk / 协议 / 错误码          | 现状                                 |
-| [kinds.md](kinds.md)                                     | 组件契约为什么只剩这些、加一个组件要动哪几处        | 现状                                 |
-| [accessibility.md](accessibility.md)                     | DOM id、label 关联、焦点与模态生命周期              | 现状                                 |
-| [events.md](events.md)                                   | 事件名表、结构化载荷与当前传播语义                  | 现状                                 |
-| [responsive.md](responsive.md)                           | 响应式谁负责、断点与盒模型、视口协议、移动端基线    | 现状（设计口径）                     |
-| [engine-core.md](engine-core.md)                         | 骨架树、位置、换页时 DOM 怎么动                     | 现状                                 |
-| [one-representation.md](one-representation.md)           | 为什么只要树和 DOM 两个表示                         | 设计理由                             |
-| [update-and-fallback.md](update-and-fallback.md)         | 四种更新的优先级、失败就跳级回退                    | 设计理由（可观测性未落地，见 P2-08） |
-| [windowing.md](windowing.md)                             | 五万条只渲染看得见的那段，谁算可见区间              | 现状                                 |
-| [data-shape.md](data-shape.md)                           | 数组形态与 map 形态的更新成本差                     | 现状                                 |
-| [long-task.md](long-task.md)                             | 长任务现状：分块装载解决了什么、还留着什么口子      | 现状                                 |
-| [first-paint.md](first-paint.md)                         | 首屏瓶颈拆解与构建期编译方案                        | 设计稿（未落地）                     |
-| [pitfalls.md](pitfalls.md)                               | 前人踩过的坑 + 我们自己踩过的坑，逐条对照           | 历史教训                             |
-| [sdk-and-loop.md](sdk-and-loop.md)                       | SDK 的职责边界、一次点击走完一圈                    | 现状（高层层部分为实验）             |
-| [remote.md](remote.md)                                   | SDK 在服务端、引擎在浏览器，只交换 JSON             | 现状                                 |
-| [tech-stack.md](tech-stack.md)                           | 借什么（浏览器/TS/测试）、自己写什么                | 设计理由                             |
+## 先看哪一页
+
+| 你要做的事                                        | 先读                                                                                                           |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| 看某项能力做到哪、证据、缺口                      | [status.md](status.md)                                                                                         |
+| 认领下一件事、看验收标准                          | [backlog.md](backlog.md)                                                                                       |
+| 按规矩写或改文档                                  | [process/writing.md](process/writing.md)                                                                       |
+| 跑测试、加测试                                    | [process/testing.md](process/testing.md)                                                                       |
+| 发一个版本                                        | [process/release.md](process/release.md)                                                                       |
+| 查公开 API、Engine、Host、kind、SDK、协议、错误码 | [reference/api.md](reference/api.md)                                                                           |
+| 加或改一个组件，查组件分层                        | [reference/kinds.md](reference/kinds.md)                                                                       |
+| 查事件名、事件载荷、传播语义                      | [reference/events.md](reference/events.md)                                                                     |
+| 改无障碍、焦点、模态                              | [reference/accessibility.md](reference/accessibility.md)                                                       |
+| 改响应式、断点、视口、布局字段                    | [reference/responsive.md](reference/responsive.md)、[reference/slot.md](reference/slot.md)                     |
+| 改引擎语义、换页、更新、数据                      | [design/engine-core.md](design/engine-core.md)、[design/update-and-fallback.md](design/update-and-fallback.md) |
+| 看哪些坑已经踩过、怎么防的                        | [history/pitfalls.md](history/pitfalls.md)                                                                     |
+
+## 目录
+
+### 现状与队列（单一来源）
+
+| 文档                     | 内容                                                                                                        |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| [status.md](status.md)   | 能力现状、验证证据、已知缺口。唯一状态表，其他文档只链接不复述。                                            |
+| [backlog.md](backlog.md) | 未完成事项、验收标准、状态。唯一队列；完成记录在 [history/backlog-archive.md](history/backlog-archive.md)。 |
+
+### reference/ — 契约与参考
+
+| 文档                                                     | 内容                                                                    |
+| -------------------------------------------------------- | ----------------------------------------------------------------------- |
+| [reference/api.md](reference/api.md)                     | Engine、Host、Kind、SDK 的公开面，主题、协议消息、错误码与 Python SDK。 |
+| [reference/slot.md](reference/slot.md)                   | `slot` 节点布局字段及其 CSS 对应关系；字段以协议类型和 schema 为准。    |
+| [reference/kinds.md](reference/kinds.md)                 | 核心与基础组件分层、契约生成、加 kind 的步骤。                          |
+| [reference/events.md](reference/events.md)               | 事件名、payload 字段、传播与冒泡语义。                                  |
+| [reference/accessibility.md](reference/accessibility.md) | DOM id、可访问名称、焦点与模态生命周期。                                |
+| [reference/responsive.md](reference/responsive.md)       | 响应式的职责划分、断点、视口协议、容器查询、移动端基线。                |
+
+### design/ — 设计与取舍
+
+| 文档                                                           | 内容                                     |
+| -------------------------------------------------------------- | ---------------------------------------- |
+| [design/engine-core.md](design/engine-core.md)                 | 骨架树、页面位置、换页时 DOM 怎么处理。  |
+| [design/one-representation.md](design/one-representation.md)   | 为什么只保留树与 DOM 两个表示。          |
+| [design/update-and-fallback.md](design/update-and-fallback.md) | 四种更新的优先级、失败回退与可观测性。   |
+| [design/data-shape.md](design/data-shape.md)                   | 数组与 map 数据形态的更新成本。          |
+| [design/windowing.md](design/windowing.md)                     | 窗口化的分工、限制与变高行的替代方案。   |
+| [design/long-task.md](design/long-task.md)                     | 大树装载的分块调度，以及仍未解决的部分。 |
+| [design/sdk-and-loop.md](design/sdk-and-loop.md)               | SDK 的职责边界、一次交互的完整链路。     |
+| [design/remote.md](design/remote.md)                           | 服务端 SDK 加浏览器引擎的远程驱动。      |
+| [design/tech-stack.md](design/tech-stack.md)                   | 依赖边界：借什么、写什么、为什么。       |
+| [design/first-paint.md](design/first-paint.md)                 | 首屏优化的设计稿，未实现。               |
+
+### process/ — 流程与约定
+
+| 文档                                     | 内容                                                     |
+| ---------------------------------------- | -------------------------------------------------------- |
+| [process/writing.md](process/writing.md) | 内部文档的写作规则：类型、位置、长度、语气、单一事实源。 |
+| [process/testing.md](process/testing.md) | 测试分层、命令、覆盖率口径、样本与 CI。                  |
+| [process/release.md](process/release.md) | 包与版本、发布前检查、自动发布与发布后验证。             |
+
+### history/ — 历史记录
+
+| 文档                                                                     | 内容                                       |
+| ------------------------------------------------------------------------ | ------------------------------------------ |
+| [history/pitfalls.md](history/pitfalls.md)                               | 前人踩过的坑，以及我们自己踩过并修掉的坑。 |
+| [history/backlog-archive.md](history/backlog-archive.md)                 | 已完成的待办与验收记录，只是历史。         |
+| [history/dogfood-0.1.0-alpha.md](history/dogfood-0.1.0-alpha.md)         | 0.1.0-alpha 的外部 dogfood 记录与回填。    |
+| [history/releases/v0.1.0-alpha.md](history/releases/v0.1.0-alpha.md)     | 首个公开 alpha 的发布说明。                |
+| [history/releases/v0.1.0-alpha.2.md](history/releases/v0.1.0-alpha.2.md) | 0.1.0-alpha.2 的发布说明。                 |
+
+历史文档只用于了解背景，不能当作现在的契约；和现状冲突时，以 [status.md](status.md) 和 reference/ 为准。
 
 ## 维护约定
 
-- 新增能力：先在 [status.md](status.md) 加一行，再在 [backlog.md](backlog.md) 关掉对应条目。
-- 新增文档：在本表登记，并标注类型（现状 / 设计稿 / 历史教训）。
-- 不在文档里写「将来会做」；将来只写在 [backlog.md](backlog.md)。
-- `npm run check:docs` 会检查索引与状态表的可核对项（链接、编号、证据路径）。
+- 新增文档之前先看能不能并入已有文档；确需新文件，放进对应目录并在本页登记。
+- 能力状态只写 [status.md](status.md)，队列只写 [backlog.md](backlog.md)，字段和消息契约只写 reference/。
+- reference/、design/、process/ 里不写 backlog 编号，也不写“以后会做”的清单；计划和缺口统一由 backlog 管理。
+- 行为描述要对得上代码或测试；改了行为，就在同一次改动里更新对应文档和 status。
+- 过时内容移进 history/，不要继续留在现状文档里，也不要悄悄删掉证据。
+- 写法细则见 [process/writing.md](process/writing.md)；改完跑 `npm run check:docs`。

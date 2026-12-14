@@ -1,6 +1,6 @@
-# 测试与验收：分层、命令和口径
+# 测试与验收
 
-这篇讲「哪里测什么、命令怎么跑、失败看哪里」。能力状态与证据仍在 [status.md](status.md)，待办在 [backlog.md](backlog.md)。
+这篇讲「哪里测什么、命令怎么跑、失败看哪里」。能力状态与证据仍在 [status.md](../status.md)，待办在 [backlog.md](../backlog.md)。
 
 ## 分层
 
@@ -21,7 +21,7 @@
 - `npm run check:ci`：clean 后从生成物检查开始跑 `check`
 - `npm test`：单测；`npm run test:coverage` 带 v8 覆盖率与阈值
 - `npm run test:py`：Python SDK 的 `unittest`（零额外依赖）
-- `npm run verify:all`：八个端到端脚本顺序跑；`NL_SKIP_PY=1` 跳过 Python
+- `npm run verify:all`：全部端到端脚本顺序跑；`NL_SKIP_PY=1` 跳过 Python
 - `npm run verify:foundation`：基础契约 fixture（载荷、表单焦点、a11y 名称、slot/grid/定位）并用 dev-only 的 `tools/vendor/axe.min.js` 跑 0 critical
 - 找不到浏览器时以退出码 2 提示设置 `NL_BROWSER`
 
@@ -59,10 +59,10 @@
 2. SDK / 高层层放 `packages/sdk-ts/test/`，优先复用现有 `setup()`。
 3. 门禁脚本的负例放 `tools/test/`，用临时目录造 fixture。
 4. 断言失败要能看出「哪个节点、哪个字段、期望什么」；不要写只断言 `true` 的用例。
-5. 新能力先更新 [status.md](status.md) 的证据，再在 [backlog.md](backlog.md) 关条目。
+5. 新能力先更新 [status.md](../status.md) 的证据；验收通过后，把 [backlog.md](../backlog.md) 里对应的行移到 [history/backlog-archive.md](../history/backlog-archive.md)。
 
 ## 已知缺口
 
-- `host-dom.ts` 没有单测，只有 e2e；没有自动化可访问性审计（axe）。
+- `host-dom.ts` 没有单测，只有 e2e；axe 检查只在 `verify:foundation` 里跑，真机走查还没有自动化。
 - API 快照只锁导出名，不锁签名；类型级契约仍靠 `tsc`。
 - 没有视觉回归与跨浏览器（Firefox/WebKit）矩阵。

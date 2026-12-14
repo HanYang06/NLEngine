@@ -1,4 +1,4 @@
-# 远程驱动：SDK 在服务端，引擎在浏览器
+# 远程驱动：服务端 SDK 与浏览器引擎
 
 消息全是 JSON，所以两边跑在哪无所谓。仓库里有一个能跑的样例：`npm run remote`。
 
@@ -66,7 +66,7 @@ Python 版最少要实现：
 
 ## 仓库里的 Python SDK
 
-`packages/sdk-py/src/nl_sdk/` 是同一套东西的 Python 版（方法覆盖与差异见 [api.md](api.md#python)）；`uv sync` 或 `PYTHONPATH=packages/sdk-py/src` 都能导入：
+`packages/sdk-py/src/nl_sdk/` 是同一套东西的 Python 版（方法覆盖与差异见 [api.md](../reference/api.md#python)）；`uv sync` 或 `PYTHONPATH=packages/sdk-py/src` 都能导入：
 
 ```python
 from nl_sdk import Sdk

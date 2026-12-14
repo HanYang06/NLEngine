@@ -10,4 +10,4 @@ npm i @hanyang06/protocol
 import type { TreeDocument, InboundMessage, OutboundMessage } from "@hanyang06/protocol";
 ```
 
-`@hanyang06/engine` 与 `@hanyang06/sdk` 共用这一份定义。协议说明见仓库 `docs/api.md`。
+`@hanyang06/engine` 与 `@hanyang06/sdk` 共用这一份定义。协议说明见仓库 `docs/reference/api.md`。

@@ -15,5 +15,5 @@
 ## 文档与证据
 
 - [ ] 改了行为时更新了 `docs/status.md` 证据 / 缺口
-- [ ] 对应的 `docs/backlog.md` 行已更新（或说明不需要）
+- [ ] 对应的 `docs/backlog.md` 行已更新（完成则移入 `docs/history/backlog-archive.md`，或说明不需要）
 - [ ] 生成物 / API 快照同步（如适用）

@@ -52,7 +52,7 @@ function exportsOf(dir) {
 const apiDir = join(ROOT, "api");
 if (!existsSync(apiDir)) mkdirSync(apiDir);
 const errors = [];
-const docs = readFileSync(join(ROOT, "docs", "api.md"), "utf8");
+const docs = readFileSync(join(ROOT, "docs", "reference", "api.md"), "utf8");
 
 for (const pkg of PACKAGES) {
   let rows;
@@ -87,7 +87,7 @@ for (const pkg of PACKAGES) {
     if (!row.startsWith("value ")) continue;
     const name = row.slice("value ".length);
     if (!new RegExp("(?<![A-Za-z0-9_])" + name + "(?![A-Za-z0-9_])").test(docs)) {
-      errors.push("docs/api.md 没写公共导出：" + pkg.name + " " + name);
+      errors.push("docs/reference/api.md 没写公共导出：" + pkg.name + " " + name);
     }
   }
 }

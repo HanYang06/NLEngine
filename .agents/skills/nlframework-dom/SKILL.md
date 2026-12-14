@@ -57,12 +57,12 @@ The engine core is DOM-agnostic. The browser layer is thin, and regressions here
 ## Quick change map
 
 - New Host operation: `host.ts` → `host-dom.ts` → `fake-host.ts` → core or kind test → real-browser test for actual DOM behavior → app wiring if required.
-- New built-in kind: `schema/tree/kinds.json` → `packages/engine/src/kinds.ts` → `packages/engine/styles/base.css` → `npm run gen` → registry, behavior, and gallery/e2e coverage. Follow `docs/kinds.md`.
+- New built-in kind: `schema/tree/kinds.json` → `packages/engine/src/kinds.ts` → `packages/engine/styles/base.css` → `npm run gen` → registry, behavior, and gallery/e2e coverage. Follow `docs/reference/kinds.md`.
 - Browser-only bug: reproduce in a `verify*` script or a focused script using the shared harness, fix the adapter or kind, then rerun the affected scripts. Do not bury a browser workaround in the engine core.
 
 ## References
 
-- [docs/kinds.md](../../../docs/kinds.md) — components, contract generation, and adding a kind.
-- [docs/pitfalls.md](../../../docs/pitfalls.md) — known DOM, identity, IME, and memory failure modes.
-- [docs/responsive.md](../../../docs/responsive.md) and [docs/windowing.md](../../../docs/windowing.md) — layout and scrolling limits.
-- [docs/engine-core.md](../../../docs/engine-core.md) — pages, positions, parked subtrees, and cleanup.
+- [docs/reference/kinds.md](../../../docs/reference/kinds.md) — components, contract generation, and adding a kind.
+- [docs/history/pitfalls.md](../../../docs/history/pitfalls.md) — known DOM, identity, IME, and memory failure modes.
+- [docs/reference/responsive.md](../../../docs/reference/responsive.md) and [docs/design/windowing.md](../../../docs/design/windowing.md) — layout and scrolling limits.
+- [docs/design/engine-core.md](../../../docs/design/engine-core.md) — pages, positions, parked subtrees, and cleanup.

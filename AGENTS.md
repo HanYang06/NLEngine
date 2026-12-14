@@ -9,7 +9,7 @@ NLFramework (NL for short) is a UI framework; the engine is its runtime core. It
 - Input is a serializable tree; output is live DOM. There is one tree and one path from tree to DOM.
 - The engine owns node identity, update semantics, collections, page parking, events, and faults. SDKs build trees and send messages; they do not evaluate data or touch DOM. The browser owns layout.
 - The engine runtime stays dependency-free.
-- Current capability status lives only in [docs/status.md](docs/status.md). The work queue lives only in [docs/backlog.md](docs/backlog.md). [docs/README.md](docs/README.md) indexes every design document.
+- Current capability status lives only in [docs/status.md](docs/status.md). The open work queue lives only in [docs/backlog.md](docs/backlog.md); completed items are kept in [docs/history/backlog-archive.md](docs/history/backlog-archive.md). [docs/README.md](docs/README.md) indexes every internal document.
 
 ## Repository map
 
@@ -23,7 +23,7 @@ NLFramework (NL for short) is a UI framework; the engine is its runtime core. It
 | `packages/components-basic/`, `packages/theme/` | Optional basic kinds and styles, and the theme controller.                                                         |
 | `apps/`                                         | Demo, gallery, notes, remote, and responsive examples; these are consumers and e2e targets, not core.              |
 | `tools/`                                        | Generators, browser harnesses, benchmarks, and quality gates.                                                      |
-| `docs/`                                         | Index, status, backlog, and design rationale.                                                                      |
+| `docs/`                                         | Internal docs: index, status, backlog, reference, design rationale, process, history.                              |
 
 ## Commands
 
@@ -49,7 +49,7 @@ NLFramework (NL for short) is a UI framework; the engine is its runtime core. It
 1. Read `docs/README.md`, `docs/status.md`, the relevant backlog row, and the matching skill below. Read the topic document before changing that area.
 2. State the behavior change, why it is needed, and how it will be verified. For engine semantics, write a failing behavior test first.
 3. Run the smallest useful test while iterating. Before delivery run `npm run check`; for browser-visible behavior run the relevant `verify:*` script or `npm run verify:all`. If a gate could not run, say exactly what was not verified.
-4. Update `docs/status.md` and the backlog row using the note skill. In Team work the Lead owns these shared files; workers report evidence and gaps instead. Keep repository docs in Simplified Chinese.
+4. Update `docs/status.md` and the backlog using the note skill; when an item is accepted, move its backlog row to `docs/history/backlog-archive.md`. Follow `docs/process/writing.md` for documentation changes. In Team work the Lead owns these shared files; workers report evidence and gaps instead. Keep repository docs in Simplified Chinese.
 5. Git work follows `nlframework-git`: for backlog work use a Chinese conventional commit with the backlog ID, for example `fix(engine): 修复异步通道版本推进（P1-05）`. On an assigned task you may commit, push your owned branch, and merge into branches you own without asking again. Only the Lead merges accepted work into the integration branch. Never merge into `main` without the user's explicit approval; never rewrite integrated or `main` history. For multi-agent execution, branch, and review rules, read `nlframework-team`.
 6. Report what changed, why, which commands ran with what result, what was not verified, and remaining risk or next step.
 

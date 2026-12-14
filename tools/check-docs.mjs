@@ -9,6 +9,9 @@
  * 5. 状态表里的 backlog 编号必须真实存在；backlog 每条必须有验收标准
  * 6. 每篇 docs/*.md 都要在 docs/README.md 里登记
  * 7. package.json 里的 verify* 脚本必须在 README 出现
+ * 8. 每篇 docs 文档只能有一个 H1
+ * 9. backlog 编号只出现在 status / backlog / history
+ * 10. 当前队列只保留未完成项，完成项移进 history/backlog-archive.md
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
@@ -68,6 +71,16 @@ export function checkDocs(root) {
     if (rel === "README.md") {
       readmeRaw = raw;
     }
+    if (rel.startsWith("docs/")) {
+      const h1 = text.match(/^# .+$/gm) ?? [];
+      if (h1.length !== 1) fail(rel, "必须且只能有一个一级标题（H1），现在有 " + h1.length + " 个");
+      const docsRel = rel.slice("docs/".length);
+      const isHistory = docsRel.startsWith("history/");
+      if (docsRel !== "status.md" && docsRel !== "backlog.md" && !isHistory) {
+        const pids = [...new Set(text.match(/\bP\d-\d\d\b/g) ?? [])];
+        if (pids.length > 0) fail(rel, "当前文档不要引用 backlog 编号（会随状态过期）：" + pids.join("、"));
+      }
+    }
 
     for (const re of COUNTERS) {
       const hit = text.match(re);
@@ -94,7 +107,9 @@ export function checkDocs(root) {
 
   // ---- 5. backlog / status 互相引用 ----
   const backlogText = readFileSync(join(root, "docs/backlog.md"), "utf8");
-  const ids = new Set([...backlogText.matchAll(/\bP[0-9]-\d\d\b/g)].map((m) => m[0]));
+  const archiveFile = join(root, "docs/history/backlog-archive.md");
+  const archiveText = existsSync(archiveFile) ? readFileSync(archiveFile, "utf8") : "";
+  const ids = new Set([...(backlogText + "\n" + archiveText).matchAll(/\bP[0-9]-\d\d\b/g)].map((m) => m[0]));
 
   const backlogRows = backlogText
     .split(/\r?\n/)
@@ -106,8 +121,9 @@ export function checkDocs(root) {
     const acceptance = cells[4] ?? "";
     const state = cells[5] ?? "";
     if (!acceptance || acceptance === "—") fail("docs/backlog.md", id + " 缺少验收标准");
-    if (!["未做", "进行", "完成", "受阻"].includes(state))
-      fail("docs/backlog.md", id + " 状态不合法：" + state);
+    if (state === "完成")
+      fail("docs/backlog.md", id + " 已完成，应移到 docs/history/backlog-archive.md，不要留在当前队列");
+    else if (!["未做", "进行", "受阻"].includes(state)) fail("docs/backlog.md", id + " 状态不合法：" + state);
   }
   if (backlogRows.length === 0) fail("docs/backlog.md", "没解析到任何待办行（表格格式变了？）");
 

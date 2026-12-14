@@ -51,7 +51,7 @@ The last two fail for different reasons: one mixes unrelated changes, the other 
 
 - After changing `schema/tree/kinds.json`, run `npm run gen` and include the regenerated files in the same commit as the contract change. Never hand-edit `packages/*/src/generated/`.
 - `npm run check:generated` checks `git status` for `schema/**` and `packages/*/src/generated/**`. It intentionally fails while those files have uncommitted changes. Run it on a clean tree after the commit (or as part of `check:ci` in CI), not before staging.
-- Public exports are recorded in `api/*.txt`. When exports change intentionally, update `docs/api.md` for every new public value, run `npm run check:api -- --update`, review the snapshot diff, and include it with the same change.
+- Public exports are recorded in `api/*.txt`. When exports change intentionally, update `docs/reference/api.md` for every new public value, run `npm run check:api -- --update`, review the snapshot diff, and include it with the same change.
 - Dependency changes keep `package.json` and `package-lock.json` consistent. Do not hand-edit the lockfile. Keep runtime dependencies out of the zero-dependency engine.
 
 ## Before committing
@@ -81,5 +81,5 @@ This skill owns commit messages, staging, generated artifacts, and commit checks
 - [AGENTS.md](../../../AGENTS.md) — root working rules and command list.
 - [docs/backlog.md](../../../docs/backlog.md) — real backlog IDs and acceptance criteria.
 - [tools/check-generated.mjs](../../../tools/check-generated.mjs) — exact generated-file drift check.
-- [docs/testing.md](../../../docs/testing.md) — what must be verified before delivery.
+- [docs/process/testing.md](../../../docs/process/testing.md) — what must be verified before delivery.
 - [nlframework-team](../nlframework-team/SKILL.md) — branch, worktree, integration, review, and user-wait policy.

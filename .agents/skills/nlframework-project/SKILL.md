@@ -31,15 +31,15 @@ Before editing, be able to state: what behavior changes, why, how it will be ver
 | Tree or message types | `packages/protocol/src/index.ts` | Schema/wire format, engine receive/dispatch, SDK send/receive, API docs and snapshots, tests on both sides. |
 | Engine semantics: updates, store, renderer, collections, paging | `packages/engine/src/` | Behavior tests in `packages/engine/test/` using `FakeHost`; topic docs under `docs/`. |
 | Browser behavior: events, focus, IME, geometry, viewport, modal | `packages/engine/src/host-dom.ts` and `packages/engine/src/host.ts` | FakeHost support, core tests, and real-browser coverage under `tools/verify*.mjs`. |
-| A built-in kind | `schema/tree/kinds.json`, then `packages/engine/src/kinds.ts` and `packages/engine/styles/base.css` | Run `npm run gen`; add registry/behavior tests and docs. Follow `docs/kinds.md` as the checklist. |
+| A built-in kind | `schema/tree/kinds.json`, then `packages/engine/src/kinds.ts` and `packages/engine/styles/base.css` | Run `npm run gen`; add registry/behavior tests and docs. Follow `docs/reference/kinds.md` as the checklist. |
 | A basic or domain-specific kind | `packages/components-basic/` or the consuming app via `defineKind` | Keep it out of the engine core unless it is a primitive. Do not duplicate a contract already in `kinds.json`. |
-| TypeScript SDK | `packages/sdk-ts/src/` | Tests in `packages/sdk-ts/test/`; public exports affect `api/*.txt` and `docs/api.md`. |
+| TypeScript SDK | `packages/sdk-ts/src/` | Tests in `packages/sdk-ts/test/`; public exports affect `api/*.txt` and `docs/reference/api.md`. |
 | Python SDK | `packages/sdk-py/` | Keep promised cross-language rules aligned; verify with `npm run test:py` and `npm run verify:py` when relevant. |
 | Demos and examples | `apps/*` | The target `tools/verify*.mjs`; update README if a new `verify:*` script appears. |
 | Tooling and gates | `tools/`, `package.json`, `.github/workflows/ci.yml` | Negative tests under `tools/test/`; do not loosen a gate without a failing fixture and a clear reason. |
-| Docs, status, design rationale | `docs/*` | Register every new `docs/*.md` in `docs/README.md`. Keep status and backlog in their single homes. |
+| Internal docs | `docs/` (`reference/`, `design/`, `process/`, `history/`) | Register every new doc in `docs/README.md`. Follow `docs/process/writing.md`. Keep status and backlog in their single homes. |
 
-TypeScript SDK public exports are snapshot-checked. When they change, update `docs/api.md` for every new public value and run `npm run check:api -- --update`, then review the snapshot diff.
+TypeScript SDK public exports are snapshot-checked. When they change, update `docs/reference/api.md` for every new public value and run `npm run check:api -- --update`, then review the snapshot diff.
 
 ## Change recipes
 
@@ -58,7 +58,7 @@ Read [references/change-recipes.md](references/change-recipes.md) only for the r
 ## Delivery standards
 
 - Run what you claim. Prefer the full `npm run check`, plus the relevant real-browser check for browser-visible work. If the environment lacks a browser or Python, report the gap instead of asserting success.
-- Keep the change tied to one backlog item. Update `docs/status.md` evidence and gaps, then close or annotate the backlog row according to its acceptance criteria. In Team work the Lead owns these shared files; workers report evidence and gaps to the Lead instead of editing them.
+- Keep the change tied to one backlog item. Update `docs/status.md` evidence and gaps; when the acceptance criteria are met, move the row from `docs/backlog.md` to `docs/history/backlog-archive.md` with state `完成`, otherwise annotate it. In Team work the Lead owns these shared files; workers report evidence and gaps to the Lead instead of editing them.
 - Report: behavior changed, why, actual commands and results, what was not verified, and remaining risk or next step.
 - Git work follows [nlframework-git](../nlframework-git/SKILL.md): on an assigned task you may commit, push your owned branch, and merge into branches you own without asking again. Only the Lead merges accepted work into the integration branch. Never merge into `main` without the user's explicit approval, and never rewrite integrated or `main` history. For multi-agent work, also follow [nlframework-team](../nlframework-team/SKILL.md).
 
@@ -73,5 +73,5 @@ Read [references/change-recipes.md](references/change-recipes.md) only for the r
 
 - [docs/README.md](../../../docs/README.md) — all topics and their status as documentation.
 - [docs/status.md](../../../docs/status.md) and [docs/backlog.md](../../../docs/backlog.md) — current state and queue.
-- [docs/tech-stack.md](../../../docs/tech-stack.md) — what is borrowed, what is owned, and why.
-- [docs/pitfalls.md](../../../docs/pitfalls.md) — known failure modes and how the codebase guards them.
+- [docs/design/tech-stack.md](../../../docs/design/tech-stack.md) — what is borrowed, what is owned, and why.
+- [docs/history/pitfalls.md](../../../docs/history/pitfalls.md) — known failure modes and how the codebase guards them.

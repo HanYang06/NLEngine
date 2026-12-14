@@ -2,7 +2,7 @@
 
 按「谁在用」分：应用直接碰的是 `Engine`；要换渲染目标才碰 `Host`；要加组件才碰 `Kind`；发数据的那一半是 `Sdk`；再往上是**实验中的**高层层（`Handle` / `Ui` / `App`）。
 
-状态与缺口见 [status.md](status.md)；待办见 [backlog.md](backlog.md)。
+状态与缺口见 [status.md](../status.md)；待办见 [backlog.md](../backlog.md)。
 
 ## Engine
 
@@ -65,18 +65,7 @@ new Engine({
 
 ### slot：节点盒子
 
-节点级覆盖只做布局相关的字段；数字按 px，字符串原样进 CSS（`%`、`clamp()` 都行）：
-
-| 字段                                              | CSS 变量                                   | 语义                   |
-| ------------------------------------------------- | ------------------------------------------ | ---------------------- |
-| `size.width/height`                               | `--nl-w` / `--nl-h`                        | 宽高；所有 kind 都消费 |
-| `minSize.*` / `maxSize.*`                         | `--nl-min-w/h` / `--nl-max-w/h`            | 最小 / 最大尺寸        |
-| `padding`                                         | `--nl-pad`                                 | 内边距                 |
-| `gap`                                             | `--nl-gap`                                 | 容器间距               |
-| `grow` / `shrink` / `basis`                       | `--nl-grow` / `--nl-shrink` / `--nl-basis` | flex 子项              |
-| `flow` / `justify` / `items` / `align` / `scroll` | `data-*`                                   | 排布与滚动             |
-
-引擎树里的节点统一 `box-sizing: border-box`，默认 `padding: 0`；组件自己的 CSS 用 `var(--nl-*, 默认值)` 保留默认值，节点给了值就覆盖。颜色、圆角、定位不在树里——那些归 kind 的 CSS，`class` 是逃生口。响应式口径见 [responsive.md](responsive.md)。
+`slot` 承载节点级布局覆盖：尺寸、间距、flex / grid 排布、定位。完整字段表和 CSS 对应关系见 [slot.md](slot.md)，这里不再重复一份。响应式口径见 [responsive.md](responsive.md)。
 
 ## Host：换一个渲染目标要实现什么
 
@@ -186,13 +175,13 @@ const sdk = new Sdk({ newId? });
 
 ## 高层应用层（实验）
 
-从 `@hanyang06/sdk` 一并导出，**没有文档承诺**：`apps/notes` 与 `apps/responsive` 在用，P1-06 / P1-07 / P1-08 的缺陷已修，但仍按实验层对待。
+从 `@hanyang06/sdk` 一并导出，**没有稳定性承诺**：`apps/notes` 与 `apps/responsive` 在用，但仍按实验层对待。
 
 | 导出                                                                                                              | 作用                                                                                                                | 已知问题                                                        |
 | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
 | `Handle`                                                                                                          | 可变子树：`add` / `insertBefore` / `remove` / `moveTo` / `set` / `on` / `bind` / `find` / `clone` / `toNode`        | `bind` 挂载后禁用；构造器收到 `layout` 会直接报错（用 `add()`） |
 | `Ui` / `createUi(sdk)`                                                                                            | 句柄树 + 组件工厂 + 一次性 `mount()`；`dispose()` 解绑 resync 并停用                                                | —                                                               |
-| `defineComponent` / `ComponentRegistry` / `definePackage`                                                         | 组件定义、登记、打包                                                                                                | 同名重复登记会抛错（P1-07）                                     |
+| `defineComponent` / `ComponentRegistry` / `definePackage`                                                         | 组件定义、登记、打包                                                                                                | 同名重复登记会抛错                                              |
 | `App` / `createApp` / `Router` / `Outlet` / `definePage`                                                          | 壳 + 路由 + 页面加载；页面槽常驻，换页只走引擎 `activate`；`apps/notes` 是 dogfood 示例                             | —                                                               |
 | `layoutComponents` / `layoutPackage`（`PageDef` / `SectionDef` / `CardDef` / `StackDef` / `GridDef` / `FormDef`） | 预置布局组件；样式在 `@hanyang06/sdk/styles.css`（layout.css），类名统一 `nl-layout-*` / `nl-page*` / `nl-section*` | —                                                               |
 
@@ -291,8 +280,8 @@ attachSdk(sdk, { send, onMessage }, { reinstall: () => sdk.install(doc) });
 
 与 TS 版的差异：
 
-- 没有 `stack`，没有 per-kind 构建器（缺口见 [status.md](status.md) 的「Python 方法覆盖」）
+- 没有 `stack`，没有 per-kind 构建器（缺口见 [status.md](../status.md) 的「Python 方法覆盖」）
 - `node(kind, ...)` 的 kind 是**位置参数专用**（因为 text 有个 settings 字段就叫 `kind`）
 - 不校验 settings 契约：未知字段会原样进 settings（TS 版会抛错）
 
-见 [remote.md](remote.md)。
+见 [remote.md](../design/remote.md)。

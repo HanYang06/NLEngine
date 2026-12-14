@@ -66,17 +66,17 @@ Use descriptive names. One test should prove one behavior; several assertions ar
 - Cross-language: `npm run test:py`, `npm run verify:py`.
 - Browser: `npm run build` then the relevant `npm run verify:*`; `npm run verify:all` for the full set; set `NL_SKIP_PY=1` only when intentionally skipping Python.
 
-Before calling work complete, run the relevant behavior tests and full gate that the change warrants. Update `docs/status.md` with actual evidence and gaps, and mark the backlog row only when its acceptance is truly met. In Team work the Lead owns these shared files; workers report evidence and gaps to the Lead instead of editing them. In the handoff report, list the commands actually run and their outcomes, then state plainly what could not be verified here.
+Before calling work complete, run the relevant behavior tests and full gate that the change warrants. Update `docs/status.md` with actual evidence and gaps; when the acceptance is truly met, move the backlog row from `docs/backlog.md` to `docs/history/backlog-archive.md`. In Team work the Lead owns these shared files; workers report evidence and gaps to the Lead instead of editing them. In the handoff report, list the commands actually run and their outcomes, then state plainly what could not be verified here.
 
 ## Known blind spots to respect
 
 - The API snapshot locks exported names, not signatures; `tsc` still has to prove types.
-- There is no automated axe audit, no visual-regression suite, and no Firefox/WebKit matrix. Do not claim those checks from a green unit run.
+- Automated axe checks run only in `verify:foundation`. There is no visual-regression suite and no Firefox/WebKit matrix. Do not claim those checks from a green unit run.
 - Browser screenshots uploaded by CI are failure artifacts, not visual approval.
 - A general `npm run check` does not replace real-browser checks for browser-visible behavior, and it does not run `verify:all` or Python SDK tests by itself. Name the extra command you ran.
 
 ## References
 
-- [docs/testing.md](../../../docs/testing.md) — test layers, commands, coverage policy, samples, and CI.
-- [docs/pitfalls.md](../../../docs/pitfalls.md) — failure modes worth turning into regression tests.
+- [docs/process/testing.md](../../../docs/process/testing.md) — test layers, commands, coverage policy, samples, and CI.
+- [docs/history/pitfalls.md](../../../docs/history/pitfalls.md) — failure modes worth turning into regression tests.
 - [docs/status.md](../../../docs/status.md) — where evidence and gaps must be recorded.

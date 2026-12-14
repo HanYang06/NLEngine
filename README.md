@@ -39,7 +39,7 @@ NLFramework（简称 NL）是一个 UI 框架，引擎（`packages/engine`）是
 - SDK 在 Node 里，引擎在浏览器里，只交换 JSON：`npm run remote` → http://127.0.0.1:5182/
 - `npm run verify:remote` 用真浏览器验一遍「服务端发树 → 点击回服务端 → 数据回来」
 - `packages/sdk-py` 是 Python 版 SDK，`npm run verify:py` 验跨语言
-- 见 [docs/remote.md](docs/remote.md)
+- 见 [docs/design/remote.md](docs/design/remote.md)
 
 **验收**
 
@@ -143,38 +143,38 @@ apps/gallery/           组件展台
 apps/remote/            远程驱动样例（Node + WebSocket）
 apps/notes/             高层层示例：createApp + Router + Handle
 apps/responsive/        响应式示例：页面骨架、盒模型、容器查询、auto-fill 网格
-docs/                   状态表、待办账、设计与决策记录
+docs/                   内部文档：reference/ 契约、design/ 取舍、process/ 流程、history/ 记录
 tools/                  gen-kinds / serve / verify* / shot / bench / nl / check-*
 .github/workflows/      CI：check（Linux）+ e2e（Windows）
 ```
 
 ## 设计要点
 
-- **一个表示**：只有树和 DOM，不编 HTML、不引 vdom（[docs/one-representation.md](docs/one-representation.md)）
-- **四种更新**：数据最省、单节点、局部树、根树最稳；失败就跳级回退（[docs/update-and-fallback.md](docs/update-and-fallback.md)）
-- **换页是一棵骨架树上换几个位置**，换下来的收着不销毁（[docs/engine-core.md](docs/engine-core.md)）
-- **不引入状态管理**：状态在数据里，引入就是两套真相（[docs/tech-stack.md](docs/tech-stack.md)）
-- **响应式**：浏览器算布局、引擎回传视口；断点与容器查询的口径见 [docs/responsive.md](docs/responsive.md)
+- **一个表示**：只有树和 DOM，不编 HTML、不引 vdom（[docs/design/one-representation.md](docs/design/one-representation.md)）
+- **四种更新**：数据最省、单节点、局部树、根树最稳；失败就跳级回退（[docs/design/update-and-fallback.md](docs/design/update-and-fallback.md)）
+- **换页是一棵骨架树上换几个位置**，换下来的收着不销毁（[docs/design/engine-core.md](docs/design/engine-core.md)）
+- **不引入状态管理**：状态在数据里，引入就是两套真相（[docs/design/tech-stack.md](docs/design/tech-stack.md)）
+- **响应式**：浏览器算布局、引擎回传视口；断点与容器查询的口径见 [docs/reference/responsive.md](docs/reference/responsive.md)
 
 ## 接下来做什么
 
 - 每项能力的实现状态、证据与缺口：[docs/status.md](docs/status.md)
-- 按 P1（地基）→ P2（功能）→ P3（工程化）排列的待办与验收标准：[docs/backlog.md](docs/backlog.md)
+- 还没完成的待办与验收标准：[docs/backlog.md](docs/backlog.md)（已完成项归档在 [docs/history/backlog-archive.md](docs/history/backlog-archive.md)）
 - 全部文档的入口：[docs/README.md](docs/README.md)
 
 ## 前人踩过的坑
 
-每一条都是从别的框架身上抄来的教训，另外记了我们自己踩的：见 [docs/pitfalls.md](docs/pitfalls.md)。
+每一条都是从别的框架身上抄来的教训，另外记了我们自己踩的：见 [docs/history/pitfalls.md](docs/history/pitfalls.md)。
 
 ## API
 
-引擎、Host、Kind、SDK、协议、错误码与实验层都在 [docs/api.md](docs/api.md)。
+引擎、Host、Kind、SDK、协议、错误码与实验层都在 [docs/reference/api.md](docs/reference/api.md)。
 
 ## 许可
 
 MIT，见 [LICENSE](LICENSE)：使用、修改、分发与二次开发都免费，保留版权与许可声明即可。
 
-发布与 npm 脚手架的当前进度见 [docs/status.md](docs/status.md)，待办与验收见 [docs/backlog.md](docs/backlog.md)，发布流程见 [docs/release.md](docs/release.md)，发布记录见 [GitHub Releases](https://github.com/HanYang06/NLFramework/releases)。
+发布与 npm 脚手架的当前进度见 [docs/status.md](docs/status.md)，待办与验收见 [docs/backlog.md](docs/backlog.md)，发布流程见 [docs/process/release.md](docs/process/release.md)，发布记录见 [GitHub Releases](https://github.com/HanYang06/NLFramework/releases)。
 
 ## 参与
 
