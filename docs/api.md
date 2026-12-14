@@ -134,6 +134,8 @@ const vp = readViewport();                    // { width, height, dpr }
 | `describedBy` | `aria-describedby`                            |
 | `live`        | `aria-live`（`polite` / `assertive` / `off`） |
 
+节点根元素同时写 `id = node.id`；`labelledBy` / `describedBy` / `on` 的引用校验见 [accessibility.md](accessibility.md)。引用空格分隔的节点 id 必须存在，否则 `fault("tree")`。
+
 `modal` / `tabs` / `tab` 这类有语义的 kind 会自己补关键角色（`dialog`、`tablist`、`tab`）与状态（`aria-modal`、`aria-selected`）。
 
 ## Kind：加一个组件

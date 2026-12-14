@@ -64,6 +64,7 @@ function applySlot(ctx: KindCtx, h: Handle): void {
 
 export function applyCommon(ctx: KindCtx, h: Handle, base: string): void {
   const { host, node } = ctx;
+  host.setAttr(h.el, "id", node.id);
   host.setAttr(h.el, "data-nl-id", node.id);
   host.setAttr(h.el, "data-kind", node.kind);
   // title 是开发期标签，不是 HTML 的 title（不弹提示）

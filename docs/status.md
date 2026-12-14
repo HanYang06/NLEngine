@@ -65,7 +65,7 @@
 
 | 能力                                                                      | 状态 | 证据                                                                                                     | 缺口                               |
 | ------------------------------------------------------------------------- | ---- | -------------------------------------------------------------------------------------------------------- | ---------------------------------- |
-| a11y 属性（role / label / description / labelledBy / describedBy / live） | ⚠️ | `packages/engine/test/engine.test.ts`（无障碍属性）、`tools/verify.mjs`（对话框 / 标签页 / live region） | P0-09：labelledBy / describedBy / controls 指向的 DOM id 不存在；没有可访问名称与 axe 验证 |
+| a11y 属性与关联（role / label / description / labelledBy / describedBy / live） | ⚠️ | `packages/engine/test/engine.test.ts`（无障碍属性）、`packages/engine/test/a11y.test.ts`（DOM id、引用校验）、`tools/verify.mjs`（对话框 / 标签页 / live region） | P0-12：真浏览器可访问名称与 axe 基础门禁 |
 | 模态与标签页的语义角色                                                    | ✅   | `tools/verify.mjs`（role / aria-modal / aria-selected）                                                  | —                                  |
 
 ## 协议与版本

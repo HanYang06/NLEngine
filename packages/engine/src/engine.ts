@@ -216,6 +216,7 @@ export class Engine {
     if (isRecord(doc.data)) {
       for (const node of this.collectionNodesIn(root)) issues.push(...this.collectionDataIssues(node, doc.data));
     }
+    issues.push(...this.referenceTreeIssues(root, ids));
     return issues;
   }
 
@@ -260,6 +261,9 @@ export class Engine {
     }
     if (issues.length === 0) {
       for (const node of this.collectionNodesIn(next)) issues.push(...this.collectionDataIssues(node, this.data));
+      const known = new Set(this.store.nodes.keys());
+      for (const nid of this.subtreeIds(next)) known.add(nid);
+      issues.push(...this.referenceTreeIssues(next, known));
     }
     return issues;
   }
@@ -297,6 +301,9 @@ export class Engine {
     }
     if (issues.length === 0) {
       for (const collNode of this.collectionNodesIn(node)) issues.push(...this.collectionDataIssues(collNode, this.data));
+      const known = new Set(this.store.nodes.keys());
+      for (const nid of this.subtreeIds(node)) known.add(nid);
+      issues.push(...this.referenceTreeIssues(node, known));
     }
     return issues;
   }
@@ -427,6 +434,54 @@ export class Engine {
     return issues;
   }
 
+  /** aria-labelledby / describedBy / tab.controls 的 IDREF 必须是现存节点 id（空格分隔）。 */
+  private referenceNodeIssues(node: unknown, known: Set<string>): ValidationIssue[] {
+    if (!isRecord(node)) return [];
+    const issues: ValidationIssue[] = [];
+    const check = (value: unknown, what: string): void => {
+      if (typeof value !== "string" || value.length === 0) return;
+      const refs = value.split(/\s+/).filter(Boolean);
+      if (refs.length === 0) return;
+      for (const ref of refs) {
+        if (!known.has(ref)) {
+          issues.push({ code: "tree", message: what + " 引用的节点不存在：" + ref + "（节点 " + String(node.id) + "）" });
+        }
+      }
+    };
+    if (isRecord(node.a11y)) {
+      check(node.a11y.labelledBy, "a11y.labelledBy");
+      check(node.a11y.describedBy, "a11y.describedBy");
+    }
+    if (node.kind === "tab" && isRecord(node.settings)) check(node.settings.controls, "tab.controls");
+    return issues;
+  }
+
+  private referenceTreeIssues(root: unknown, known: Set<string>): ValidationIssue[] {
+    const issues: ValidationIssue[] = [];
+    const seen = new WeakSet<object>();
+    const stack: unknown[] = [root];
+    while (stack.length > 0) {
+      const cur = stack.pop();
+      if (!isRecord(cur) || seen.has(cur)) continue;
+      seen.add(cur);
+      issues.push(...this.referenceNodeIssues(cur, known));
+      if (Array.isArray(cur.layout)) for (const child of cur.layout) stack.push(child);
+    }
+    return issues;
+  }
+
+  private subtreeIds(root: unknown): string[] {
+    const ids: string[] = [];
+    const stack: unknown[] = [root];
+    while (stack.length > 0) {
+      const cur = stack.pop();
+      if (!isRecord(cur)) continue;
+      if (typeof cur.id === "string") ids.push(cur.id);
+      if (Array.isArray(cur.layout)) for (const child of cur.layout) stack.push(child);
+    }
+    return ids;
+  }
+
   private dataIssues(patch: Record<string, unknown>): ValidationIssue[] {
     const bad = unsafeDataKey(patch);
     if (bad) return [{ code: "path", message: "data 路径不安全：" + bad }];
@@ -543,6 +598,7 @@ export class Engine {
       return { issues };
     }
     issues.push(...validateNodeShallow(candidate, "节点 " + rec.node.id, (kind) => this.kindFields.get(kind)));
+    if (issues.length === 0) issues.push(...this.referenceTreeIssues(candidate, new Set(this.store.nodes.keys())));
     return { issues, candidate };
   }
 

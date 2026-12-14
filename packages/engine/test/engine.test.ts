@@ -1575,8 +1575,8 @@ describe("无障碍属性", () => {
       role: "status",
       label: "状态",
       description: "说明",
-      labelledBy: "lbl",
-      describedBy: "desc",
+      labelledBy: id(3),
+      describedBy: id(4),
       live: "polite",
     };
     const { container, engine } = setup(d);
@@ -1584,8 +1584,8 @@ describe("无障碍属性", () => {
     expect(el.attrs.get("role")).toBe("status");
     expect(el.attrs.get("aria-label")).toBe("状态");
     expect(el.attrs.get("aria-description")).toBe("说明");
-    expect(el.attrs.get("aria-labelledby")).toBe("lbl");
-    expect(el.attrs.get("aria-describedby")).toBe("desc");
+    expect(el.attrs.get("aria-labelledby")).toBe(id(3));
+    expect(el.attrs.get("aria-describedby")).toBe(id(4));
     expect(el.attrs.get("aria-live")).toBe("polite");
 
     engine.patch(id(2), { "a11y.live": "assertive" });

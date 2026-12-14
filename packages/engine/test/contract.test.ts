@@ -160,7 +160,8 @@ describe("声明字段必须有效果", () => {
         const extra = kind === "radio" && field === "value" ? { options: [{ value: "x" }] } : {};
         const nodeBase = { id: id(2), kind, order: 10, settings: { ...extra } } as Node;
         const a = setup(doc([nodeBase]));
-        const b = setup(doc([{ ...nodeBase, settings: { ...extra, [field]: sampleValue(type) } } as Node]));
+        const sample = kind === "tab" && field === "controls" ? id(1) : sampleValue(type);
+        const b = setup(doc([{ ...nodeBase, settings: { ...extra, [field]: sample } } as Node]));
         const ea = byId(a.container, id(2));
         const eb = byId(b.container, id(2));
         if (!ea || !eb || JSON.stringify(snapshot(ea)) === JSON.stringify(snapshot(eb))) {
