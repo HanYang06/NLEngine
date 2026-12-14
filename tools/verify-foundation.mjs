@@ -236,8 +236,7 @@ await runScript("foundation", async ({ browser, check }) => {
     const outerIsolation = await page.evaluate(() => ({
       inert: document.querySelectorAll("[inert]").length,
       locked:
-        document.documentElement.style.overflow === "hidden" &&
-        document.body.style.overflow === "hidden",
+        document.documentElement.style.overflow === "hidden" && document.body.style.overflow === "hidden",
     }));
     await page.evaluate((id) => window.__foundation.sdk.patch(id, { "settings.open": true }), ids.innerModal);
     await page.waitForFunction(
@@ -266,8 +265,7 @@ await runScript("foundation", async ({ browser, check }) => {
     const afterInner = await page.evaluate(() => ({
       inert: document.querySelectorAll("[inert]").length,
       locked:
-        document.documentElement.style.overflow === "hidden" &&
-        document.body.style.overflow === "hidden",
+        document.documentElement.style.overflow === "hidden" && document.body.style.overflow === "hidden",
     }));
     await page.evaluate(
       (id) => window.__foundation.sdk.patch(id, { "settings.open": false }),
