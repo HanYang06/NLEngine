@@ -99,6 +99,13 @@ export interface KindSettingsMap {
     src?: string;
     alt?: string;
     fit?: string;
+    srcset?: string;
+    sizes?: string;
+    loading?: string;
+    decoding?: string;
+    fetch_priority?: string;
+    width?: number;
+    height?: number;
   };
   input: {
     placeholder?: string;
@@ -166,7 +173,7 @@ export const KIND_FIELDS: Record<string, Record<string, SettingType>> = {
   checkbox: { label: "string", checked: "boolean", disabled: "boolean" },
   column: {  },
   grid: { columns: "string", rows: "string", areas: "string", auto_flow: "string", auto_rows: "string", auto_columns: "string" },
-  image: { src: "string", alt: "string", fit: "string" },
+  image: { src: "string", alt: "string", fit: "string", srcset: "string", sizes: "string", loading: "string", decoding: "string", fetch_priority: "string", width: "integer", height: "integer" },
   input: { placeholder: "string", value: "string", type: "string", disabled: "boolean" },
   item: { title: "string", meta: "string" },
   link: { text: "string", href: "string", external: "boolean" },
