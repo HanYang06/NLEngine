@@ -66,6 +66,15 @@ const card = defineKind({
 - `update` 先写 loading / decoding / fetchpriority / srcset / sizes / width / height，再写 `src`，让浏览器按新提示加载。
 - 当前没有 `<picture>` / `<source media>` 的多构图源字段；它不在这组字段的能力里。
 
+## 表单 kind 的原生属性
+
+`input` 的 settings 还包括 `name` / `autocomplete` / `required` / `readonly` / `minlength` / `maxlength` / `pattern`；`textarea` 有 `name` / `autocomplete` / `required` / `readonly` / `minlength` / `maxlength`；`select` 有 `name` / `autocomplete` / `required`。checkbox / radio 的内部控制没有这一组字段。
+
+- `name` / `autocomplete` / `pattern` 空串或未写时移除属性；`minlength` / `maxlength` 是 integer，有限 number 写数值属性，否则移除。
+- `required` / `readonly` 是 boolean：走 property（`required` / `readOnly`），没有 `setProp` 的宿主回退写 `required` / `readonly` 属性；清除时移除。注意 setting 名叫 `readonly`，DOM property 是 `readOnly`。
+- 原生 `required` 与 `a11y.required` 可以同时表达；`a11y.invalid` / `a11y.errormessage` 在 `docs/reference/accessibility.md` 的字段表里。
+- 这些属性是表单语义，不是受控值；引擎不替应用做校验状态机。
+
 ## settings 越界就报错
 
 节点的 settings 里出现契约外字段，引擎当场报 `fault("settings")`，不是静默忽略。
