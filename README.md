@@ -166,4 +166,4 @@ tools/                  gen-kinds / serve / verify* / shot / bench / nl / check-
 
 MIT，见 [LICENSE](LICENSE)：使用、修改、分发与二次开发都免费，保留版权与许可声明即可。
 
-发布与 npm 脚手架的当前进度见 [docs/status.md](docs/status.md)，待办与验收见 [docs/backlog.md](docs/backlog.md)。
+发布与 npm 脚手架的当前进度见 [docs/status.md](docs/status.md)，待办与验收见 [docs/backlog.md](docs/backlog.md)，发布流程见 [docs/release.md](docs/release.md)。
