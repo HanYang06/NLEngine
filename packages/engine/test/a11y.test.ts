@@ -206,3 +206,72 @@ describe("A11y 展开/控制/当前/弹出（P9-05）", () => {
     expect(byId(ok.container, id(2))!.attrs.get("aria-controls")).toBeUndefined();
   });
 });
+
+describe("A11y 校验状态（P9-06）", () => {
+  it("invalid/required/errormessage 映射到 aria-invalid/required/errormessage，可 patch 更新与清除", () => {
+    const d = doc([
+      { id: id(2), kind: "text", order: 10, settings: { text: "请输入邮箱" } },
+      {
+        id: id(3),
+        kind: "input",
+        order: 20,
+        a11y: { invalid: true, required: true, errormessage: id(2) },
+      },
+    ]);
+    const { container, engine, faults } = setup(d);
+    expect(faults).toEqual([]);
+    const el = byId(container, id(3))!;
+    expect(el.attrs.get("aria-invalid")).toBe("true");
+    expect(el.attrs.get("aria-required")).toBe("true");
+    expect(el.attrs.get("aria-errormessage")).toBe(id(2));
+
+    engine.patch(id(3), {
+      "a11y.invalid": false,
+      "a11y.required": false,
+      "a11y.errormessage": id(4),
+    });
+    // id(4) 不存在，整条 patch 被拒，旧值不变；先确认这一点再写合法引用。
+    expect(faults.join("|")).toContain("a11y.errormessage 引用的节点不存在");
+    expect(el.attrs.get("aria-invalid")).toBe("true");
+    expect(el.attrs.get("aria-required")).toBe("true");
+    expect(el.attrs.get("aria-errormessage")).toBe(id(2));
+
+    engine.patch(id(3), { "a11y.invalid": false, "a11y.required": false });
+    expect(el.attrs.get("aria-invalid")).toBe("false");
+    expect(el.attrs.get("aria-required")).toBe("false");
+    engine.patch(id(3), {}, ["a11y.invalid", "a11y.required", "a11y.errormessage"]);
+    expect(el.attrs.get("aria-invalid")).toBeUndefined();
+    expect(el.attrs.get("aria-required")).toBeUndefined();
+    expect(el.attrs.get("aria-errormessage")).toBeUndefined();
+  });
+
+  it("非法 invalid/required/errormessage 值一律 fault 且不装载", () => {
+    const cases: Array<Record<string, unknown>> = [
+      { invalid: "yes" },
+      { invalid: 0 },
+      { required: "yes" },
+      { required: 1 },
+      { errormessage: "" },
+      { errormessage: 123 },
+    ];
+    for (const a11y of cases) {
+      const { container, faults } = setup(
+        doc([{ id: id(2), kind: "input", order: 10, a11y: a11y as never }]),
+      );
+      expect(faults.join("|"), JSON.stringify(a11y)).toContain("a11y.");
+      expect(byId(container, id(2)), JSON.stringify(a11y)).toBeUndefined();
+    }
+  });
+
+  it("errormessage 引用不存在的节点：install 与 patch 均被拒", () => {
+    const bad = setup(doc([{ id: id(2), kind: "input", order: 10, a11y: { errormessage: id(99) } }]));
+    expect(bad.faults.join("|")).toContain("a11y.errormessage 引用的节点不存在");
+    expect(bad.engine.node(id(2))).toBeUndefined();
+
+    const ok = setup(doc([{ id: id(2), kind: "input", order: 10, settings: { name: "x" } }]));
+    ok.engine.patch(id(2), { "a11y.errormessage": id(99) });
+    expect(ok.faults.join("|")).toContain("a11y.errormessage 引用的节点不存在");
+    expect(byId(ok.container, id(2))!.attrs.get("aria-errormessage")).toBeUndefined();
+    expect(ok.engine.node(id(2))!.a11y).toBeUndefined();
+  });
+});

@@ -251,6 +251,16 @@
             "grid",
             "dialog"
           ]
+        },
+        "invalid": {
+          "type": "boolean"
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "errormessage": {
+          "type": "string",
+          "minLength": 1
         }
       }
     },

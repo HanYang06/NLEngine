@@ -78,6 +78,19 @@ describe("树格式", () => {
     expect(validate({ ...base, a11y: { hasPopup: "tooltip" } })).toBe(false);
   });
 
+  it("a11y 的 invalid/required/errormessage 受 schema 约束", () => {
+    const base = { id: "a".repeat(16), kind: "input" };
+    expect(
+      validate({
+        ...base,
+        a11y: { invalid: true, required: false, errormessage: "b".repeat(16) },
+      }),
+    ).toBe(true);
+    expect(validate({ ...base, a11y: { invalid: "true" } })).toBe(false);
+    expect(validate({ ...base, a11y: { required: 1 } })).toBe(false);
+    expect(validate({ ...base, a11y: { errormessage: "" } })).toBe(false);
+  });
+
   // 非法样本必须真的非法：shape 类由 schema 兜住，semantic 类只保证文件在（没有语义校验器）。
   const manifest = JSON.parse(readFileSync(join(invalidDir, "manifest.json"), "utf8")) as Array<{
     file: string;

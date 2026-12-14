@@ -29,13 +29,26 @@
       "placeholder": "string",
       "value": "string",
       "type": "string",
-      "disabled": "boolean"
+      "disabled": "boolean",
+      "name": "string",
+      "autocomplete": "string",
+      "required": "boolean",
+      "readonly": "boolean",
+      "minlength": "integer",
+      "maxlength": "integer",
+      "pattern": "string"
     },
     "textarea": {
       "placeholder": "string",
       "value": "string",
       "rows": "integer",
-      "disabled": "boolean"
+      "disabled": "boolean",
+      "name": "string",
+      "autocomplete": "string",
+      "required": "boolean",
+      "readonly": "boolean",
+      "minlength": "integer",
+      "maxlength": "integer"
     },
     "checkbox": {
       "label": "string",
@@ -45,7 +58,10 @@
     "select": {
       "value": "string",
       "options": "options",
-      "disabled": "boolean"
+      "disabled": "boolean",
+      "name": "string",
+      "autocomplete": "string",
+      "required": "boolean"
     },
     "image": {
       "src": "string",

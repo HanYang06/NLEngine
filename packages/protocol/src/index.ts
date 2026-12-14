@@ -22,6 +22,12 @@ export interface A11y {
   current?: "page" | "step" | "location" | "date" | "time" | "true" | "false";
   /** 对应 aria-haspopup */
   hasPopup?: "menu" | "listbox" | "tree" | "grid" | "dialog";
+  /** 对应 aria-invalid：false 写 "false"，未写或移除则清除属性 */
+  invalid?: boolean;
+  /** 对应 aria-required：false 写 "false"，未写或移除则清除属性 */
+  required?: boolean;
+  /** 对应 aria-errormessage：错误信息节点的 id，可用空格分隔多个 */
+  errormessage?: string;
 }
 
 export interface SlotSize {

@@ -96,6 +96,9 @@ const A11Y_KEYS = new Set([
   "controls",
   "current",
   "hasPopup",
+  "invalid",
+  "required",
+  "errormessage",
 ]);
 const A11Y_LIVE = ["polite", "assertive", "off"];
 const A11Y_CURRENT = ["page", "step", "location", "date", "time", "true", "false"];
@@ -184,7 +187,15 @@ export function validateA11y(a11y: unknown, label: string): ValidationIssue[] {
   for (const key of Object.keys(a11y)) {
     if (!A11Y_KEYS.has(key)) add(issues, "tree", "a11y 字段不在契约里：" + key + "（" + label + "）");
   }
-  for (const key of ["role", "label", "description", "labelledBy", "describedBy", "controls"] as const) {
+  for (const key of [
+    "role",
+    "label",
+    "description",
+    "labelledBy",
+    "describedBy",
+    "controls",
+    "errormessage",
+  ] as const) {
     const v = a11y[key];
     if (!isAbsent(v) && (typeof v !== "string" || v.length === 0))
       add(issues, "tree", "a11y." + key + " 应为非空字符串（" + label + "）");
@@ -206,6 +217,10 @@ export function validateA11y(a11y: unknown, label: string): ValidationIssue[] {
     );
   if (!isAbsent(a11y.hasPopup) && !A11Y_HAS_POPUP.includes(a11y.hasPopup as string))
     add(issues, "tree", "a11y.hasPopup 只能是 menu / listbox / tree / grid / dialog（" + label + "）");
+  if (!isAbsent(a11y.invalid) && typeof a11y.invalid !== "boolean")
+    add(issues, "tree", "a11y.invalid 应为布尔值（" + label + "）");
+  if (!isAbsent(a11y.required) && typeof a11y.required !== "boolean")
+    add(issues, "tree", "a11y.required 应为布尔值（" + label + "）");
   return issues;
 }
 
