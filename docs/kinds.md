@@ -55,6 +55,8 @@ const card = defineKind({
 节点的 settings 里出现契约外字段，引擎当场报 `fault("settings")`，不是静默忽略。
 `patch` 走 `"settings.xxx"` 时也守同一份契约：字段必须存在且类型正确。静态 bind 的字段名、数据值也走同一套校验。
 
+表单 kind 保持受控快照：settings 里的 value/checked 是应用给的期望值，用户事件的 `payload` 带回 value/checked，应用再 patch；引擎不私藏表单状态。`radio` / `select` 的选项按 value 复用，改 value 或 disabled 不会重建元素；options 的重复 value 会被契约校验拒绝。
+
 ## 加一个组件要动哪几处
 
 核心组件（改引擎）：

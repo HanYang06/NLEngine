@@ -248,8 +248,31 @@ const checkbox: Kind = {
   },
 };
 
-/** 选项签名缓存：只有选项变了才重建 option 元素，避免每次数据更新都打断下拉框 */
-const optionsSignature = new WeakMap<object, string>();
+interface SelectEntry {
+  value: string;
+  label: string;
+  el: El;
+}
+const selectEntries = new WeakMap<object, SelectEntry[]>();
+
+function reconcileOrder(host: Host, parent: El, desired: El[]): void {
+  let cur = host.first(parent);
+  let same = true;
+  for (const el of desired) {
+    if (cur !== el) {
+      same = false;
+      break;
+    }
+    cur = host.next(cur);
+  }
+  if (cur !== null) same = false;
+  if (same) return;
+  let ref: El | null = null;
+  for (let i = desired.length - 1; i >= 0; i--) {
+    host.insert(parent, desired[i]!, ref);
+    ref = desired[i]!;
+  }
+}
 
 const select: Kind = {
   create({ host }) {
@@ -261,17 +284,27 @@ const select: Kind = {
     const { host, node } = ctx;
     const options = parseOptions(val(node, "options"));
     setDisabled(host, h.el, Boolean(val(node, "disabled")));
-    const signature = JSON.stringify(options);
-    if (optionsSignature.get(h.el as object) !== signature) {
-      host.clear(h.el);
-      for (const option of options) {
-        const el = host.create("option");
-        host.setAttr(el, "value", option.value);
-        host.setText(el, option.label ?? option.value);
-        host.insert(h.el, el, null);
+    const prev = selectEntries.get(h.el as object) ?? [];
+    const byValue = new Map(prev.map((entry) => [entry.value, entry]));
+    const next = options.map((option) => {
+      const label = option.label ?? option.value;
+      const old = byValue.get(option.value);
+      if (old) {
+        if (old.label !== label) {
+          old.label = label;
+          host.setText(old.el, label);
+        }
+        return old;
       }
-      optionsSignature.set(h.el as object, signature);
-    }
+      const el = host.create("option");
+      host.setAttr(el, "value", option.value);
+      host.setText(el, label);
+      return { value: option.value, label, el };
+    });
+    const desired = new Set(next.map((entry) => entry.el));
+    for (const old of prev) if (!desired.has(old.el)) host.remove(h.el, old.el);
+    reconcileOrder(host, h.el, next.map((entry) => entry.el));
+    selectEntries.set(h.el as object, next);
     const v = str(node, "value");
     if (host.readValue?.(h.el) !== v) {
       if (host.setProp) host.setProp(h.el, "value", v);
@@ -328,8 +361,14 @@ const link: Kind = {
   },
 };
 
-/** 单选组的选项签名：只有选项/值/禁用变了才重建，避免打断用户点击 */
-const radioSignature = new WeakMap<object, string>();
+interface RadioEntry {
+  value: string;
+  label: string;
+  wrap: El;
+  input: El;
+  text: El;
+}
+const radioEntries = new WeakMap<object, RadioEntry[]>();
 
 const radio: Kind = {
   create({ host }) {
@@ -351,27 +390,37 @@ const radio: Kind = {
     const options = parseOptions(val(node, "options"));
     const value = str(node, "value");
     const disabled = Boolean(val(node, "disabled"));
-    const signature = JSON.stringify({ options, value, disabled });
-    if (radioSignature.get(h.el as object) === signature) return;
-    host.clear(h.parts.options!);
-    for (const option of options) {
-      const wrap = host.create("label");
-      host.setClass(wrap, "nl-radio__option");
-      const input = host.create("input");
-      host.setAttr(input, "type", "radio");
-      host.setAttr(input, "name", node.id);
-      host.setAttr(input, "value", option.value);
-      setDisabled(host, input, disabled);
-      if (host.setProp) host.setProp(input, "checked", option.value === value);
-      else host.setAttr(input, "checked", option.value === value ? "true" : null);
-      const text = host.create("span");
-      host.setClass(text, "nl-radio__label");
-      host.setText(text, option.label ?? option.value);
-      host.insert(wrap, input, null);
-      host.insert(wrap, text, null);
-      host.insert(h.parts.options!, wrap, null);
-    }
-    radioSignature.set(h.el as object, signature);
+    const prev = radioEntries.get(h.el as object) ?? [];
+    const byValue = new Map(prev.map((entry) => [entry.value, entry]));
+    const next = options.map((option) => {
+      const optionLabel = option.label ?? option.value;
+      let entry = byValue.get(option.value);
+      if (!entry) {
+        const wrap = host.create("label");
+        host.setClass(wrap, "nl-radio__option");
+        const input = host.create("input");
+        host.setAttr(input, "type", "radio");
+        host.setAttr(input, "name", node.id);
+        host.setAttr(input, "value", option.value);
+        const text = host.create("span");
+        host.setClass(text, "nl-radio__label");
+        host.setText(text, optionLabel);
+        host.insert(wrap, input, null);
+        host.insert(wrap, text, null);
+        entry = { value: option.value, label: optionLabel, wrap, input, text };
+      } else if (entry.label !== optionLabel) {
+        entry.label = optionLabel;
+        host.setText(entry.text, optionLabel);
+      }
+      setDisabled(host, entry.input, disabled);
+      if (host.setProp) host.setProp(entry.input, "checked", option.value === value);
+      else host.setAttr(entry.input, "checked", option.value === value ? "true" : null);
+      return entry;
+    });
+    const desired = new Set(next.map((entry) => entry.wrap));
+    for (const old of prev) if (!desired.has(old.wrap)) host.remove(h.parts.options!, old.wrap);
+    reconcileOrder(host, h.parts.options!, next.map((entry) => entry.wrap));
+    radioEntries.set(h.el as object, next);
   },
 };
 

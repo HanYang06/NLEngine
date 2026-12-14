@@ -57,6 +57,7 @@
 | 契约只有一个来源                                      | ✅   | `schema/tree/kinds.json` → `tools/gen-kinds.mjs`（四份产物）                                                               | —     |
 | 内容与表单第一批（image / link / radio / spinner）    | ✅   | `packages/engine/test/engine.test.ts`（组件第一批）、`tools/verify-gallery.mjs`                                            | —     |
 | 表单 `disabled` 与 `input.type`                       | ✅   | `packages/engine/test/engine.test.ts`（组件第一批）                                                                        | —     |
+| 表单事件与选项复用 | ✅   | `packages/engine/test/engine.test.ts`（select/radio 元素复用）、`packages/engine/test/events.test.ts`（payload 透传）、`packages/engine/test/contract.test.ts`（options 重复值拒绝） | 真浏览器交互见 P0-12 |
 | 组件第二批（table / date / popover / drawer / toast） | ⬜   | —                                                                                                                          | P4-08 |
 
 ## 无障碍

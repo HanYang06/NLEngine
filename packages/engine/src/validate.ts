@@ -10,14 +10,16 @@ export interface ValidationIssue {
 }
 
 export function isOptions(value: unknown): boolean {
-  return (
-    Array.isArray(value) &&
-    value.every((item) => {
-      if (item === null || typeof item !== "object" || Array.isArray(item)) return false;
-      const rec = item as Record<string, unknown>;
-      return typeof rec.value === "string" && (rec.label === undefined || typeof rec.label === "string");
-    })
-  );
+  if (!Array.isArray(value)) return false;
+  const seen = new Set<string>();
+  return value.every((item) => {
+    if (item === null || typeof item !== "object" || Array.isArray(item)) return false;
+    const rec = item as Record<string, unknown>;
+    if (typeof rec.value !== "string" || (rec.label !== undefined && typeof rec.label !== "string")) return false;
+    if (seen.has(rec.value)) return false;
+    seen.add(rec.value);
+    return true;
+  });
 }
 
 export function settingValueOk(want: SettingType, value: unknown): boolean {

@@ -1326,7 +1326,7 @@ describe("表单 kind", () => {
     expect(el.children[0]?.props.get("checked")).toBe(false);
   });
 
-  it("select：选项渲染成 option，选项变了才重建", () => {
+  it("select：选项渲染成 option，按 value 复用，value 变了不动 option", () => {
     const { container, engine } = setup(formDoc());
     const el = byId(container, id(4))!;
     expect(el.tag).toBe("select");
@@ -1339,9 +1339,15 @@ describe("表单 kind", () => {
     engine.patch(id(4), { "settings.value": "a" });
     expect(el.children).toEqual(before);
 
-    // 选项变了才重建
-    engine.patch(id(4), { "settings.options": [{ value: "c", label: "C" }] });
-    expect(el.children.map((c) => c.text)).toEqual(["C"]);
+    // 选项列表变化：保留同 value 的 option，只删旧加新并更新 label
+    const optA = before[0]!;
+    const optB = before[1]!;
+    engine.patch(id(4), { "settings.options": [{ value: "b", label: "B2" }, { value: "c", label: "C" }] });
+    expect(el.children).toHaveLength(2);
+    expect(el.children[0]).toBe(optB);
+    expect(el.children[0]!.text).toBe("B2");
+    expect(el.children[1]!.text).toBe("C");
+    expect(optA.parent).toBeNull();
   });
 
   it("options 类型不对会报 fault", () => {
@@ -1737,7 +1743,7 @@ describe("组件第一批", () => {
     expect(el.attrs.get("data-href-invalid")).toBe("true");
   });
 
-  it("radio：组名用节点 id，value 决定选中，改了会重建", () => {
+  it("radio：组名用节点 id，value/disabled 更新不重建 option 元素", () => {
     const d = rootWith([
       {
         id: id(2),
@@ -1765,7 +1771,12 @@ describe("组件第一批", () => {
     expect(first.attrs.get("name")).toBe(id(2));
     expect(first.props.get("checked")).toBe(false);
     expect(second.props.get("checked")).toBe(true);
+    const firstWrap = options.children[0]!;
+    const secondWrap = options.children[1]!;
     engine.patch(id(2), { "settings.value": "a", "settings.disabled": true });
+    expect(options.children[0]).toBe(firstWrap);
+    expect(options.children[1]).toBe(secondWrap);
+    expect(options.children[0]!.children[0]).toBe(first);
     expect(options.children[0]!.children[0]!.props.get("checked")).toBe(true);
     expect(options.children[1]!.children[0]!.props.get("checked")).toBe(false);
     expect(options.children[0]!.children[0]!.props.get("disabled")).toBe(true);

@@ -132,6 +132,12 @@ describe("统一写入校验", () => {
     expect(byId(t.container, id(2))!.text).toBe("ok");
   });
 
+  it("options 的重复 value 被契约校验拒绝", () => {
+    const { engine, faults } = setup(doc([{ id: id(2), kind: "select", order: 10, settings: { options: [{ value: "a" }, { value: "a" }] } }]));
+    expect(faults.some((f) => f.startsWith("settings:"))).toBe(true);
+    expect(engine.node(id(2))).toBeUndefined();
+  });
+
   it("未知 kind 仍保留 unknown 兜底渲染并记 kind fault", () => {
     const { container, faults } = setup(doc([{ id: id(2), kind: "future_kind", order: 10 } as never]));
     expect(faults.some((f) => f.startsWith("kind:"))).toBe(true);
