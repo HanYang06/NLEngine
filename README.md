@@ -44,7 +44,7 @@ NLFramework（简称 NL）是一个 UI 框架，引擎（`packages/engine`）是
 **验收**
 
 - 单测跑在假宿主上，不需要浏览器、也不需要先 build：`npm test`（具体条数以输出为准）
-- 端到端脚本跑真浏览器：`verify`、`verify:remote`、`verify:theme`、`verify:notes`、`verify:gallery`、`verify:responsive`、`verify:foundation`、`verify:py`；一次跑完用 `verify:all`
+- 端到端脚本跑真浏览器：`verify`、`verify:remote`、`verify:theme`、`verify:notes`、`verify:gallery`、`verify:responsive`、`verify:foundation`、`verify:enter-leave`、`verify:py`；一次跑完用 `verify:all`
 - 每项能力的实现状态、验证证据与缺口见 [docs/status.md](docs/status.md)
 
 ## 快速开始
@@ -65,6 +65,7 @@ npm run verify:notes # 高层层示例（createApp + Router）的端到端
 npm run verify:gallery # 组件展台 smoke（空页面必须失败）
 npm run verify:responsive # 三档视口 + 盒模型 + 容器查询
 npm run verify:foundation # 基础契约：载荷、焦点、a11y、slot/grid + axe
+npm run verify:enter-leave # enter/leave 只触发目标节点的真浏览器回归
 npm run verify:pack # 把五个 TS 包 npm pack 成 tarball，装进干净工程验证 import / 类型 / CSS 导出
 npm run verify:scaffold # 脚手架验收：tarball 装 create 包 → 生成 js/ts 工程 → 安装 → build → 真浏览器点一遍
 npm run verify:py  # Python 造树 → JS 引擎渲染，需要 Python ≥ 3.10（自动找 PATH / DSH 运行时，或用 NL_PYTHON 指定）
