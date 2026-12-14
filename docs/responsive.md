@@ -106,6 +106,12 @@ WebSocket 刚建好时还在 CONNECTING，这时发视口会被丢掉。远程�
 
 这样服务端一定先拿到 `install` 的版本，再收到视口，不会因为 `base` 过期触发 resync。
 
+## Grid 与定位
+
+- 核心 `grid` kind 写 `display:grid` 与 `grid-template-columns/rows/areas`、`grid-auto-flow/rows/columns`；setting 名为 `columns` / `rows` / `areas` / `auto_flow` / `auto_rows` / `auto_columns`。值直接是 CSS 字符串，可写 `repeat(auto-fill, minmax(200px, 1fr))`。
+- slot 子项放置：`gridArea` / `gridColumn` / `gridRow` / `justifySelf`；定位：`position` / `top` / `right` / `bottom` / `left` / `zIndex`。
+- SDK 布局包的 `GridDef` 已改用核心 grid kind，默认列为 `repeat(auto-fill, minmax(200px, 1fr))`；应用仍可用自己的 class/CSS 作逃生口（例如媒体查询 gap）。响应式仍由浏览器算，不做引擎侧断点求值。
+
 ## 容器查询
 
 组件内部按自己拿到的宽度变，不看视口。显式给容器加 `class: "nl-cq"`：

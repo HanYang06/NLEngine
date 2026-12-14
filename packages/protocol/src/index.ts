@@ -31,6 +31,17 @@ export interface Slot {
   margin?: string | number;
   aspectRatio?: string | number;
   overflow?: "visible" | "hidden" | "clip" | "auto";
+  /** grid 子项放置；值写 CSS grid-area / grid-column / grid-row 的字符串 */
+  gridArea?: string;
+  gridColumn?: string;
+  gridRow?: string;
+  justifySelf?: "start" | "center" | "end" | "stretch";
+  position?: "relative" | "absolute" | "fixed" | "sticky";
+  top?: string | number;
+  right?: string | number;
+  bottom?: string | number;
+  left?: string | number;
+  zIndex?: number;
   align?: "start" | "center" | "stretch";
   flow?: "row" | "column" | "row-wrap" | "column-wrap";
   gap?: string | number;

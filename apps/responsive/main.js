@@ -62,7 +62,7 @@ page.main.add(cqSection);
 const gridSection = Section();
 gridSection.header.add(ui.text({ text: "自适应网格", kind: "title" }));
 const grid = Grid();
-grid.set({ class: "nl-grid resp-grid" });
+grid.set({ class: "resp-grid" });
 for (let i = 1; i <= 6; i++) {
   const card = ui.column({ class: "resp-card", slot: { padding: 12, gap: 4 } });
   card.add(ui.text({ text: "卡片 " + i, kind: "title" }));

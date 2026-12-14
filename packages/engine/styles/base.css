@@ -74,6 +74,12 @@
   flex-direction: column;
   gap: var(--nl-gap, 8px);
 }
+.nl-grid {
+  display: grid;
+  align-content: flex-start;
+  min-width: var(--nl-min-w, 0);
+  gap: var(--nl-gap, 0px);
+}
 
 [data-flow="row"] {
   flex-direction: row;

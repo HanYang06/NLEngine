@@ -5,6 +5,7 @@ export const KIND_NAMES = [
   "button",
   "checkbox",
   "column",
+  "grid",
   "image",
   "input",
   "link",
@@ -43,6 +44,14 @@ export interface KindSettingsMap {
     disabled?: boolean;
   };
   column: Record<never, never>;
+  grid: {
+    columns?: string;
+    rows?: string;
+    areas?: string;
+    auto_flow?: string;
+    auto_rows?: string;
+    auto_columns?: string;
+  };
   image: {
     src?: string;
     alt?: string;
@@ -106,6 +115,7 @@ export const KIND_FIELDS: Record<string, Record<string, SettingType>> = {
   button: { text: "string", variant: "string", disabled: "boolean" },
   checkbox: { label: "string", checked: "boolean", disabled: "boolean" },
   column: {  },
+  grid: { columns: "string", rows: "string", areas: "string", auto_flow: "string", auto_rows: "string", auto_columns: "string" },
   image: { src: "string", alt: "string", fit: "string" },
   input: { placeholder: "string", value: "string", type: "string", disabled: "boolean" },
   link: { text: "string", href: "string", external: "boolean" },

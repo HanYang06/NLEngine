@@ -59,6 +59,16 @@ const SLOT_KEYS = new Set([
   "margin",
   "aspectRatio",
   "overflow",
+  "gridArea",
+  "gridColumn",
+  "gridRow",
+  "justifySelf",
+  "position",
+  "top",
+  "right",
+  "bottom",
+  "left",
+  "zIndex",
   "grow",
   "shrink",
   "basis",
@@ -107,10 +117,14 @@ export function validateSlot(slot: unknown, label: string): ValidationIssue[] {
       else if (!lengthOk(v)) add(issues, "tree", "slot." + key + "." + k + " 应为长度（" + label + "）");
     }
   }
-  for (const key of ["padding", "gap", "margin", "aspectRatio", "basis"] as const) {
+  for (const key of ["padding", "gap", "margin", "aspectRatio", "basis", "top", "right", "bottom", "left"] as const) {
     if (!isAbsent(slot[key]) && !lengthOk(slot[key]))
       add(issues, "tree", "slot." + key + " 应为字符串或数字（" + label + "）");
   }
+  for (const key of ["gridArea", "gridColumn", "gridRow"] as const) {
+    if (!isAbsent(slot[key]) && typeof slot[key] !== "string") add(issues, "tree", "slot." + key + " 应为字符串（" + label + "）");
+  }
+  if (!isAbsent(slot.zIndex) && !Number.isInteger(slot.zIndex)) add(issues, "tree", "slot.zIndex 应为整数（" + label + "）");
   for (const key of ["grow", "shrink"] as const) {
     const v = slot[key];
     if (!isAbsent(v) && !(typeof v === "number" && Number.isFinite(v) && v >= 0))
@@ -123,6 +137,8 @@ export function validateSlot(slot: unknown, label: string): ValidationIssue[] {
     ["items", slot.items, ITEMS_VALUES],
     ["scroll", slot.scroll, SCROLL_VALUES],
     ["overflow", slot.overflow, ["visible", "hidden", "clip", "auto"]],
+    ["justifySelf", slot.justifySelf, ["start", "center", "end", "stretch"]],
+    ["position", slot.position, ["relative", "absolute", "fixed", "sticky"]],
   ];
   for (const [key, v, allowed] of enums) {
     if (!isAbsent(v) && (typeof v !== "string" || !allowed.includes(v)))

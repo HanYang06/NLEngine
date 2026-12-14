@@ -98,8 +98,7 @@
   min-width: var(--nl-min-w, 0);
 }
 /* 换行由 slot.flow=row-wrap（data-flow）负责，这里只管网格的排布特性 */
-.nl-grid {
-  display: flex;
+.nl-layout-grid {
   align-content: flex-start;
   gap: var(--nl-gap, 8px);
   min-width: var(--nl-min-w, 0);

@@ -101,6 +101,16 @@ function applySlot(ctx: KindCtx, h: Handle): void {
     ["align-self", s?.align ? (align[s.align] ?? null) : null],
     ["overflow-x", overflowX],
     ["overflow-y", overflowY],
+    ["grid-area", s?.gridArea ?? null],
+    ["grid-column", s?.gridColumn ?? null],
+    ["grid-row", s?.gridRow ?? null],
+    ["justify-self", s?.justifySelf ?? null],
+    ["position", s?.position ?? null],
+    ["top", px(s?.top)],
+    ["right", px(s?.right)],
+    ["bottom", px(s?.bottom)],
+    ["left", px(s?.left)],
+    ["z-index", num(s?.zIndex)],
   ];
   for (const [property, value] of declared) host.setStyle(h.el, property, value);
 }
@@ -180,6 +190,29 @@ const row: Kind = {
   update(ctx, h) {
     applyCommon(ctx, h, "nl-row");
     ctx.host.setAttr(h.el, "data-spread", val(ctx.node, "spread") ? "true" : null);
+  },
+};
+
+// ---------------------------------------------------------------- grid
+
+const grid: Kind = {
+  create({ host }) {
+    const el = host.create("div");
+    return { el, container: el, parts: {} };
+  },
+  update(ctx, h) {
+    applyCommon(ctx, h, "nl-grid");
+    const { host, node } = ctx;
+    host.setStyle?.(h.el, "display", "grid");
+    const map: Array<[string, string]> = [
+      ["grid-template-columns", "columns"],
+      ["grid-template-rows", "rows"],
+      ["grid-template-areas", "areas"],
+      ["grid-auto-flow", "auto_flow"],
+      ["grid-auto-rows", "auto_rows"],
+      ["grid-auto-columns", "auto_columns"],
+    ];
+    for (const [prop, field] of map) host.setStyle?.(h.el, prop, str(node, field) || null);
   },
 };
 
@@ -614,6 +647,7 @@ export const defaultKinds: Record<string, Kind> = {
   app: box("div", "nl-app"),
   column: box("div", "nl-column"),
   row,
+  grid,
   list: box("div", "nl-list"),
   text: textKind,
   button,

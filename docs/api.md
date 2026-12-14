@@ -155,7 +155,7 @@ interface Kind {
 - 想省掉样板代码用 `defineKind({ name, tag?, baseClass?, fields?, create?, update?, destroy? })`：
   自动补公共属性、settings 校验表、boolean 的 `data-*`，并提供默认的 `create`
 - 字段契约在 `schema/tree/kinds.json`（核心）或 `defineKind.fields`（业务），跑 `npm run gen` 生成类型和校验表
-- `defaultKinds` 是 17 个核心 kind 的注册表；`KIND_NAMES` / `KIND_FIELDS` 是生成契约（名称表与字段表）
+- `defaultKinds` 是 18 个核心 kind 的注册表；`KIND_NAMES` / `KIND_FIELDS` 是生成契约（名称表与字段表）
 - `applyCommon(ctx, h, baseClass)` 负责通用属性、class 与 a11y；`fallbackKind` 是未知 kind 的兜底渲染
 - 基础组件包 `@nl/components-basic` 导出 `basicKinds`（card / item / panel / split），和 `defaultKinds` 合并后传给 Engine
 

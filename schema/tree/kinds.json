@@ -4,6 +4,14 @@
   "core": {
     "app": {},
     "column": {},
+    "grid": {
+      "columns": "string",
+      "rows": "string",
+      "areas": "string",
+      "auto_flow": "string",
+      "auto_rows": "string",
+      "auto_columns": "string"
+    },
     "row": {
       "spread": "boolean"
     },

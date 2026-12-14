@@ -8,6 +8,7 @@ export const BUILDER_NAMES = [
   "card",
   "checkbox",
   "column",
+  "grid",
   "image",
   "input",
   "item",
@@ -33,6 +34,7 @@ export interface SdkBuilders {
   card(init?: NodeInit<"card">): SdkNode;
   checkbox(init?: NodeInit<"checkbox">): SdkNode;
   column(init?: NodeInit<"column">): SdkNode;
+  grid(init?: NodeInit<"grid">): SdkNode;
   image(init?: NodeInit<"image">): SdkNode;
   input(init?: NodeInit<"input">): SdkNode;
   item(init?: NodeInit<"item">): SdkNode;

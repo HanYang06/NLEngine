@@ -4,7 +4,7 @@
 
 | 层                 | 包                          | 组件                                                                                                                                                                           |
 | ------------------ | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 核心（引擎自带）   | `packages/engine`           | 结构件 `app` `column` `row` `list`；内容件 `text` `button` `input` `textarea` `checkbox` `select` `image` `link` `radio` `spinner`；浮层 `modal`；导航件 `tabs` `tab` —— 17 个 |
+| 核心（引擎自带）   | `packages/engine`           | 结构件 `app` `column` `row` `grid` `list`；内容件 `text` `button` `input` `textarea` `checkbox` `select` `image` `link` `radio` `spinner`；浮层 `modal`；导航件 `tabs` `tab` —— 18 个 |
 | 基础（可选组件包） | `packages/components-basic` | `card` `item` `panel` `split` —— 4 个                                                                                                                                          |
 
 核心只带「把树摆出来」所必需的那一层：容器、文字、按钮、输入框。

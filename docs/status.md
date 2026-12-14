@@ -50,7 +50,7 @@
 
 | 能力                                                  | 状态 | 证据                                                                                                                       | 缺口  |
 | ----------------------------------------------------- | ---- | -------------------------------------------------------------------------------------------------------------------------- | ----- |
-| 17 个核心 kind（结构 / 内容 / 表单 / 浮层 / 标签页）  | ✅   | `tools/gen-kinds.mjs`、`packages/engine/test/engine.test.ts`（注册表一一对应、表单 kind、modal、tabs）                     | —     |
+| 18 个核心 kind（结构 / 内容 / 表单 / 浮层 / 标签页 / grid） | ✅   | `tools/gen-kinds.mjs`、`packages/engine/test/engine.test.ts`（注册表一一对应、表单 kind、modal、tabs）、`packages/engine/test/grid.test.ts` | — |
 | 模态（焦点陷阱、焦点归还） | ⚠️ | `packages/engine/test/engine.test.ts`（modal）、`tools/verify.mjs`（4 项对话框键盘检查） | P0-08：初始 open 的聚焦时机、嵌套模态与内部焦点恢复；Esc 是 demo 的 on.keydown 接线，不是引擎内置 |
 | 标签页（roving tabindex、方向键漫游、自动激活）       | ✅   | `packages/engine/test/engine.test.ts`（tabs）、`tools/verify.mjs`（4 项标签页键盘检查）                                    | —     |
 | 4 个基础 kind（card / item / panel / split）          | ✅   | `packages/components-basic/src/generated/kinds.ts`、`packages/engine/test/engine.test.ts`（基础组件包与 basic 段一一对应） | —     |
@@ -123,6 +123,7 @@
 | 容器查询口径（`.nl-cq` opt-in）                  | ✅   | `packages/engine/styles/base.css`、`tools/verify-responsive.mjs`                               | 需显式加 class   |
 | 移动端基线（hover / coarse / dvh / safe-area）   | ✅   | `packages/engine/styles/base.css`、`packages/sdk-ts/test/responsive.test.ts`（CSS 契约）       | 真机走查见 P4-09 |
 | 三档视口端到端（390 / 900 / 1180）               | ✅   | `tools/verify-responsive.mjs`                                                                  | —                |
+| 核心 grid 与定位原语 | ⚠️ | `packages/engine/test/grid.test.ts`（grid-template、子项放置、position/z-index）、`packages/sdk-ts/test/layout.test.ts` | P0-12：真浏览器 auto-fill / 跨列 / 层叠断言 |
 | RTL / 书写方向                                   | ⬜   | —                                                                                              | P4-07            |
 | 真机走查与 axe 审计                              | ⬜   | —                                                                                              | P4-09            |
 

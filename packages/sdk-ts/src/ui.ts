@@ -124,6 +124,10 @@ export class Ui implements HandleHost {
     return this.make("list", init);
   }
 
+  grid(init?: NodeInit<"grid">): Handle {
+    return this.make("grid", init);
+  }
+
   text(init?: NodeInit<"text">): Handle {
     return this.make("text", init);
   }

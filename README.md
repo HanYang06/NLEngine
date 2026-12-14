@@ -15,7 +15,7 @@ NLFramework（简称 NL）是一个 UI 框架，引擎（`packages/engine`）是
 
 **组件契约**（`schema/tree/kinds.json` → 生成）
 
-- 引擎带 17 个核心组件：`app` `column` `row` `list` `text` `button` `input` `textarea` `checkbox` `select` `image` `link` `radio` `spinner` `modal` `tabs` `tab`
+- 引擎带 18 个核心组件：`app` `column` `row` `grid` `list` `text` `button` `input` `textarea` `checkbox` `select` `image` `link` `radio` `spinner` `modal` `tabs` `tab`
 - `@nl/components-basic` 带 4 个基础组件：`card` `item` `panel` `split`
 - 引擎和 SDK 共用同一份字段类型；settings 里出现契约外字段，引擎当场报错
 - 业务组件由应用通过 `EngineOptions.kinds` 提供，样式自己带
