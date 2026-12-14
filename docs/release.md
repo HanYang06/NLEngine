@@ -38,7 +38,8 @@ npm run verify:scaffold                        # 脚手架：js / ts 双模板�
 1. `tools/check-release.mjs` 核对 tag 与版本；
 2. `npm ci` 后跑 `npm run check`、`npm run verify:pack`、`npm run verify:scaffold`；
 3. `tools/publish-release.mjs` 按依赖顺序 `npm publish`：protocol → engine → components-basic → theme → sdk → create-nlframework；已存在的版本跳过，所以失败重跑可以从断点继续；
-4. 等 registry 可见后核对每个包的 `latest` 都指向这次版本。
+4. 等 registry 可见后核对每个包的 `latest` 都指向这次版本；
+5. `tools/create-github-release.mjs` 用 `gh release create` 为这个 tag 建 GitHub Release（读 `docs/releases/<tag>.md` 作为说明，prerelease 自动标记；已存在则跳过）。workflow 的 job 权限里有 `contents: write` 供这一步使用。
 
 发布身份用 **npm Trusted Publishing**（GitHub OIDC）：workflow 的 job 有 `id-token: write`，不需要 `NPM_TOKEN`，也不需要本机登录/2FA。npm 侧每个包需要配一次 Trusted Publisher，指向仓库 `HanYang06/NLFramework` 和文件名 `release.yml`、允许 publish：
 
