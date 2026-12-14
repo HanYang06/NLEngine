@@ -1,6 +1,6 @@
 # 发布与 npm 包
 
-**当前状态**：2026-12-15 已用 npm 用户名 `hanyang06` 发布 `0.1.0-alpha`（五个运行时包在 `@hanyang06` scope，脚手架包是 `create-nlframework`）。后续版本走下面的自动发布；进度只看 [status.md](status.md)，待办见 [backlog.md](backlog.md)。首次发布后的外部 dogfood 见 [dogfood-0.1.0-alpha.md](dogfood-0.1.0-alpha.md)。
+**当前状态**：2026-12-15 已用 npm 用户名 `hanyang06` 发布 `0.1.0-alpha`（五个运行时包在 `@hanyang06` scope，脚手架包是 `create-nlframework`）。`0.1.0-alpha.2` 已由 GitHub Actions 的 Release workflow 用 Trusted Publishing 自动发布（run 49349382317）。进度只看 [status.md](status.md)，待办见 [backlog.md](backlog.md)。首次发布后的外部 dogfood 见 [dogfood-0.1.0-alpha.md](dogfood-0.1.0-alpha.md)。
 
 ## 许可
 
