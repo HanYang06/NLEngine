@@ -26,7 +26,7 @@
 
 受阻与延后说明：
 
-- P6-05 待决：用户还没有 npm 账号。原 `@nl/*` scope 已被占用（npm 用户 `nl` 存在），五个包已改名为 `@nlframework/*`；该 scope 是否可用取决于用户注册后能否取得 `nlframework` 用户名或同名组织。拿到账号后确认 scope，再发布。
+- P6-05 待决：用户已注册 npm 用户名 `hanyang06`。原 `@nl/*` scope 已被占用（npm 用户 `nl` 存在），五个包已改名为 `@hanyang06/*`；还差在本机 `npm login` 登录后发布。
 - P6-06 依赖 P6-05 完成。
 - P6-07 延后：不在 0.1.0-alpha 范围。
 

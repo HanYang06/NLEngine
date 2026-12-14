@@ -7,7 +7,7 @@ import type {
   OutboundMessage,
   TreeDocument,
   ViewportInfo,
-} from "@nlframework/protocol";
+} from "@hanyang06/protocol";
 import { BUILDER_NAMES, installBuilders, type SdkBuilders } from "./generated/builders.js";
 import { KIND_FIELDS } from "./generated/kinds.js";
 import type { KindName, SettingsOf } from "./generated/kinds.js";

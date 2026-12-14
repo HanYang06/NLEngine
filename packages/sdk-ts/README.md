@@ -1,4 +1,4 @@
-# @nlframework/sdk
+# @hanyang06/sdk
 
 NLFramework 的 TypeScript 客户端：**造树、发消息、收消息**。
 引擎在浏览器里，SDK 可以在浏览器，也可以在 Node —— 两边只交换 JSON。
@@ -10,16 +10,16 @@ SDK **不求值**：数据怎么变成节点，是引擎的事。
 ## 装
 
 ```bash
-npm i @nlframework/sdk @nlframework/engine @nlframework/protocol
+npm i @hanyang06/sdk @hanyang06/engine @hanyang06/protocol
 # 需要基础组件 / 主题时再装
-npm i @nlframework/components-basic @nlframework/theme
+npm i @hanyang06/components-basic @hanyang06/theme
 ```
 
 ## 30 秒
 
 ```ts
-import { Engine, DomHost, bindEvents, observeResize } from "@nlframework/engine";
-import { Sdk } from "@nlframework/sdk";
+import { Engine, DomHost, bindEvents, observeResize } from "@hanyang06/engine";
+import { Sdk } from "@hanyang06/sdk";
 
 const host = new DomHost();
 const container = document.getElementById("app")!;
@@ -53,9 +53,9 @@ settings 字段是**平铺**的：`button({ text, variant, on })`，不用套一
 样式包也单独引：
 
 ```ts
-import "@nlframework/engine/styles.css";
-import "@nlframework/components-basic/styles.css";
-import "@nlframework/theme/themes/dark.css";
+import "@hanyang06/engine/styles.css";
+import "@hanyang06/components-basic/styles.css";
+import "@hanyang06/theme/themes/dark.css";
 ```
 
 ## 消息
@@ -74,7 +74,7 @@ import "@nlframework/theme/themes/dark.css";
 布局组件的样式单独引入：
 
 ```ts
-import "@nlframework/sdk/styles.css";
+import "@hanyang06/sdk/styles.css";
 ```
 
 ## 结构
@@ -84,7 +84,7 @@ src/index.ts                Sdk、消息、订阅、断点导出
 src/handle.ts / ui.ts       句柄树与组件工厂
 src/app.ts                  壳 + 路由
 src/generated/              从 schema/tree/kinds.json 生成（不要手改）
-styles/layout.css           布局组件样式（@nlframework/sdk/styles.css）
+styles/layout.css           布局组件样式（@hanyang06/sdk/styles.css）
 ```
 
 ## 验收

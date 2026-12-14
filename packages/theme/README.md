@@ -1,14 +1,14 @@
-# @nlframework/theme
+# @hanyang06/theme
 
 NLFramework 的主题控制器与主题 token。
 
 ```bash
-npm i @nlframework/theme
+npm i @hanyang06/theme
 ```
 
 ```ts
-import { createThemeController, defineTheme } from "@nlframework/theme";
-import "@nlframework/theme/themes/dark.css";
+import { createThemeController, defineTheme } from "@hanyang06/theme";
+import "@hanyang06/theme/themes/dark.css";
 
 const theme = createThemeController({
   themes: [defineTheme({ name: "dark", label: "深色", href: "/themes/dark.css" })],
@@ -16,4 +16,4 @@ const theme = createThemeController({
 });
 ```
 
-主题 token 在 `@nlframework/theme/tokens.json`，主题样式在 `@nlframework/theme/themes/dark.css` 与 `@nlframework/theme/themes/light.css`。
+主题 token 在 `@hanyang06/theme/tokens.json`，主题样式在 `@hanyang06/theme/themes/dark.css` 与 `@hanyang06/theme/themes/light.css`。

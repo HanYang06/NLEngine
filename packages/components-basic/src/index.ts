@@ -1,4 +1,4 @@
-import { defineKind, type Kind } from "@nlframework/engine";
+import { defineKind, type Kind } from "@hanyang06/engine";
 import { BASIC_KIND_FIELDS } from "./generated/kinds.js";
 
 /**

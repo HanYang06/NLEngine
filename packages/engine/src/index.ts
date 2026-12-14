@@ -9,4 +9,4 @@ export { attachEngine, reconnect, type TransportSocket, type ReconnectOptions } 
 export { KIND_NAMES, KIND_FIELDS } from "./generated/kinds.js";
 export type { KindName, KindSettingsMap, SettingsOf } from "./generated/kinds.js";
 export type { InboundMessage, OutboundMessage } from "./protocol.js";
-export { EVENT_TYPES, type EventPayload, type EventType } from "@nlframework/protocol";
+export { EVENT_TYPES, type EventPayload, type EventType } from "@hanyang06/protocol";

@@ -1,5 +1,5 @@
 {
-  "name": "@nlframework/sdk",
+  "name": "@hanyang06/sdk",
   "version": "0.1.0-alpha",
   "license": "MIT",
   "description": "NLFramework 的 TypeScript SDK：造树、发消息、收消息",
@@ -20,7 +20,7 @@
     "LICENSE"
   ],
   "dependencies": {
-    "@nlframework/protocol": "0.1.0-alpha"
+    "@hanyang06/protocol": "0.1.0-alpha"
   },
   "repository": {
     "type": "git",

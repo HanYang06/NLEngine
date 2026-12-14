@@ -1,6 +1,6 @@
 import type { El, Host } from "./host.js";
 import type { Engine } from "./engine.js";
-import { EVENT_TYPES, type EventPayload } from "@nlframework/protocol";
+import { EVENT_TYPES, type EventPayload } from "@hanyang06/protocol";
 
 /** 浏览器里的输出端口。整个引擎里唯一碰 DOM 的地方。 */
 export class DomHost implements Host {

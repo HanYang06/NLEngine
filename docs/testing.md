@@ -11,7 +11,7 @@
 | 跨语言   | Node + Python | Python 造树、消息形状、窗口切片与 order 规则       | `npm run test:py`、`npm run verify:py` |
 | e2e      | 真浏览器      | 真实 DOM、焦点、键盘、输入法、滚动、主题、断线重连 | `npm run verify:all`                   |
 
-单测不依赖 `dist/`：`vitest.config.ts` 把 `@nlframework/*` 指到源码，`tsconfig.test.base.json` 也让测试类型检查走源码。e2e 与 `apps/*` 仍直接 import 构建产物，所以先 `npm run build`。
+单测不依赖 `dist/`：`vitest.config.ts` 把 `@hanyang06/*` 指到源码，`tsconfig.test.base.json` 也让测试类型检查走源码。e2e 与 `apps/*` 仍直接 import 构建产物，所以先 `npm run build`。
 
 ## 命令
 

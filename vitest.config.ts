@@ -7,11 +7,11 @@ const source = (dir: string) =>
 export default defineConfig({
   resolve: {
     alias: {
-      "@nlframework/protocol": source("protocol"),
-      "@nlframework/engine": source("engine"),
-      "@nlframework/components-basic": source("components-basic"),
-      "@nlframework/theme": source("theme"),
-      "@nlframework/sdk": source("sdk-ts"),
+      "@hanyang06/protocol": source("protocol"),
+      "@hanyang06/engine": source("engine"),
+      "@hanyang06/components-basic": source("components-basic"),
+      "@hanyang06/theme": source("theme"),
+      "@hanyang06/sdk": source("sdk-ts"),
     },
   },
   test: {

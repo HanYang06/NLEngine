@@ -1,4 +1,4 @@
-/** 树格式的唯一定义来源在 @nlframework/protocol；这里保留 engine 内部的旧导入路径。 */
+/** 树格式的唯一定义来源在 @hanyang06/protocol；这里保留 engine 内部的旧导入路径。 */
 export type {
   A11y,
   Collection,
@@ -9,4 +9,4 @@ export type {
   Page,
   Slot,
   TreeDocument,
-} from "@nlframework/protocol";
+} from "@hanyang06/protocol";

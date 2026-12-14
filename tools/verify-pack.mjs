@@ -78,11 +78,11 @@ try {
   }
 
   const wanted = [
-    "@nlframework/protocol",
-    "@nlframework/engine",
-    "@nlframework/components-basic",
-    "@nlframework/theme",
-    "@nlframework/sdk",
+    "@hanyang06/protocol",
+    "@hanyang06/engine",
+    "@hanyang06/components-basic",
+    "@hanyang06/theme",
+    "@hanyang06/sdk",
   ];
   const deps = {};
   for (const name of wanted) {
@@ -104,7 +104,7 @@ try {
   );
 
   const installed = JSON.parse(
-    readFileSync(join(consumer, "node_modules", "@nlframework/engine", "package.json"), "utf8"),
+    readFileSync(join(consumer, "node_modules", "@hanyang06/engine", "package.json"), "utf8"),
   );
   check("安装到的版本是 " + VERSION, installed.version === VERSION, "v=" + installed.version);
 
@@ -114,11 +114,11 @@ try {
     [
       'import { existsSync } from "node:fs";',
       'import { fileURLToPath } from "node:url";',
-      'import * as engine from "@nlframework/engine";',
-      'import * as protocol from "@nlframework/protocol";',
-      'import * as sdk from "@nlframework/sdk";',
-      'import * as theme from "@nlframework/theme";',
-      'import * as basic from "@nlframework/components-basic";',
+      'import * as engine from "@hanyang06/engine";',
+      'import * as protocol from "@hanyang06/protocol";',
+      'import * as sdk from "@hanyang06/sdk";',
+      'import * as theme from "@hanyang06/theme";',
+      'import * as basic from "@hanyang06/components-basic";',
       'import { readFileSync } from "node:fs";',
       "const fail = (m) => { console.error(m); process.exit(1); };",
       'if (typeof engine.Engine !== "function" || typeof engine.DomHost !== "function") fail("engine 导出缺失");',
@@ -126,11 +126,11 @@ try {
       'if (!basic.basicKinds || !basic.basicKinds.card) fail("basicKinds 导出缺失");',
       'if (typeof theme.createThemeController !== "function") fail("theme 导出缺失");',
       'if (!Array.isArray(protocol.EVENT_TYPES) && typeof protocol.EVENT_TYPES !== "object") fail("protocol 导出缺失");',
-      'for (const spec of ["@nlframework/engine/styles.css", "@nlframework/sdk/styles.css", "@nlframework/components-basic/styles.css", "@nlframework/theme/themes/dark.css", "@nlframework/theme/themes/light.css", "@nlframework/theme/tokens.json"]) {',
+      'for (const spec of ["@hanyang06/engine/styles.css", "@hanyang06/sdk/styles.css", "@hanyang06/components-basic/styles.css", "@hanyang06/theme/themes/dark.css", "@hanyang06/theme/themes/light.css", "@hanyang06/theme/tokens.json"]) {',
       "  const path = fileURLToPath(import.meta.resolve(spec));",
       '  if (!existsSync(path)) fail("样式导出不存在：" + spec);',
       "}",
-      'const tokens = JSON.parse(readFileSync(new URL(import.meta.resolve("@nlframework/theme/tokens.json")), "utf8"));',
+      'const tokens = JSON.parse(readFileSync(new URL(import.meta.resolve("@hanyang06/theme/tokens.json")), "utf8"));',
       'if (!tokens || typeof tokens !== "object") fail("tokens.json 不可解析");',
       'console.log("SMOKE_OK");',
     ].join("\n"),
@@ -146,11 +146,11 @@ try {
   writeFileSync(
     typecheck,
     [
-      'import { Engine, DomHost } from "@nlframework/engine";',
-      'import { Sdk } from "@nlframework/sdk";',
-      'import { basicKinds } from "@nlframework/components-basic";',
-      'import { createThemeController, defineTheme } from "@nlframework/theme";',
-      'import type { TreeDocument } from "@nlframework/protocol";',
+      'import { Engine, DomHost } from "@hanyang06/engine";',
+      'import { Sdk } from "@hanyang06/sdk";',
+      'import { basicKinds } from "@hanyang06/components-basic";',
+      'import { createThemeController, defineTheme } from "@hanyang06/theme";',
+      'import type { TreeDocument } from "@hanyang06/protocol";',
       "const sdk = new Sdk();",
       'const doc: TreeDocument = sdk.document(sdk.app({ layout: [sdk.text({ text: "hi" })] }));',
       "const host = new DomHost();",

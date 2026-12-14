@@ -6,11 +6,11 @@ const ROOT = process.cwd();
 const UPDATE = process.argv.includes("--update");
 
 const PACKAGES = [
-  { name: "@nlframework/protocol", short: "protocol", dir: "packages/protocol" },
-  { name: "@nlframework/engine", short: "engine", dir: "packages/engine" },
-  { name: "@nlframework/components-basic", short: "components-basic", dir: "packages/components-basic" },
-  { name: "@nlframework/theme", short: "theme", dir: "packages/theme" },
-  { name: "@nlframework/sdk", short: "sdk", dir: "packages/sdk-ts" },
+  { name: "@hanyang06/protocol", short: "protocol", dir: "packages/protocol" },
+  { name: "@hanyang06/engine", short: "engine", dir: "packages/engine" },
+  { name: "@hanyang06/components-basic", short: "components-basic", dir: "packages/components-basic" },
+  { name: "@hanyang06/theme", short: "theme", dir: "packages/theme" },
+  { name: "@hanyang06/sdk", short: "sdk", dir: "packages/sdk-ts" },
 ];
 
 function exportsOf(dir) {

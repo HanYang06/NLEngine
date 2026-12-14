@@ -8,7 +8,7 @@
 | 基础（可选组件包） | `packages/components-basic` | `card` `item` `panel` `split` —— 4 个                                                                                                                                                 |
 
 核心只带「把树摆出来」所必需的那一层：容器、文字、按钮、输入框。
-有业务味道的（卡片、列表条目、面板、分栏）搬到 `@nlframework/components-basic`，应用不需要就不装。
+有业务味道的（卡片、列表条目、面板、分栏）搬到 `@hanyang06/components-basic`，应用不需要就不装。
 
 `image` / `link` 是不可再拆的叶子内容件，`radio` 是表单语义，`spinner` 是状态反馈——这些没有替代品，所以留在 core。表格、日期、浮层定位这类组合件不进 core。
 
@@ -19,7 +19,7 @@
 ```
 schema/tree/kinds.json
   ├─ core   十八个核心组件（引擎实现）
-  └─ basic  四个基础组件（@nlframework/components-basic 实现）
+  └─ basic  四个基础组件（@hanyang06/components-basic 实现）
         │  npm run gen
         ├──► packages/engine/src/generated/kinds.ts             core 名单 + 字段 + 校验表
         ├──► packages/sdk-ts/src/generated/kinds.ts             core + basic（SDK 两边都能造）

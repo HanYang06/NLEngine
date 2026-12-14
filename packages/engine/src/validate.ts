@@ -1,6 +1,6 @@
 import type { SettingType } from "./generated/kinds.js";
 import type { Node } from "./types.js";
-import { EVENT_TYPES } from "@nlframework/protocol";
+import { EVENT_TYPES } from "@hanyang06/protocol";
 import { unsafePathSegment } from "./store.js";
 
 /** 一个纯校验结果；调用方决定是收集还是立即报 fault。 */

@@ -10,7 +10,7 @@ const sections = [
   { title: "核心 kinds", items: [...KIND_NAMES].map((name) => ({ name, slots: [] })) },
   { title: "基础 kinds", items: Object.keys(basicKinds).map((name) => ({ name, slots: [] })) },
   {
-    title: "布局组件 (@nlframework/sdk)",
+    title: "布局组件 (@hanyang06/sdk)",
     items: layoutPackage.components.map((def) => ({ name: def.name, slots: [...(def.slots ?? [])] })),
   },
 ];

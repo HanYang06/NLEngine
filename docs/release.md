@@ -1,6 +1,6 @@
 # 发布与 npm 包
 
-**当前状态**：`0.1.0-alpha` 的发布物已就绪（五个运行时包 + `create-nlframework` 脚手架），实际发布等待 npm 账号与 scope 归属确认；进度只看 [status.md](status.md)，待办见 [backlog.md](backlog.md) 的 P6-05。本文记录发布口径与操作，不维护进度。
+**当前状态**：`0.1.0-alpha` 的发布物已就绪（五个运行时包 + `create-nlframework` 脚手架）；用户已注册 npm 用户名 `hanyang06`，还差在本机登录后发布，进度只看 [status.md](status.md)，待办见 [backlog.md](backlog.md) 的 P6-05。本文记录发布口径与操作，不维护进度。
 
 ## 许可
 
@@ -8,19 +8,19 @@ MIT，见 [../LICENSE](../LICENSE)。五个运行时包与脚手架各自的目�
 
 ## 包与版本
 
-| npm 包                          | 目录                          | 作用                             |
-| ------------------------------- | ----------------------------- | -------------------------------- |
-| `@nlframework/protocol`         | `packages/protocol`           | 树与消息协议类型                 |
-| `@nlframework/engine`           | `packages/engine`             | 树到 DOM 的运行时核心            |
-| `@nlframework/components-basic` | `packages/components-basic`   | card / item / panel / split      |
-| `@nlframework/theme`            | `packages/theme`              | 主题控制器、token 与两套主题样式 |
-| `@nlframework/sdk`              | `packages/sdk-ts`             | TypeScript SDK                   |
-| `create-nlframework`            | `packages/create-nlframework` | `npm create nlframework` 脚手架  |
+| npm 包                        | 目录                          | 作用                             |
+| ----------------------------- | ----------------------------- | -------------------------------- |
+| `@hanyang06/protocol`         | `packages/protocol`           | 树与消息协议类型                 |
+| `@hanyang06/engine`           | `packages/engine`             | 树到 DOM 的运行时核心            |
+| `@hanyang06/components-basic` | `packages/components-basic`   | card / item / panel / split      |
+| `@hanyang06/theme`            | `packages/theme`              | 主题控制器、token 与两套主题样式 |
+| `@hanyang06/sdk`              | `packages/sdk-ts`             | TypeScript SDK                   |
+| `create-nlframework`          | `packages/create-nlframework` | `npm create nlframework` 脚手架  |
 
 - 全部包版本 lockstep：`0.1.0-alpha`；内部依赖写精确的同版本号，改版本时一起改，`npm run check:packages` 会核对。
-- scope 是 `@nlframework`。原来的 `@nl` 已被 npm 上其他用户占用，不能再用。发布前 npm 账号需要拥有 `nlframework` scope（`nlframework` 用户名或同名组织）。
+- scope 是 `@hanyang06`（用户的 npm 用户名个人 scope，不需要组织）。原来的 `@nl` 已被 npm 上其他用户占用，不能再用。
 - `0.1.0-alpha` 是预发布版本：`npm publish` 必须带 `--tag alpha`，否则 npm 拒绝（已验证）。不要把预发布顶成 `latest`。
-- 脚手架模板里的 `@nlframework/*` 依赖也固定为 `0.1.0-alpha`；发新版本时模板要一起改（`npm run verify:scaffold` 会核对）。
+- 脚手架模板里的 `@hanyang06/*` 依赖也固定为 `0.1.0-alpha`；发新版本时模板要一起改（`npm run verify:scaffold` 会核对）。
 
 ## 发布前检查
 
@@ -35,11 +35,11 @@ npm run verify:scaffold # 脚手架：js / ts 双模板生成 + 安装 + build +
 ```bash
 npm login
 npm whoami
-npm publish --workspace @nlframework/protocol --tag alpha
-npm publish --workspace @nlframework/engine --tag alpha
-npm publish --workspace @nlframework/components-basic --tag alpha
-npm publish --workspace @nlframework/theme --tag alpha
-npm publish --workspace @nlframework/sdk --tag alpha
+npm publish --workspace @hanyang06/protocol --tag alpha
+npm publish --workspace @hanyang06/engine --tag alpha
+npm publish --workspace @hanyang06/components-basic --tag alpha
+npm publish --workspace @hanyang06/theme --tag alpha
+npm publish --workspace @hanyang06/sdk --tag alpha
 npm publish --workspace create-nlframework --tag alpha
 ```
 
@@ -48,10 +48,10 @@ npm publish --workspace create-nlframework --tag alpha
 没有登录时可以用 `--dry-run` 检查 tarball 与 tag，例如：
 
 ```bash
-npm publish --workspace @nlframework/protocol --tag alpha --dry-run
+npm publish --workspace @hanyang06/protocol --tag alpha --dry-run
 ```
 
 ## 发布后验证
 
-- `npm view @nlframework/engine@0.1.0-alpha` 等能查到包与版本；dist-tag `alpha` 指向它。
+- `npm view @hanyang06/engine@0.1.0-alpha` 等能查到包与版本；dist-tag `alpha` 指向它。
 - 在仓库外新建目录执行 `npm create nlframework@latest my-app -- --template ts`，再 `npm install`、`npm run build`、`npm run dev`；这一步开始就是独立外部 dogfood。

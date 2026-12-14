@@ -1,18 +1,18 @@
-# @nlframework/engine
+# @hanyang06/engine
 
 NLFramework 的运行时核心：把一棵可序列化的树变成实时 DOM。引擎负责节点身份、更新语义、集合、换页、事件与 fault；运行时零第三方依赖。
 
 ## 装
 
 ```bash
-npm i @nlframework/engine @nlframework/protocol
+npm i @hanyang06/engine @hanyang06/protocol
 ```
 
 ## 用
 
 ```ts
-import { Engine, DomHost, bindEvents, observeResize } from "@nlframework/engine";
-import "@nlframework/engine/styles.css";
+import { Engine, DomHost, bindEvents, observeResize } from "@hanyang06/engine";
+import "@hanyang06/engine/styles.css";
 
 const host = new DomHost();
 const container = document.getElementById("app")!;

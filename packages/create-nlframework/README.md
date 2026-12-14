@@ -38,6 +38,6 @@ npm create nlframework@latest my-app -- --template js
 
 生成后的工程里：
 
-- `src/main.js` 用 `@nlframework/sdk` 搭树，交给 `@nlframework/engine` 渲染到 DOM；
+- `src/main.js` 用 `@hanyang06/sdk` 搭树，交给 `@hanyang06/engine` 渲染到 DOM；
 - 一个待办列表演示集合绑定与 `sdk.data()` 更新；
 - `npm run build` 产出 `dist/`。
