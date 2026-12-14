@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "要发布的版本 tag（必须已存在，例如 v0.1.0-alpha.2）"
+        description: "要发布的版本 tag（必须已存在，例如 v0.1.0-alpha.2）；代码取所选分支（通常 main）"
         required: true
         type: string
 
@@ -25,10 +25,9 @@ jobs:
     permissions:
       contents: write
       id-token: write
+      packages: write
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -52,3 +51,13 @@ jobs:
         env:
           RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
         run: node tools/publish-release.mjs "$RELEASE_TAG"
+      - name: 发布到 GitHub Packages（npm registry）
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+        run: node tools/publish-github-packages.mjs "$RELEASE_TAG"
+      - name: 创建 GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+        run: node tools/create-github-release.mjs "$RELEASE_TAG"
