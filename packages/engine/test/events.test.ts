@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Engine, EVENT_TYPES } from "../src/index.ts";
-import type { TreeDocument } from "../src/types.ts";
+import type { Node, TreeDocument } from "../src/types.ts";
 import { FakeHost, type FakeEl } from "./fake-host.ts";
 const id = (n: number) => n.toString(16).padStart(16, "0");
 function setup(extra: Record<string, unknown> = {}) {
@@ -37,6 +37,8 @@ describe("事件契约 v2", () => {
       "contextmenu",
       "pointermove",
       "pointercancel",
+      "pointerenter",
+      "pointerleave",
       "compositionstart",
       "compositionupdate",
       "compositionend",
@@ -144,13 +146,26 @@ describe("enter/leave 不沿祖先冒泡", () => {
         id: id(1),
         kind: "column",
         order: 0,
-        on: { mouseenter: "panel.enter", mouseleave: "panel.leave", click: "panel.click" },
+        on: {
+          mouseenter: "panel.enter",
+          mouseleave: "panel.leave",
+          pointerenter: "panel.pe",
+          pointerleave: "panel.pl",
+          pointerdown: "panel.pd",
+          click: "panel.click",
+        },
         layout: [
           {
             id: id(2),
             kind: "column",
             order: 10,
-            on: { mouseenter: "group.enter", mouseleave: "group.leave" },
+            on: {
+              mouseenter: "group.enter",
+              mouseleave: "group.leave",
+              pointerenter: "group.pe",
+              pointerleave: "group.pl",
+              pointerdown: "group.pd",
+            },
             layout: [
               {
                 id: id(3),
@@ -160,6 +175,9 @@ describe("enter/leave 不沿祖先冒泡", () => {
                 on: {
                   mouseenter: { action: "link.enter", prevent: true },
                   mouseleave: "link.leave",
+                  pointerenter: "link.pe",
+                  pointerleave: "link.pl",
+                  pointerdown: "link.pd",
                   click: { action: "link.click", prevent: true },
                 },
               },
@@ -216,28 +234,8 @@ describe("enter/leave 不沿祖先冒泡", () => {
     expect(seen).toEqual([id(3) + ":click:link.stop"]);
   });
 
-  it("预留的 pointerenter / pointerleave 同样只调用目标节点自己的 handler", () => {
-    // P9-08 才会把 pointerenter/pointerleave 加入协议事件表；这里先把 handler 放进节点，
-    // 证明 dispatch 的不冒泡名字集合已提前覆盖它们。
-    const { engine, seen } = nested();
-    engine.store.must(id(1)).node.on = {
-      ...engine.store.must(id(1)).node.on,
-      pointerenter: "panel.pe",
-      pointerleave: "panel.pl",
-      pointerdown: "panel.pd",
-    };
-    engine.store.must(id(2)).node.on = {
-      ...engine.store.must(id(2)).node.on,
-      pointerenter: "group.pe",
-      pointerleave: "group.pl",
-      pointerdown: "group.pd",
-    };
-    engine.store.must(id(3)).node.on = {
-      ...engine.store.must(id(3)).node.on,
-      pointerenter: "link.pe",
-      pointerleave: "link.pl",
-      pointerdown: "link.pd",
-    };
+  it("pointerenter / pointerleave 只调用目标节点自己的 handler", () => {
+    const { engine, seen, faults } = nested();
     expect(engine.dispatch(id(3), "pointerenter")).toBe(false);
     expect(seen).toEqual([id(3) + ":pointerenter:link.pe"]);
     seen.length = 0;
@@ -251,5 +249,27 @@ describe("enter/leave 不沿祖先冒泡", () => {
       id(2) + ":pointerdown:group.pd",
       id(1) + ":pointerdown:panel.pd",
     ]);
+    expect(faults).toEqual([]);
+  });
+});
+
+describe("事件名类型收窄", () => {
+  it("Node.on 接受 EventType 中的事件名，拒绝未知事件名", () => {
+    const valid: Node = {
+      id: id(9),
+      kind: "text",
+      on: { click: "a.click", pointerenter: { action: "a.peek", stop: true }, focusout: "a.blur" },
+    };
+    expect(valid.on?.pointerenter).toEqual({ action: "a.peek", stop: true });
+
+    const invalid: Node = {
+      id: id(10),
+      kind: "text",
+      on: {
+        // @ts-expect-error 未知事件名 hover 不在 EventType 中
+        hover: "a.hover",
+      },
+    };
+    expect(invalid.on).toEqual({ hover: "a.hover" });
   });
 });
