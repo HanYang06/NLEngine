@@ -41,7 +41,7 @@ const SAMPLES = {
     alt: "示例图",
     fit: "contain",
   },
-  link: { text: "NLEngine", href: "#" },
+  link: { text: "NLFramework", href: "#" },
   radio: {
     label: "选择一项",
     value: "a",

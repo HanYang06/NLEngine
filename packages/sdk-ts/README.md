@@ -1,6 +1,6 @@
 # @nl/sdk
 
-NLEngine 的 TypeScript 客户端：**造树、发消息、收消息**。
+NLFramework 的 TypeScript 客户端：**造树、发消息、收消息**。
 引擎在浏览器里，SDK 可以在浏览器，也可以在 Node —— 两边只交换 JSON。
 
 SDK **不求值**：数据怎么变成节点，是引擎的事。

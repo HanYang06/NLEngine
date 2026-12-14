@@ -118,7 +118,7 @@ describe("Handle", () => {
     const container = host.create("div") as FakeEl;
     const engine = new Engine({ host, container });
     const doc = {
-      schema: "nlengine.tree/1",
+      schema: "nlframework.tree/1",
       version: 1,
       root: ui.root.toNode(),
       pages: [{ id: page.id, title: "首页", route: "/" }],

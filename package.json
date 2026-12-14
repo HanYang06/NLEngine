@@ -1,5 +1,5 @@
 {
-  "name": "nlengine",
+  "name": "nlframework",
   "private": true,
   "type": "module",
   "workspaces": [

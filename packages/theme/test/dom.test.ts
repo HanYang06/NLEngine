@@ -110,7 +110,7 @@ describe("theme 的 DOM 分支", () => {
     expect(doc.head.children[0]!.id).toBe("nl-theme");
     expect(doc.head.children[0]!.href).toBe("/theme/light.css");
     expect(doc.attributes.get("data-nl-theme")).toBe("light");
-    expect(doc.storage.get("nlengine.theme")).toBe("light");
+    expect(doc.storage.get("nlframework.theme")).toBe("light");
   });
 
   it("加载失败：保留旧主题，错误向上抛", async () => {

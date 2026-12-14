@@ -129,7 +129,7 @@ describe("单节点更新", () => {
 describe("顺序语义（没写 order）", () => {
   // id(9) > id(8)，所以按 id 排会变成 B,A；layout 里是 A,B。
   const unordered = (): TreeDocument => ({
-    schema: "nlengine.tree/1",
+    schema: "nlframework.tree/1",
     version: 1,
     root: {
       id: id(1),
@@ -846,7 +846,7 @@ describe("深树", () => {
       leaf = { id: id(800 + depth), kind: "column", order: 10, layout: [leaf] };
     }
     engine.install({
-      schema: "nlengine.tree/1",
+      schema: "nlframework.tree/1",
       version: 1,
       root: leaf as never,
       pages: [],
@@ -870,7 +870,7 @@ describe("深树", () => {
     const host = new FakeHost();
     const container = host.create("div") as FakeEl;
     const engine = new Engine({ host, container, onFault: (e) => faults.push(e.message) });
-    engine.install({ schema: "nlengine.tree/1", version: 1, root: leaf as never });
+    engine.install({ schema: "nlframework.tree/1", version: 1, root: leaf as never });
 
     expect(faults).toEqual([]);
     expect(engine.store.nodes.size).toBe(2001);
@@ -1173,7 +1173,7 @@ describe("运行时异常隔离", () => {
     });
 
   const isolated = (): TreeDocument => ({
-    schema: "nlengine.tree/1",
+    schema: "nlframework.tree/1",
     version: 1,
     root: {
       id: id(1),
@@ -1266,7 +1266,7 @@ describe("运行时异常隔离", () => {
 
 describe("表单 kind", () => {
   const formDoc = (): TreeDocument => ({
-    schema: "nlengine.tree/1",
+    schema: "nlframework.tree/1",
     version: 1,
     root: {
       id: id(1),
@@ -1351,7 +1351,7 @@ describe("表单 kind", () => {
 
 describe("modal", () => {
   const modalDoc = (open: boolean): TreeDocument => ({
-    schema: "nlengine.tree/1",
+    schema: "nlframework.tree/1",
     version: 1,
     root: {
       id: id(1),
@@ -1410,7 +1410,7 @@ describe("modal", () => {
 
 describe("tabs", () => {
   const tabsDoc = (): TreeDocument => ({
-    schema: "nlengine.tree/1",
+    schema: "nlframework.tree/1",
     version: 1,
     root: {
       id: id(1),
@@ -1485,7 +1485,7 @@ describe("tabs", () => {
   });
 
   const modalTabsDocWithText = (): TreeDocument => ({
-    schema: "nlengine.tree/1",
+    schema: "nlframework.tree/1",
     version: 1,
     root: {
       id: id(1),
@@ -1500,7 +1500,7 @@ describe("tabs", () => {
 
 describe("事件扩展", () => {
   const richDoc = (): TreeDocument => ({
-    schema: "nlengine.tree/1",
+    schema: "nlframework.tree/1",
     version: 1,
     root: {
       id: id(1),
@@ -1585,7 +1585,7 @@ describe("无障碍属性", () => {
 
 describe("slot 盒模型", () => {
   const slotDoc = (): TreeDocument => ({
-    schema: "nlengine.tree/1",
+    schema: "nlframework.tree/1",
     version: 1,
     root: {
       id: id(1),
@@ -1685,7 +1685,7 @@ describe("视口回流", () => {
 });
 describe("组件第一批", () => {
   const rootWith = (children: Node[]): TreeDocument => ({
-    schema: "nlengine.tree/1",
+    schema: "nlframework.tree/1",
     version: 1,
     root: { id: id(1), kind: "app", order: 0, layout: children },
   });

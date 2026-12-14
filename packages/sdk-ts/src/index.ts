@@ -168,7 +168,7 @@ export class Sdk {
     } = {},
   ): TreeDocument {
     return {
-      schema: "nlengine.tree/1",
+      schema: "nlframework.tree/1",
       version: 1,
       root: this.withOrder(root, 0),
       pages: init.pages ?? [],

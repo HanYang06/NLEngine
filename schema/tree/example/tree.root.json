@@ -1,5 +1,5 @@
 {
-  "schema": "nlengine.tree/1",
+  "schema": "nlframework.tree/1",
   "version": 1,
   "root": {
     "id": "0000000000000001",

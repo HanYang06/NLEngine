@@ -24,7 +24,7 @@ const Section = factories["nl/section"];
 const Grid = factories["nl/grid"];
 
 const page = Page();
-page.header.add(ui.text({ text: "NLEngine · 响应式", kind: "title" }));
+page.header.add(ui.text({ text: "NLFramework · 响应式", kind: "title" }));
 page.footer.add(ui.text({ text: "布局由浏览器算，引擎只回传视口", kind: "muted", class: "resp-foot" }));
 
 const nav = page.aside;

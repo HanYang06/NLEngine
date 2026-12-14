@@ -1,6 +1,6 @@
-# NLEngine
+# NLFramework
 
-一棵树 + 四种更新方式。输入是可序列化的树，输出是 DOM。
+NLFramework（简称 NL）是一个 UI 框架，引擎（`packages/engine`）是它的运行时核心。一棵树 + 四种更新方式：输入是可序列化的树，输出是 DOM。
 
 ## 现在有什么
 

@@ -46,7 +46,7 @@ export class ThemeController {
     if (!findTheme(opts.themes, opts.defaultTheme)) throw new Error("默认主题不存在：" + opts.defaultTheme);
     this.themes = opts.themes;
     this.defaultTheme = opts.defaultTheme;
-    this.storageKey = opts.storageKey ?? "nlengine.theme";
+    this.storageKey = opts.storageKey ?? "nlframework.theme";
     this.doc = opts.document ?? (typeof document !== "undefined" ? document : null);
     this.rootEl = opts.root ?? this.doc?.documentElement ?? null;
     this.current = opts.defaultTheme;

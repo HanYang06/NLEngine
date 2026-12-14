@@ -6,7 +6,7 @@ const id = (n: number) => n.toString(16).padStart(16, "0");
 
 function doc(): TreeDocument {
   return {
-    schema: "nlengine.tree/1",
+    schema: "nlframework.tree/1",
     version: 1,
     root: {
       id: id(1),

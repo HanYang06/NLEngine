@@ -51,7 +51,7 @@ wss.on("connection", (ws) => {
   let seq = items.length;
 
   const doc = () => ({
-    schema: "nlengine.tree/1",
+    schema: "nlframework.tree/1",
     version: 1,
     root: sdk.node("app", {
       order: 0,

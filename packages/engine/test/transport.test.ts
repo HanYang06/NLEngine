@@ -7,7 +7,7 @@ const B = "b".repeat(16);
 
 function makeDoc() {
   return {
-    schema: "nlengine.tree/1",
+    schema: "nlframework.tree/1",
     version: 1,
     pages: [],
     active: "",

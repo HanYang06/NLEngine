@@ -1,6 +1,6 @@
 # nl-sdk（Python）
 
-NLEngine 的 Python 协议客户端：造节点、组装文档、发消息、收引擎消息。
+NLFramework 的 Python 协议客户端：造节点、组装文档、发消息、收引擎消息。
 和 `packages/sdk-ts` 共用同一份协议形状（`packages/protocol`），**不求值、不碰 DOM**。
 
 ## 装
