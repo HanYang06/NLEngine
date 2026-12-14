@@ -12,6 +12,8 @@ export interface A11y {
   describedBy?: string;
   /** 对应 aria-live：polite / assertive / off */
   live?: "polite" | "assertive" | "off";
+  /** 对应 aria-level：标题层级，整数 1–6 */
+  level?: 1 | 2 | 3 | 4 | 5 | 6;
 }
 
 export interface SlotSize {

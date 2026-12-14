@@ -139,6 +139,7 @@ export function applyCommon(ctx: KindCtx, h: Handle, base: string): void {
   host.setAttr(h.el, "aria-labelledby", a?.labelledBy ?? null);
   host.setAttr(h.el, "aria-describedby", a?.describedBy ?? null);
   host.setAttr(h.el, "aria-live", a?.live ?? null);
+  host.setAttr(h.el, "aria-level", typeof a?.level === "number" ? String(a.level) : null);
   // 布尔类 settings 统一落成 data-*，样式只认一套
   const fields = KIND_FIELDS[node.kind as keyof typeof KIND_FIELDS] ?? {};
   for (const key of Object.keys(fields)) {

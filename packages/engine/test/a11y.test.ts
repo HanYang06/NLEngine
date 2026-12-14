@@ -41,3 +41,72 @@ describe("无障碍关联闭环", () => {
     expect(byId(b.container, id(2))!.attrs.get("aria-labelledby")).toBeUndefined();
   });
 });
+
+describe("标题层级 aria-level（P9-04）", () => {
+  it("role=heading + level 1–6 落到 aria-level", () => {
+    for (const level of [1, 2, 3, 4, 5, 6] as const) {
+      const { container, faults } = setup(
+        doc([
+          {
+            id: id(2),
+            kind: "text",
+            order: 10,
+            settings: { text: "标题" },
+            a11y: { role: "heading", level },
+          },
+        ]),
+      );
+      expect(faults, String(level)).toEqual([]);
+      const el = byId(container, id(2))!;
+      expect(el.attrs.get("role")).toBe("heading");
+      expect(el.attrs.get("aria-level")).toBe(String(level));
+    }
+  });
+
+  it("level 只接受 1–6 的整数，非法值 fault 且整棵树不装载", () => {
+    for (const bad of [0, 7, 1.5, -1, "2", true] as unknown[]) {
+      const { container, faults } = setup(
+        doc([
+          {
+            id: id(2),
+            kind: "text",
+            order: 10,
+            settings: { text: "标题" },
+            a11y: { role: "heading", level: bad as never },
+          },
+        ]),
+      );
+      expect(faults.join("|"), String(bad)).toContain("a11y.level");
+      expect(byId(container, id(2)), String(bad)).toBeUndefined();
+    }
+  });
+
+  it("patch 可更新与移除 level，非法 patch 不改旧值", () => {
+    const { container, engine, faults } = setup(
+      doc([
+        {
+          id: id(2),
+          kind: "text",
+          order: 10,
+          settings: { text: "标题" },
+          a11y: { role: "heading", level: 1 },
+        },
+      ]),
+    );
+    const el = byId(container, id(2))!;
+    expect(el.attrs.get("aria-level")).toBe("1");
+
+    engine.patch(id(2), { "a11y.level": 3 });
+    expect(el.attrs.get("aria-level")).toBe("3");
+    const before = faults.length;
+    engine.patch(id(2), { "a11y.level": 9 });
+    expect(faults.length).toBeGreaterThan(before);
+    expect(faults.join("|")).toContain("a11y.level");
+    expect(engine.node(id(2))!.a11y?.level).toBe(3);
+    expect(el.attrs.get("aria-level")).toBe("3");
+
+    engine.patch(id(2), {}, ["a11y.level"]);
+    expect(el.attrs.get("aria-level")).toBeUndefined();
+    expect(el.attrs.get("role")).toBe("heading");
+  });
+});

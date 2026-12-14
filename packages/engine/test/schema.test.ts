@@ -54,6 +54,16 @@ describe("树格式", () => {
     expect(validate({ ...base, a11y: { live: "loud" } })).toBe(false);
   });
 
+  it("a11y.level 受 schema 约束为 1–6 的整数", () => {
+    const base = { id: "a".repeat(16), kind: "text" };
+    for (const level of [1, 2, 3, 4, 5, 6]) {
+      expect(validate({ ...base, a11y: { role: "heading", level } }), String(level)).toBe(true);
+    }
+    for (const level of [0, 7, 1.5, "2"]) {
+      expect(validate({ ...base, a11y: { role: "heading", level } }), String(level)).toBe(false);
+    }
+  });
+
   // 非法样本必须真的非法：shape 类由 schema 兜住，semantic 类只保证文件在（没有语义校验器）。
   const manifest = JSON.parse(readFileSync(join(invalidDir, "manifest.json"), "utf8")) as Array<{
     file: string;

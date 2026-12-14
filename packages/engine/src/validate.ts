@@ -84,7 +84,7 @@ const FLOW_VALUES = ["row", "column", "row-wrap", "column-wrap"];
 const JUSTIFY_VALUES = ["start", "center", "end", "between", "around"];
 const ITEMS_VALUES = ["start", "center", "end", "stretch", "baseline"];
 const SCROLL_VALUES = ["x", "y", "both"];
-const A11Y_KEYS = new Set(["role", "label", "description", "labelledBy", "describedBy", "live"]);
+const A11Y_KEYS = new Set(["role", "label", "description", "labelledBy", "describedBy", "live", "level"]);
 const A11Y_LIVE = ["polite", "assertive", "off"];
 const BIND_KEYS = new Set(["source", "key", "select", "templates", "window"]);
 const ACTION_KEYS = new Set(["action", "prevent", "stop"]);
@@ -177,6 +177,11 @@ export function validateA11y(a11y: unknown, label: string): ValidationIssue[] {
   }
   if (!isAbsent(a11y.live) && !A11Y_LIVE.includes(a11y.live as string))
     add(issues, "tree", "a11y.live 只能是 polite / assertive / off（" + label + "）");
+  if (
+    !isAbsent(a11y.level) &&
+    (typeof a11y.level !== "number" || !Number.isInteger(a11y.level) || a11y.level < 1 || a11y.level > 6)
+  )
+    add(issues, "tree", "a11y.level 只能是 1–6 的整数（" + label + "）");
   return issues;
 }
 
