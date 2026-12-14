@@ -1,10 +1,11 @@
 import type { SettingType } from "./generated/kinds.js";
 import type { Node } from "./types.js";
+import { EVENT_TYPES } from "@nl/protocol";
 import { unsafePathSegment } from "./store.js";
 
 /** 一个纯校验结果；调用方决定是收集还是立即报 fault。 */
 export interface ValidationIssue {
-  code: "kind" | "settings" | "collection" | "bind" | "move" | "page" | "tree" | "path" | "protocol";
+  code: "kind" | "settings" | "collection" | "bind" | "move" | "page" | "tree" | "path" | "protocol" | "event";
   message: string;
 }
 
@@ -69,6 +70,7 @@ const A11Y_KEYS = new Set(["role", "label", "description", "labelledBy", "descri
 const A11Y_LIVE = ["polite", "assertive", "off"];
 const BIND_KEYS = new Set(["source", "key", "select", "templates", "window"]);
 const ACTION_KEYS = new Set(["action", "prevent"]);
+const EVENT_TYPE_SET = new Set<string>(EVENT_TYPES);
 
 function add(issues: ValidationIssue[], code: ValidationIssue["code"], message: string): void {
   issues.push({ code, message });
@@ -148,6 +150,7 @@ export function validateOn(on: unknown, label: string): ValidationIssue[] {
     return issues;
   }
   for (const [type, raw] of Object.entries(on)) {
+    if (!EVENT_TYPE_SET.has(type)) add(issues, "event", "on 的事件名未知：" + type + "（" + label + "）");
     if (typeof raw === "string") {
       if (raw.length === 0) add(issues, "tree", "on." + type + " 的 action 不能为空（" + label + "）");
       continue;

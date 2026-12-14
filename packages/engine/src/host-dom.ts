@@ -1,5 +1,6 @@
 import type { El, Host } from "./host.js";
 import type { Engine } from "./engine.js";
+import { EVENT_TYPES, type EventPayload } from "@nl/protocol";
 
 /** 浏览器里的输出端口。整个引擎里唯一碰 DOM 的地方。 */
 export class DomHost implements Host {
@@ -143,29 +144,81 @@ export function bindEvents(root: El, engine: Engine, host?: DomHost): void {
     return typeof t?.value === "string" ? t.value : undefined;
   };
 
-  const types: Array<keyof HTMLElementEventMap> = [
-    "click",
-    "dblclick",
-    "input",
-    "change",
-    "keydown",
-    "focusin",
-    "focusout",
-    "pointerdown",
-    "pointerup",
-    "wheel",
-    "submit",
-    "mouseenter",
-    "mouseleave",
-  ];
-  for (const type of types) {
-    // mouseenter / mouseleave 不冒泡，只能靠捕获阶段拿到
-    const capture = type === "mouseenter" || type === "mouseleave";
+  const payloadOf = (ev: Event): EventPayload | undefined => {
+    const payload: EventPayload = {};
+    let any = false;
+    if (typeof KeyboardEvent !== "undefined" && ev instanceof KeyboardEvent) {
+      payload.key = ev.key;
+      payload.code = ev.code;
+      payload.repeat = ev.repeat;
+      payload.isComposing = ev.isComposing;
+      any = true;
+    }
+    if (typeof MouseEvent !== "undefined" && ev instanceof MouseEvent) {
+      payload.clientX = ev.clientX;
+      payload.clientY = ev.clientY;
+      payload.button = ev.button;
+      payload.buttons = ev.buttons;
+      any = true;
+    }
+    if (typeof PointerEvent !== "undefined" && ev instanceof PointerEvent) {
+      payload.pointerType = ev.pointerType;
+      any = true;
+    }
+    if (typeof WheelEvent !== "undefined" && ev instanceof WheelEvent) {
+      payload.deltaX = ev.deltaX;
+      payload.deltaY = ev.deltaY;
+      any = true;
+    }
+    if (typeof KeyboardEvent !== "undefined" && (ev instanceof KeyboardEvent || ev instanceof MouseEvent)) {
+      payload.altKey = ev.altKey;
+      payload.ctrlKey = ev.ctrlKey;
+      payload.metaKey = ev.metaKey;
+      payload.shiftKey = ev.shiftKey;
+      any = true;
+    }
+    const target = ev.target;
+    if (ev.type === "input" || ev.type === "change") {
+      if (target instanceof HTMLInputElement) {
+        payload.value = target.value;
+        if (target.type === "checkbox" || target.type === "radio") payload.checked = target.checked;
+        any = true;
+      } else if (target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement) {
+        payload.value = target.value;
+        any = true;
+      }
+    }
+    if (typeof CompositionEvent !== "undefined" && ev instanceof CompositionEvent && ev.type.startsWith("composition")) {
+      if (ev.data !== null) payload.data = ev.data;
+      any = true;
+    }
+    if (ev.type === "scroll" && target instanceof HTMLElement) {
+      payload.scrollTop = target.scrollTop;
+      payload.scrollLeft = target.scrollLeft;
+      any = true;
+    }
+    if (typeof TransitionEvent !== "undefined" && ev instanceof TransitionEvent) {
+      payload.propertyName = ev.propertyName;
+      payload.elapsedTime = ev.elapsedTime;
+      any = true;
+    }
+    if (typeof AnimationEvent !== "undefined" && ev instanceof AnimationEvent) {
+      payload.animationName = ev.animationName;
+      payload.elapsedTime = ev.elapsedTime;
+      any = true;
+    }
+    return any ? payload : undefined;
+  };
+
+  const captureTypes = new Set<string>(["mouseenter", "mouseleave", "scroll", "load", "error"]);
+  for (const type of EVENT_TYPES) {
+    // 不冒泡的事件（enter/leave、scroll、资源 load/error）只能靠捕获阶段拿到
+    const capture = captureTypes.has(type);
     container.addEventListener(
       type,
       (ev) => {
         const id = findId(ev.target);
-        if (id && engine.dispatch(id, type, valueOf(ev))) ev.preventDefault();
+        if (id && engine.dispatch(id, type, valueOf(ev), payloadOf(ev))) ev.preventDefault();
       },
       capture,
     );

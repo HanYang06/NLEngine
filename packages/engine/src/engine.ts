@@ -15,13 +15,13 @@ import {
   unsafePathSegment,
   type Rec,
 } from "./store.js";
-import type { EventMessage, Id, Node, TreeDocument } from "./types.js";
+import type { EventMessage, EventPayload, Id, Node, TreeDocument } from "./types.js";
 import type { InboundMessage, OutboundMessage } from "./protocol.js";
 import { isRecord, settingValueOk, validateNodeShallow, validateTree, type ValidationIssue } from "./validate.js";
 
 /** 出错分类：外面可以按这个做重试/降级策略 */
 export type FaultCode =
-  "kind" | "settings" | "collection" | "bind" | "move" | "page" | "tree" | "runtime" | "stale" | "path" | "protocol";
+  "kind" | "settings" | "collection" | "bind" | "move" | "page" | "tree" | "runtime" | "stale" | "path" | "protocol" | "event";
 
 export interface EngineOptions {
   host: Host;
@@ -1178,7 +1178,7 @@ export class Engine {
   // ---------- 事件 ----------
 
   /** 返回 true 表示应用要求 preventDefault（宿主据此阻止原始事件） */
-  dispatch(nodeId: Id, type: string, value?: string): boolean {
+  dispatch(nodeId: Id, type: string, value?: string, payload?: EventPayload): boolean {
     const targetId = nodeId;
     // 标签页的方向键漫游：只在 role=tab（或 tab kind）上生效，移动焦点后按一次点击交给应用激活
     if (
@@ -1201,6 +1201,7 @@ export class Engine {
           action: spec.action,
           ...(value !== undefined ? { value } : {}),
           ...(spec.prevent !== undefined ? { prevent: spec.prevent } : {}),
+          ...(payload !== undefined ? { payload } : {}),
         };
         this.opts.onEvent?.(event);
         this.emit({

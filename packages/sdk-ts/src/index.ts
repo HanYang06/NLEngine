@@ -3,6 +3,7 @@ import type {
   Collection,
   InboundMessage,
   NodeAction,
+  EventPayload,
   OutboundMessage,
   TreeDocument,
   ViewportInfo,
@@ -34,6 +35,7 @@ export interface SdkEvent {
   action: string;
   value?: string;
   prevent?: boolean;
+  payload?: EventPayload;
 }
 
 export interface SdkNode {
@@ -290,6 +292,7 @@ export class Sdk {
             action: m.action,
             ...(m.value !== undefined ? { value: m.value } : {}),
             ...(m.prevent !== undefined ? { prevent: m.prevent } : {}),
+            ...(m.payload !== undefined ? { payload: m.payload } : {}),
           });
         break;
       case "fault":

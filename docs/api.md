@@ -224,9 +224,13 @@ theme.destroy();
 
 `on` 的值可以写 `"action.x"`，也可以写 `{ action: "action.x", prevent: true }`——后者会让宿主对原始 DOM 事件调 `preventDefault()`（引擎的 `dispatch` 返回这个布尔值）。
 
+事件名与载荷来自 `@nl/protocol` / `@nl/engine` 的 `EVENT_TYPES`、`EventPayload`、`EventType`（完整口径见 [events.md](events.md)）。event 消息在旧 `value` 之外可带 `payload`；`dispatch(nodeId, type, value?, payload?)` 可传同一结构。
+
+`on` 中出现事件表之外的名字会产生 `fault("event")`。
+
 ```ts
 { t: "version", v }
-{ t: "event", nodeId, targetId?, type, action, value?, prevent? }
+{ t: "event", nodeId, targetId?, type, action, value?, prevent?, payload? }
 { t: "fault", code, message }
 { t: "resync", expect }
 { t: "geometry", nodeId, x, y, width, height }
@@ -250,6 +254,7 @@ theme.destroy();
 | `tree`       | 重复 id、树太深、找不到节点                               |
 | `path`       | 路径段经过 `__proto__` / `prototype` / `constructor`，或数据补丁含危险 key |
 | `protocol`   | 消息体不合协议：未知消息、缺字段、字段类型不对、base 不是数字               |
+| `event`      | `on` 出现事件表之外的名字，或事件处理配置不合法                             |
 | `stale`      | 版本对不上（同时会发 `resync`）                           |
 | `runtime`    | 组件 create/update/destroy 抛错，或一条消息应用时意外异常 |
 
