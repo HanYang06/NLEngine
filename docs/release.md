@@ -1,6 +1,6 @@
 # 发布与 npm 包
 
-**当前状态**：`0.1.0-alpha` 的发布物已就绪（五个运行时包 + `create-nlframework` 脚手架）；用户已注册 npm 用户名 `hanyang06`，还差在本机登录后发布，进度只看 [status.md](status.md)，待办见 [backlog.md](backlog.md) 的 P6-05。本文记录发布口径与操作，不维护进度。
+**当前状态**：2026-12-15 已用 npm 用户名 `hanyang06` 发布 `0.1.0-alpha`：五个运行时包放在 `@hanyang06` scope，脚手架包是 `create-nlframework`。进度只看 [status.md](status.md)，待办见 [backlog.md](backlog.md) 的 P6-06。本文记录发布口径与操作，不维护进度。
 
 ## 许可
 
@@ -19,7 +19,7 @@ MIT，见 [../LICENSE](../LICENSE)。五个运行时包与脚手架各自的目�
 
 - 全部包版本 lockstep：`0.1.0-alpha`；内部依赖写精确的同版本号，改版本时一起改，`npm run check:packages` 会核对。
 - scope 是 `@hanyang06`（用户的 npm 用户名个人 scope，不需要组织）。原来的 `@nl` 已被 npm 上其他用户占用，不能再用。
-- `0.1.0-alpha` 是预发布版本：`npm publish` 必须带 `--tag alpha`，否则 npm 拒绝（已验证）。不要把预发布顶成 `latest`。
+- `0.1.0-alpha` 是预发布版本：`npm publish` 必须带 `--tag alpha`，否则 npm 拒绝（已验证）。实测 npm 首次发布会同时把 `latest` 也指向 `0.1.0-alpha`；现在每个包的 `latest` 与 `alpha` 都指向它。以后发稳定版时再把 `latest` 移到稳定版。
 - 脚手架模板里的 `@hanyang06/*` 依赖也固定为 `0.1.0-alpha`；发新版本时模板要一起改（`npm run verify:scaffold` 会核对）。
 
 ## 发布前检查

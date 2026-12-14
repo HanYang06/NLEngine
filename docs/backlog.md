@@ -20,14 +20,14 @@
 | P6-02 | TS 包不能发布：全部 `private: true`、版本 `0.0.1`，缺 `files` / `exports` / 包 README，`dist/` 被 `.gitignore` 排除，没验证过打包产物 | `packages/engine/package.json`、`package.json`         | 五个包版本 `0.1.0-alpha`、去 private，`files` 覆盖 dist/styles/README/LICENSE，内部依赖同版本；`npm run verify:pack` 把 tarball 装进干净目录，import、类型、CSS 导出都通过 | 完成 |
 | P6-03 | 没有 npm 脚手架；用户无法用 `npm create` 起一个能跑的工程                                                                             | `packages/create-nlframework/`                         | `npm create nlframework@latest <dir>`（JS + Vite 模板）在空目录生成工程；`npm run verify:scaffold` 用打包产物安装、build，真浏览器打开页面有引擎渲染的 DOM                 | 完成 |
 | P6-04 | 脚手架只有 JS + Vite，没有 TypeScript 模板                                                                                            | `packages/create-nlframework/`                         | `--template ts` 生成的工程用 `npm run verify:scaffold` 同样通过                                                                                                            | 完成 |
-| P6-05 | 0.1.0-alpha 还没发到 npm                                                                                                              | —                                                      | 用户注册 npm 账号并登录后，发布五个 TS 包与脚手架；`npm view` 能查到、从 registry 安装的工程通过 `verify:scaffold`                                                         | 受阻 |
-| P6-06 | 没有独立的外部 dogfood 项目；仓库内示例都靠 workspace 解析                                                                            | —                                                      | 在仓库外新建 web 项目，只从 npm 安装已发布包（不引用 workspace / 相对路径），用框架搭出页面并回填缺陷                                                                      | 受阻 |
+| P6-05 | 0.1.0-alpha 还没发到 npm                                                                                                              | —                                                      | 用户注册 npm 账号并登录后，发布五个 TS 包与脚手架；`npm view` 能查到、从 registry 安装的工程通过 `verify:scaffold`                                                         | 完成 |
+| P6-06 | 没有独立的外部 dogfood 项目；仓库内示例都靠 workspace 解析                                                                            | —                                                      | 在仓库外新建 web 项目，只从 npm 安装已发布包（不引用 workspace / 相对路径），用框架搭出页面并回填缺陷                                                                      | 进行 |
 | P6-07 | Python SDK 可发布状态未收口（原 P4-11 的 Python 部分）                                                                                | `packages/sdk-py/pyproject.toml`                       | 用户决定延后：等 0.1.0-alpha 与外部 dogfood 之后再排期，不在本轮验收                                                                                                       | 未做 |
 
 受阻与延后说明：
 
-- P6-05 待决：用户已注册 npm 用户名 `hanyang06`。原 `@nl/*` scope 已被占用（npm 用户 `nl` 存在），五个包已改名为 `@hanyang06/*`；还差在本机 `npm login` 登录后发布。
-- P6-06 依赖 P6-05 完成。
+- P6-05 已完成（2026-12-15）：npm 用户名 `hanyang06`，六个包以 `0.1.0-alpha` 发布到 npm，六个包 `npm view` 都能查到。npm 首次发布时 `latest` 与 `alpha` 同时指向该版本。
+- P6-06：已可从 npm 安装，dogfood 进行中。
 - P6-07 延后：不在 0.1.0-alpha 范围。
 
 ## P0 基本盘修复
