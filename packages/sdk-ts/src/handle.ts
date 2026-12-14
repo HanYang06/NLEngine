@@ -8,6 +8,8 @@ export interface ComponentIdentity {
 /** Handle 需要的宿主能力；Ui 实现它。离线时这些方法不会被调用。 */
 export interface HandleHost {
   readonly mounted: boolean;
+  /** 这个 handle 是否真的在已挂载的根下面（新组件的局部树在 add 前不算） */
+  isAttached?(handle: Handle): boolean;
   newId(): string;
   insert?(parent: Handle, child: Handle, before?: Handle | null): void;
   remove?(parent: Handle, child: Handle): void;
@@ -79,6 +81,11 @@ export class Handle {
     return this.parent ? this.parent.root : this;
   }
 
+  /** 只有真的接在已挂载的根上才发结构/属性消息；新组件的局部树在 add 前仍然离线。 */
+  private get attached(): boolean {
+    return this.host?.isAttached ? this.host.isAttached(this) : Boolean(this.host?.mounted);
+  }
+
   /** 追加子节点；挂载后 Phase 1 不支持。 */
   add(...children: Handle[]): this {
     this.assertAlive();
@@ -97,8 +104,8 @@ export class Handle {
       this.children.push(child);
     }
     this.renumber();
-    if (this.host?.mounted) {
-      for (const child of children) this.host.insert?.(this, child);
+    if (this.attached) {
+      for (const child of children) this.host?.insert?.(this, child);
     }
     return this;
   }
@@ -120,7 +127,7 @@ export class Handle {
     child.parent = this;
     this.children.splice(index, 0, child);
     this.renumber();
-    if (this.host?.mounted) this.host.insert?.(this, child, ref);
+    if (this.attached) this.host?.insert?.(this, child, ref);
     return this;
   }
 
@@ -139,7 +146,7 @@ export class Handle {
     this.children.splice(index, 1);
     child.parent = null;
     this.renumber();
-    if (this.host?.mounted) this.host.remove?.(this, child);
+    if (this.attached) this.host?.remove?.(this, child);
     child.markDead();
     return this;
   }
@@ -162,7 +169,7 @@ export class Handle {
     if (before === this) return this;
     this.detach();
     this.attachLocal(parent, before);
-    if (this.host?.mounted) this.host.move?.(this, parent, before);
+    if (this.attached) this.host?.move?.(this, parent, before);
     return this;
   }
 
@@ -206,7 +213,7 @@ export class Handle {
         wire[key + "." + sub] = subValue;
       }
     }
-    if (this.host?.mounted) this.host.patch?.(this, wire);
+    if (this.attached) this.host?.patch?.(this, wire);
     return this;
   }
 
@@ -214,7 +221,7 @@ export class Handle {
     this.assertAlive();
     this.assertMutable("patch");
     this.node.on = { ...(this.node.on ?? {}), [type]: action };
-    if (this.host?.mounted) this.host.patch?.(this, { on: this.node.on });
+    if (this.attached) this.host?.patch?.(this, { on: this.node.on });
     return this;
   }
 
@@ -346,8 +353,8 @@ export class Handle {
   }
 
   private assertMutable(op: "insert" | "remove" | "move" | "patch"): void {
-    if (!this.host?.mounted) return;
-    if (!this.host[op]) throw new Error(op + " 在挂载后暂不支持");
+    if (!this.attached) return;
+    if (!this.host?.[op]) throw new Error(op + " 在挂载后暂不支持");
   }
 
   private assertNotMounted(op: string): void {

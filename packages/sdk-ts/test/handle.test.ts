@@ -294,6 +294,24 @@ describe("Handle", () => {
     expect(sent.at(-1)?.t).toBe("remove");
     expect(() => ui.text({ text: "late" }).bind("text", "user.name")).toThrow(/挂载后/);
   });
+
+  it("挂载后新建的组件局部树在接到根之前不发任何消息", () => {
+    const { sdk, ui } = setup();
+    const sent: Up[] = [];
+    sdk.connect((m) => sent.push(m));
+    const page = ui.page({ title: "首页", route: "/" });
+    ui.root.add(page);
+    ui.mount();
+    const before = sent.length;
+    const local = ui.column();
+    const child = ui.text({ text: "local" });
+    local.add(child);
+    local.set({ class: "local" });
+    expect(sent.length).toBe(before);
+    page.add(local);
+    expect(sent.length).toBe(before + 1);
+    expect(sent.at(-1)?.t).toBe("insert");
+  });
 });
 
 describe("组件工厂", () => {
