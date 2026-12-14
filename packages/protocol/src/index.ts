@@ -14,6 +14,14 @@ export interface A11y {
   live?: "polite" | "assertive" | "off";
   /** 对应 aria-level：标题层级，整数 1–6 */
   level?: 1 | 2 | 3 | 4 | 5 | 6;
+  /** 对应 aria-expanded：false 写 "false"，未写或移除则清除属性 */
+  expanded?: boolean;
+  /** 对应 aria-controls：被控制节点的 id，可用空格分隔多个 */
+  controls?: string;
+  /** 对应 aria-current */
+  current?: "page" | "step" | "location" | "date" | "time" | "true" | "false";
+  /** 对应 aria-haspopup */
+  hasPopup?: "menu" | "listbox" | "tree" | "grid" | "dialog";
 }
 
 export interface SlotSize {

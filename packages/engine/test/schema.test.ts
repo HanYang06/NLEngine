@@ -64,6 +64,20 @@ describe("树格式", () => {
     }
   });
 
+  it("a11y 的 expanded/controls/current/hasPopup 受 schema 约束", () => {
+    const base = { id: "a".repeat(16), kind: "button" };
+    expect(
+      validate({
+        ...base,
+        a11y: { expanded: false, controls: "b".repeat(16), current: "step", hasPopup: "dialog" },
+      }),
+    ).toBe(true);
+    expect(validate({ ...base, a11y: { expanded: "false" } })).toBe(false);
+    expect(validate({ ...base, a11y: { controls: "" } })).toBe(false);
+    expect(validate({ ...base, a11y: { current: "today" } })).toBe(false);
+    expect(validate({ ...base, a11y: { hasPopup: "tooltip" } })).toBe(false);
+  });
+
   // 非法样本必须真的非法：shape 类由 schema 兜住，semantic 类只保证文件在（没有语义校验器）。
   const manifest = JSON.parse(readFileSync(join(invalidDir, "manifest.json"), "utf8")) as Array<{
     file: string;

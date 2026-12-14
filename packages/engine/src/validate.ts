@@ -84,8 +84,22 @@ const FLOW_VALUES = ["row", "column", "row-wrap", "column-wrap"];
 const JUSTIFY_VALUES = ["start", "center", "end", "between", "around"];
 const ITEMS_VALUES = ["start", "center", "end", "stretch", "baseline"];
 const SCROLL_VALUES = ["x", "y", "both"];
-const A11Y_KEYS = new Set(["role", "label", "description", "labelledBy", "describedBy", "live", "level"]);
+const A11Y_KEYS = new Set([
+  "role",
+  "label",
+  "description",
+  "labelledBy",
+  "describedBy",
+  "live",
+  "level",
+  "expanded",
+  "controls",
+  "current",
+  "hasPopup",
+]);
 const A11Y_LIVE = ["polite", "assertive", "off"];
+const A11Y_CURRENT = ["page", "step", "location", "date", "time", "true", "false"];
+const A11Y_HAS_POPUP = ["menu", "listbox", "tree", "grid", "dialog"];
 const BIND_KEYS = new Set(["source", "key", "select", "templates", "window"]);
 const ACTION_KEYS = new Set(["action", "prevent", "stop"]);
 const EVENT_TYPE_SET = new Set<string>(EVENT_TYPES);
@@ -170,7 +184,7 @@ export function validateA11y(a11y: unknown, label: string): ValidationIssue[] {
   for (const key of Object.keys(a11y)) {
     if (!A11Y_KEYS.has(key)) add(issues, "tree", "a11y 字段不在契约里：" + key + "（" + label + "）");
   }
-  for (const key of ["role", "label", "description", "labelledBy", "describedBy"] as const) {
+  for (const key of ["role", "label", "description", "labelledBy", "describedBy", "controls"] as const) {
     const v = a11y[key];
     if (!isAbsent(v) && (typeof v !== "string" || v.length === 0))
       add(issues, "tree", "a11y." + key + " 应为非空字符串（" + label + "）");
@@ -182,6 +196,16 @@ export function validateA11y(a11y: unknown, label: string): ValidationIssue[] {
     (typeof a11y.level !== "number" || !Number.isInteger(a11y.level) || a11y.level < 1 || a11y.level > 6)
   )
     add(issues, "tree", "a11y.level 只能是 1–6 的整数（" + label + "）");
+  if (!isAbsent(a11y.expanded) && typeof a11y.expanded !== "boolean")
+    add(issues, "tree", "a11y.expanded 应为布尔值（" + label + "）");
+  if (!isAbsent(a11y.current) && !A11Y_CURRENT.includes(a11y.current as string))
+    add(
+      issues,
+      "tree",
+      "a11y.current 只能是 page / step / location / date / time / true / false（" + label + "）",
+    );
+  if (!isAbsent(a11y.hasPopup) && !A11Y_HAS_POPUP.includes(a11y.hasPopup as string))
+    add(issues, "tree", "a11y.hasPopup 只能是 menu / listbox / tree / grid / dialog（" + label + "）");
   return issues;
 }
 
