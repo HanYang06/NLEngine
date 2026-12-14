@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { Engine } from "../src/engine.ts";
 import { FakeHost, byId } from "./fake-host.ts";
-import { getPath, getSegs, mergePatchInPlace, setPath, setSegs, unsafeDataKey, unsafePathSegment } from "../src/store.ts";
+import {
+  getPath,
+  getSegs,
+  mergePatchInPlace,
+  setPath,
+  setSegs,
+  unsafeDataKey,
+  unsafePathSegment,
+} from "../src/store.ts";
 import type { TreeDocument } from "../src/types.ts";
 
 const id = (n: number) => n.toString(16).padStart(16, "0");
@@ -23,11 +31,20 @@ function doc(): TreeDocument {
   };
 }
 
-function setup(): { engine: Engine; host: FakeHost; container: unknown; faults: Array<{ code: string; message: string }> } {
+function setup(): {
+  engine: Engine;
+  host: FakeHost;
+  container: unknown;
+  faults: Array<{ code: string; message: string }>;
+} {
   const host = new FakeHost();
   const container = host.create("div");
   const faults: Array<{ code: string; message: string }> = [];
-  const engine = new Engine({ host, container, onFault: (e) => faults.push({ code: e.name, message: e.message }) });
+  const engine = new Engine({
+    host,
+    container,
+    onFault: (e) => faults.push({ code: e.name, message: e.message }),
+  });
   engine.install(doc());
   return { engine, host, container, faults };
 }

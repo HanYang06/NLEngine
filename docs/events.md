@@ -12,15 +12,15 @@
 
 出站 event 保留旧的字符串 `value`，并增加 JSON 可序列化的 `payload`。按事件类型出现的字段：
 
-| 字段 | 来源 |
-| --- | --- |
-| `key` / `code` / `repeat` / `isComposing` / 修饰键 | 键盘 |
-| `clientX` / `clientY` / `button` / `buttons` / `pointerType` | 鼠标与指针 |
-| `deltaX` / `deltaY` | wheel |
-| `value` / `checked` | input、change；checkbox / radio 有 checked |
-| `data` | composition 事件 |
-| `scrollTop` / `scrollLeft` | scroll |
-| `propertyName` / `animationName` / `elapsedTime` | transition / animation |
+| 字段                                                         | 来源                                       |
+| ------------------------------------------------------------ | ------------------------------------------ |
+| `key` / `code` / `repeat` / `isComposing` / 修饰键           | 键盘                                       |
+| `clientX` / `clientY` / `button` / `buttons` / `pointerType` | 鼠标与指针                                 |
+| `deltaX` / `deltaY`                                          | wheel                                      |
+| `value` / `checked`                                          | input、change；checkbox / radio 有 checked |
+| `data`                                                       | composition 事件                           |
+| `scrollTop` / `scrollLeft`                                   | scroll                                     |
+| `propertyName` / `animationName` / `elapsedTime`             | transition / animation                     |
 
 表单控件是受控快照：`settings.value` / `settings.checked` 是应用给的期望值，用户事件里的 `payload.value` / `payload.checked` 是建议的新状态；引擎不私藏表单状态，应用收到事件后再 patch 回去。`radio` 与 `select` 的选项按 value 复用，value/disabled 变化不重建 option/input 元素。
 

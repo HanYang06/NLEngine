@@ -1,0 +1,17 @@
+html,
+body {
+  height: 100%;
+}
+body {
+  margin: 0;
+  background: var(--nl-bg);
+  color: var(--nl-text);
+}
+#app {
+  width: 100%;
+}
+.foundation-section {
+  border: 1px solid var(--nl-border);
+  border-radius: var(--nl-radius);
+  padding: 10px;
+}

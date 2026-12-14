@@ -1,15 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { Engine } from "../src/engine.ts";
-import type { TreeDocument } from "../src/types.ts";
+import type { Node, TreeDocument } from "../src/types.ts";
 import { FakeHost, byId, type FakeEl } from "./fake-host.ts";
 const id = (n: number) => n.toString(16).padStart(16, "0");
 function setup(d: TreeDocument) {
-  const host = new FakeHost(); const container = host.create("div") as FakeEl; const faults: string[] = [];
+  const host = new FakeHost();
+  const container = host.create("div") as FakeEl;
+  const faults: string[] = [];
   const engine = new Engine({ host, container, onFault: (e) => faults.push(e.name + ":" + e.message) });
   engine.install(d);
   return { host, container, engine, faults };
 }
-function doc(layout: any[]): TreeDocument {
+function doc(layout: Node[]): TreeDocument {
   return { schema: "nlframework.tree/1", version: 1, root: { id: id(1), kind: "column", order: 0, layout } };
 }
 describe("无障碍关联闭环", () => {
@@ -28,9 +30,7 @@ describe("无障碍关联闭环", () => {
     expect(byId(container, id(5))!.attrs.get("aria-controls")).toBe(id(4));
   });
   it("不存在的引用在 install 被拒绝；patch 也不允许写成坏引用", () => {
-    const bad = doc([
-      { id: id(2), kind: "input", order: 10, a11y: { labelledBy: id(99) } },
-    ]);
+    const bad = doc([{ id: id(2), kind: "input", order: 10, a11y: { labelledBy: id(99) } }]);
     const a = setup(bad);
     expect(a.faults.join("|")).toContain("引用的节点不存在");
     expect(a.engine.node(id(2))).toBeUndefined();

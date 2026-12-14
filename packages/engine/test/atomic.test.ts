@@ -26,7 +26,11 @@ function setup() {
   const container = host.create("div") as FakeEl;
   const faults: Array<{ code: string; message: string }> = [];
   const out: OutboundMessage[] = [];
-  const engine = new Engine({ host, container, onFault: (e) => faults.push({ code: e.name, message: e.message }) });
+  const engine = new Engine({
+    host,
+    container,
+    onFault: (e) => faults.push({ code: e.name, message: e.message }),
+  });
   engine.onOutbound((m) => out.push(m));
   engine.receive({ t: "install", doc: validDoc() });
   return { engine, host, container, faults, out };
@@ -40,7 +44,9 @@ function state(engine: Engine, container: FakeEl): string {
     node3: engine.node(id(3)),
     text: byId(container, id(2))?.text,
     kind2: byId(container, id(2))?.tag,
-    domIds: [...Array.from({ length: 4 }, (_, i) => byId(container, id(i + 1))?.attrs.get("data-nl-id") ?? null)],
+    domIds: [
+      ...Array.from({ length: 4 }, (_, i) => byId(container, id(i + 1))?.attrs.get("data-nl-id") ?? null),
+    ],
   });
 }
 
@@ -63,7 +69,12 @@ describe("消息预检与原子拒绝", () => {
     const before = state(engine, container);
     const badMessages: InboundMessage[] = [
       { t: "patch", at: id(2), set: { "settings.text": 5 }, base: 1 },
-      { t: "insert", parent: id(1), node: { id: id(99), kind: "text", order: 30, settings: { text: 5 } } as Node, base: 1 },
+      {
+        t: "insert",
+        parent: id(1),
+        node: { id: id(99), kind: "text", order: 30, settings: { text: 5 } } as Node,
+        base: 1,
+      },
       { t: "remove", at: id(999), base: 1 },
       { t: "move", at: id(1), parent: id(2), base: 1 },
     ];
@@ -93,7 +104,12 @@ describe("消息预检与原子拒绝", () => {
   it("未知消息、坏 base 和坏消息体产生 protocol fault 且不改版本", () => {
     const { engine, faults } = setup();
     engine.receive({ t: "bogus" } as unknown as InboundMessage);
-    engine.receive({ t: "patch", at: id(2), set: { "settings.text": "x" }, base: "1" } as unknown as InboundMessage);
+    engine.receive({
+      t: "patch",
+      at: id(2),
+      set: { "settings.text": "x" },
+      base: "1",
+    } as unknown as InboundMessage);
     engine.receive({ t: "patch", at: id(2), set: "bad" } as unknown as InboundMessage);
     expect(faults.filter((f) => f.code === "protocol").length).toBeGreaterThanOrEqual(3);
     expect(engine.version).toBe(1);

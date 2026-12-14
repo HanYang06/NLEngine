@@ -121,7 +121,9 @@ export class Renderer {
     try {
       this.kindOf(rec).mounted?.({ host: this.host, node: rec.node }, rec.handle);
     } catch (error) {
-      this.onError("组件挂载钩子失败：" + rec.node.kind + "（节点 " + rec.node.id + "）：" + errorText(error));
+      this.onError(
+        "组件挂载钩子失败：" + rec.node.kind + "（节点 " + rec.node.id + "）：" + errorText(error),
+      );
     }
   }
 

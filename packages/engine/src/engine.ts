@@ -17,11 +17,28 @@ import {
 } from "./store.js";
 import type { EventMessage, EventPayload, Id, Node, TreeDocument } from "./types.js";
 import type { InboundMessage, OutboundMessage } from "./protocol.js";
-import { isRecord, settingValueOk, validateNodeShallow, validateTree, type ValidationIssue } from "./validate.js";
+import {
+  isRecord,
+  settingValueOk,
+  validateNodeShallow,
+  validateTree,
+  type ValidationIssue,
+} from "./validate.js";
 
 /** 出错分类：外面可以按这个做重试/降级策略 */
 export type FaultCode =
-  "kind" | "settings" | "collection" | "bind" | "move" | "page" | "tree" | "runtime" | "stale" | "path" | "protocol" | "event";
+  | "kind"
+  | "settings"
+  | "collection"
+  | "bind"
+  | "move"
+  | "page"
+  | "tree"
+  | "runtime"
+  | "stale"
+  | "path"
+  | "protocol"
+  | "event";
 
 export interface EngineOptions {
   host: Host;
@@ -185,7 +202,8 @@ export class Engine {
         continue;
       }
       if (Array.isArray(node.layout)) {
-        for (let i = node.layout.length - 1; i >= 0; i--) stack.push({ node: node.layout[i], depth: depth + 1 });
+        for (let i = node.layout.length - 1; i >= 0; i--)
+          stack.push({ node: node.layout[i], depth: depth + 1 });
       }
     }
     if (doc.data !== undefined && !isRecord(doc.data)) {
@@ -214,7 +232,8 @@ export class Engine {
       issues.push({ code: "page", message: "active 必须是字符串" });
     }
     if (isRecord(doc.data)) {
-      for (const node of this.collectionNodesIn(root)) issues.push(...this.collectionDataIssues(node, doc.data));
+      for (const node of this.collectionNodesIn(root))
+        issues.push(...this.collectionDataIssues(node, doc.data));
     }
     issues.push(...this.referenceTreeIssues(root, ids));
     return issues;
@@ -226,7 +245,9 @@ export class Engine {
     if (!isRecord(next)) return [{ code: "tree", message: "replace 失败：node 必须是节点对象" }];
     if (next.id !== at) return [{ code: "tree", message: "replace 失败：with.id 必须等于 " + at }];
     if (this.collectionOwnerOf(at)) {
-      return [{ code: "collection", message: "replace 失败：集合生成的实例只能由数据更新（节点 " + at + "）" }];
+      return [
+        { code: "collection", message: "replace 失败：集合生成的实例只能由数据更新（节点 " + at + "）" },
+      ];
     }
     const issues = validateTree(next, (kind) => this.kindFields.get(kind));
     if (issues.length > 0) return issues;
@@ -260,7 +281,8 @@ export class Engine {
       }
     }
     if (issues.length === 0) {
-      for (const node of this.collectionNodesIn(next)) issues.push(...this.collectionDataIssues(node, this.data));
+      for (const node of this.collectionNodesIn(next))
+        issues.push(...this.collectionDataIssues(node, this.data));
       const known = new Set(this.store.nodes.keys());
       for (const nid of this.subtreeIds(next)) known.add(nid);
       issues.push(...this.referenceTreeIssues(next, known));
@@ -300,7 +322,8 @@ export class Engine {
       if (Array.isArray(cur.layout)) for (const child of cur.layout) stack.push(child);
     }
     if (issues.length === 0) {
-      for (const collNode of this.collectionNodesIn(node)) issues.push(...this.collectionDataIssues(collNode, this.data));
+      for (const collNode of this.collectionNodesIn(node))
+        issues.push(...this.collectionDataIssues(collNode, this.data));
       const known = new Set(this.store.nodes.keys());
       for (const nid of this.subtreeIds(node)) known.add(nid);
       issues.push(...this.referenceTreeIssues(node, known));
@@ -311,7 +334,9 @@ export class Engine {
   private removeIssues(at: Id): ValidationIssue[] {
     if (!this.store.get(at)) return [{ code: "tree", message: "remove 失败：找不到节点 " + at }];
     if (this.collectionOwnerOf(at)) {
-      return [{ code: "collection", message: "remove 失败：集合生成的实例只能由数据更新（节点 " + at + "）" }];
+      return [
+        { code: "collection", message: "remove 失败：集合生成的实例只能由数据更新（节点 " + at + "）" },
+      ];
     }
     return [];
   }
@@ -324,7 +349,8 @@ export class Engine {
     if (this.collectionOwnerOf(at) || this.collectionOwnerOf(parent)) {
       return [{ code: "collection", message: "move 失败：不能手动移动集合生成的子树" }];
     }
-    if (next.node.collection) return [{ code: "collection", message: "move 失败：不能把节点挪进集合节点 " + parent }];
+    if (next.node.collection)
+      return [{ code: "collection", message: "move 失败：不能把节点挪进集合节点 " + parent }];
     if (this.isUnder(parent, at)) return [{ code: "move", message: "move 失败：不能把节点挪进自己的子树" }];
     if (order !== undefined && !(Number.isInteger(order) && order >= 0)) {
       return [{ code: "move", message: "move 失败：order 必须是非负整数" }];
@@ -347,10 +373,12 @@ export class Engine {
       const cur = stack.pop();
       if (!isRecord(cur) || seen.has(cur)) continue;
       seen.add(cur);
-      if (cur.collection && typeof cur.kind === "string" && typeof cur.id === "string") out.push(cur as unknown as Node);
+      if (cur.collection && typeof cur.kind === "string" && typeof cur.id === "string")
+        out.push(cur as unknown as Node);
       if (Array.isArray(cur.layout)) for (const child of cur.layout) stack.push(child);
       const coll = cur.collection;
-      if (isRecord(coll) && isRecord(coll.templates)) for (const tpl of Object.values(coll.templates)) stack.push(tpl);
+      if (isRecord(coll) && isRecord(coll.templates))
+        for (const tpl of Object.values(coll.templates)) stack.push(tpl);
     }
     return out;
   }
@@ -380,7 +408,10 @@ export class Engine {
     const checkKey = (item: Record<string, unknown>, index: number): void => {
       const rawKey = item[coll.key];
       if ((typeof rawKey !== "string" && typeof rawKey !== "number") || String(rawKey).length === 0) {
-        issues.push({ code: "collection", message: "集合 key 缺失：" + source + "[" + index + "] 的 " + coll.key + label });
+        issues.push({
+          code: "collection",
+          message: "集合 key 缺失：" + source + "[" + index + "] 的 " + coll.key + label,
+        });
         return;
       }
       const key = String(rawKey);
@@ -399,18 +430,33 @@ export class Engine {
     }
     if (coll.window) {
       if (Array.isArray(raw)) {
-        issues.push({ code: "collection", message: "窗口化集合的 source 必须是 { total, offset, items }，不能是数组：" + source + label });
-      } else if (raw !== null && raw !== undefined && typeof raw === "object" && !Array.isArray(raw) && !Array.isArray((raw as { items?: unknown }).items)) {
         issues.push({
           code: "collection",
-          message: "窗口化集合不支持 map 形态：source 应该是 { total, offset, items }，现在是对象但没有 items 数组：" + source + label,
+          message: "窗口化集合的 source 必须是 { total, offset, items }，不能是数组：" + source + label,
+        });
+      } else if (
+        raw !== null &&
+        raw !== undefined &&
+        typeof raw === "object" &&
+        !Array.isArray(raw) &&
+        !Array.isArray((raw as { items?: unknown }).items)
+      ) {
+        issues.push({
+          code: "collection",
+          message:
+            "窗口化集合不支持 map 形态：source 应该是 { total, offset, items }，现在是对象但没有 items 数组：" +
+            source +
+            label,
         });
       }
       const items = isRecord(raw) && Array.isArray(raw.items) ? (raw.items as unknown[]) : [];
       for (let i = 0; i < items.length; i++) {
         const item = items[i];
         if (!isRecord(item)) {
-          issues.push({ code: "collection", message: "集合 item 必须是对象：" + source + "[" + i + "]" + label });
+          issues.push({
+            code: "collection",
+            message: "集合 item 必须是对象：" + source + "[" + i + "]" + label,
+          });
           continue;
         }
         checkKey(item, i);
@@ -420,7 +466,10 @@ export class Engine {
       for (let i = 0; i < raw.length; i++) {
         const item = raw[i];
         if (!isRecord(item)) {
-          issues.push({ code: "collection", message: "集合 item 必须是对象：" + source + "[" + i + "]" + label });
+          issues.push({
+            code: "collection",
+            message: "集合 item 必须是对象：" + source + "[" + i + "]" + label,
+          });
           continue;
         }
         checkKey(item, i);
@@ -444,7 +493,10 @@ export class Engine {
       if (refs.length === 0) return;
       for (const ref of refs) {
         if (!known.has(ref)) {
-          issues.push({ code: "tree", message: what + " 引用的节点不存在：" + ref + "（节点 " + String(node.id) + "）" });
+          issues.push({
+            code: "tree",
+            message: what + " 引用的节点不存在：" + ref + "（节点 " + String(node.id) + "）",
+          });
         }
       }
     };
@@ -522,7 +574,12 @@ export class Engine {
           const item = previewPath(this.data, patch, [...sourceSegs, key]);
           if (item === undefined || item === null) continue;
           const single: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
-          Object.defineProperty(single, key, { value: item, enumerable: true, configurable: true, writable: true });
+          Object.defineProperty(single, key, {
+            value: item,
+            enumerable: true,
+            configurable: true,
+            writable: true,
+          });
           issues.push(...this.collectionRawIssues(rec.node, single, new Set([key])));
         }
         continue;
@@ -539,11 +596,15 @@ export class Engine {
         if (!rec || !pairs) continue;
         for (const pair of pairs) {
           const next = previewPath(this.data, patch, pair.pathSegs);
-          if (!this.boundValueOk(rec.node.kind, pair.fieldSegs, next) && !reported.has(id + ":" + pair.fieldSegs.join("."))) {
+          if (
+            !this.boundValueOk(rec.node.kind, pair.fieldSegs, next) &&
+            !reported.has(id + ":" + pair.fieldSegs.join("."))
+          ) {
             reported.add(id + ":" + pair.fieldSegs.join("."));
             issues.push({
               code: "settings",
-              message: "绑定值类型不对：" + rec.node.kind + "." + pair.fieldSegs.join(".") + "（节点 " + id + "）",
+              message:
+                "绑定值类型不对：" + rec.node.kind + "." + pair.fieldSegs.join(".") + "（节点 " + id + "）",
             });
           }
         }
@@ -563,7 +624,8 @@ export class Engine {
     const rec = this.store.get(at);
     if (!rec) return [{ code: "tree", message: "scrollTo 失败：找不到节点 " + at }];
     if (!rec.handle) return [{ code: "tree", message: "scrollTo 失败：节点尚未挂载 " + at }];
-    if (!Number.isFinite(x) || !Number.isFinite(y)) return [{ code: "tree", message: "scrollTo 需要有限数字 x / y" }];
+    if (!Number.isFinite(x) || !Number.isFinite(y))
+      return [{ code: "tree", message: "scrollTo 需要有限数字 x / y" }];
     return [];
   }
 
@@ -576,15 +638,22 @@ export class Engine {
     const paths = [...Object.keys(set), ...unset];
     for (const path of paths) {
       const bad = unsafePathSegment(path);
-      if (bad) return { issues: [{ code: "path", message: "patch 路径不安全：" + path + "（" + bad + "）" }] };
+      if (bad)
+        return { issues: [{ code: "path", message: "patch 路径不安全：" + path + "（" + bad + "）" }] };
     }
     const patchable = new Set(["settings", "slot", "a11y", "class", "title", "hidden", "on"]);
     for (const path of paths) {
       const parts = path.split(".");
       if (!patchable.has(parts[0]!)) {
-        issues.push({ code: "tree", message: "patch 不能修改节点结构字段：" + path + "（节点 " + rec.node.id + "）" });
+        issues.push({
+          code: "tree",
+          message: "patch 不能修改节点结构字段：" + path + "（节点 " + rec.node.id + "）",
+        });
       } else if (parts[0] === "settings" && parts.length !== 2) {
-        issues.push({ code: "settings", message: "patch 只能直接写 settings 的顶层字段：" + path + "（节点 " + rec.node.id + "）" });
+        issues.push({
+          code: "settings",
+          message: "patch 只能直接写 settings 的顶层字段：" + path + "（节点 " + rec.node.id + "）",
+        });
       }
     }
     if (issues.length > 0) return { issues };
@@ -597,8 +666,11 @@ export class Engine {
       issues.push({ code: "path", message: "patch 路径不安全：" + String(error) });
       return { issues };
     }
-    issues.push(...validateNodeShallow(candidate, "节点 " + rec.node.id, (kind) => this.kindFields.get(kind)));
-    if (issues.length === 0) issues.push(...this.referenceTreeIssues(candidate, new Set(this.store.nodes.keys())));
+    issues.push(
+      ...validateNodeShallow(candidate, "节点 " + rec.node.id, (kind) => this.kindFields.get(kind)),
+    );
+    if (issues.length === 0)
+      issues.push(...this.referenceTreeIssues(candidate, new Set(this.store.nodes.keys())));
     return { issues, candidate };
   }
 
@@ -611,15 +683,22 @@ export class Engine {
       case "install":
         return this.installIssues(msg.doc);
       case "replace":
-        if (typeof msg.at !== "string" || !isRecord(msg.node)) return [protocol("replace 需要字符串 at 与节点 node")];
+        if (typeof msg.at !== "string" || !isRecord(msg.node))
+          return [protocol("replace 需要字符串 at 与节点 node")];
         return this.replaceIssues(msg.at, msg.node);
       case "insert":
-        if (typeof msg.parent !== "string" || !isRecord(msg.node)) return [protocol("insert 需要字符串 parent 与节点 node")];
-        if (msg.before !== undefined && typeof msg.before !== "string") return [protocol("insert.before 必须是字符串")];
+        if (typeof msg.parent !== "string" || !isRecord(msg.node))
+          return [protocol("insert 需要字符串 parent 与节点 node")];
+        if (msg.before !== undefined && typeof msg.before !== "string")
+          return [protocol("insert.before 必须是字符串")];
         return this.insertIssues(msg.parent, msg.node, msg.before);
       case "patch":
-        if (typeof msg.at !== "string" || !isRecord(msg.set)) return [protocol("patch 需要字符串 at 与对象 set")];
-        if (msg.unset !== undefined && (!Array.isArray(msg.unset) || !msg.unset.every((p) => typeof p === "string")))
+        if (typeof msg.at !== "string" || !isRecord(msg.set))
+          return [protocol("patch 需要字符串 at 与对象 set")];
+        if (
+          msg.unset !== undefined &&
+          (!Array.isArray(msg.unset) || !msg.unset.every((p) => typeof p === "string"))
+        )
           return [protocol("patch.unset 必须是字符串数组")];
         {
           const rec = this.store.get(msg.at);
@@ -631,23 +710,34 @@ export class Engine {
         if (typeof msg.at !== "string") return [protocol("remove 需要字符串 at")];
         return this.removeIssues(msg.at);
       case "move":
-        if (typeof msg.at !== "string" || typeof msg.parent !== "string") return [protocol("move 需要字符串 at 与 parent")];
-        if (msg.order !== undefined && typeof msg.order !== "number") return [protocol("move.order 必须是数字")];
-        if (msg.before !== undefined && typeof msg.before !== "string") return [protocol("move.before 必须是字符串")];
+        if (typeof msg.at !== "string" || typeof msg.parent !== "string")
+          return [protocol("move 需要字符串 at 与 parent")];
+        if (msg.order !== undefined && typeof msg.order !== "number")
+          return [protocol("move.order 必须是数字")];
+        if (msg.before !== undefined && typeof msg.before !== "string")
+          return [protocol("move.before 必须是字符串")];
         return this.moveIssues(msg.at, msg.parent, msg.order as number | undefined, msg.before);
       case "data":
         if (!isRecord(msg.patch)) return [protocol("data 需要对象 patch")];
         return this.dataIssues(msg.patch);
       case "activate":
         if (typeof msg.page !== "string") return [protocol("activate 需要字符串 page")];
-        if (!this.store.get(msg.page)) return [{ code: "page", message: "activate 失败：找不到页面 " + msg.page }];
-        return this.pageIds.has(msg.page) ? [] : [{ code: "page", message: "activate 失败：页面未在 pages 声明 " + msg.page }];
+        if (!this.store.get(msg.page))
+          return [{ code: "page", message: "activate 失败：找不到页面 " + msg.page }];
+        return this.pageIds.has(msg.page)
+          ? []
+          : [{ code: "page", message: "activate 失败：页面未在 pages 声明 " + msg.page }];
       case "focus":
         if (typeof msg.at !== "string") return [protocol("focus 需要字符串 at")];
         return this.focusIssues(msg.at);
       case "scrollTo":
         if (typeof msg.at !== "string") return [protocol("scrollTo 需要字符串 at")];
-        if (typeof msg.x !== "number" || typeof msg.y !== "number" || !Number.isFinite(msg.x) || !Number.isFinite(msg.y))
+        if (
+          typeof msg.x !== "number" ||
+          typeof msg.y !== "number" ||
+          !Number.isFinite(msg.x) ||
+          !Number.isFinite(msg.y)
+        )
           return [protocol("scrollTo 需要有限数字 x / y")];
         return this.scrollToIssues(msg.at, msg.x, msg.y);
       default:
@@ -656,7 +746,6 @@ export class Engine {
   }
 
   // ---------- 装载 ----------
-
 
   install(doc: TreeDocument): void {
     const issues = this.installIssues(doc);
@@ -1655,7 +1744,16 @@ export class Engine {
           const settings = rec.node.settings ?? {};
           if (sameValue(getSegs(settings, b.fieldSegs), next)) continue;
           if (!this.boundValueOk(rec.node.kind, b.fieldSegs, next)) {
-            this.fault("settings", "集合绑定值类型不对：" + rec.node.kind + "." + b.fieldSegs.join(".") + "（节点 " + b.nodeId + "）");
+            this.fault(
+              "settings",
+              "集合绑定值类型不对：" +
+                rec.node.kind +
+                "." +
+                b.fieldSegs.join(".") +
+                "（节点 " +
+                b.nodeId +
+                "）",
+            );
             continue;
           }
           rec.node.settings = { ...settings };
@@ -1723,7 +1821,16 @@ export class Engine {
         const settings = node.node.settings ?? {};
         if (sameValue(getSegs(settings, b.fieldSegs), next)) continue;
         if (!this.boundValueOk(node.node.kind, b.fieldSegs, next)) {
-          this.fault("settings", "集合绑定值类型不对：" + node.node.kind + "." + b.fieldSegs.join(".") + "（节点 " + b.nodeId + "）");
+          this.fault(
+            "settings",
+            "集合绑定值类型不对：" +
+              node.node.kind +
+              "." +
+              b.fieldSegs.join(".") +
+              "（节点 " +
+              b.nodeId +
+              "）",
+          );
           continue;
         }
         node.node.settings = { ...settings };

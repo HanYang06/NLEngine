@@ -39,7 +39,7 @@ NLFramework（简称 NL）是一个 UI 框架，引擎（`packages/engine`）是
 **验收**
 
 - 单测跑在假宿主上，不需要浏览器、也不需要先 build：`npm test`（具体条数以输出为准）
-- 七个端到端脚本跑真浏览器：`verify`、`verify:remote`、`verify:theme`、`verify:notes`、`verify:gallery`、`verify:responsive`、`verify:py`；一次跑完用 `verify:all`
+- 八个端到端脚本跑真浏览器：`verify`、`verify:remote`、`verify:theme`、`verify:notes`、`verify:gallery`、`verify:responsive`、`verify:foundation`、`verify:py`；一次跑完用 `verify:all`
 - 每项能力的实现状态、验证证据与缺口见 [docs/status.md](docs/status.md)
 
 ## 快速开始
@@ -59,11 +59,14 @@ npm run verify:theme
 npm run verify:notes # 高层层示例（createApp + Router）的端到端
 npm run verify:gallery # 组件展台 smoke（空页面必须失败）
 npm run verify:responsive # 三档视口 + 盒模型 + 容器查询
+npm run verify:foundation # 基础契约：载荷、焦点、a11y、slot/grid + axe
 npm run verify:py  # Python 造树 → JS 引擎渲染，需要 Python ≥ 3.10（自动找 PATH / DSH 运行时，或用 NL_PYTHON 指定）
-npm run verify:all # 七个验收脚本顺序跑（NL_SKIP_PY=1 可跳过 Python）
+npm run verify:all # 八个验收脚本顺序跑（NL_SKIP_PY=1 可跳过 Python）
 ```
 
 `verify` 系列依赖 `npm run build` 的产物；找不到浏览器时会以退出码 2 提示设置 `NL_BROWSER`。
+
+浏览器 app 的 import map 需要同时映射 `@nl/engine` 与 `@nl/protocol`：引擎运行时从 protocol 读取共享事件表等值导出。
 
 ## 脚本
 
@@ -81,7 +84,8 @@ npm run verify:all # 七个验收脚本顺序跑（NL_SKIP_PY=1 可跳过 Python
 | `npm run verify`                                                        | 真浏览器端到端（demo 的功能与窗口化）                 |
 | `npm run verify:remote` / `verify:theme` / `verify:notes` / `verify:py` | 远程驱动 / 主题切换 / 高层层示例 / 跨语言             |
 | `npm run verify:responsive`                                             | 响应式示例：390 / 900 / 1180 三档 + 盒模型 + 容器查询 |
-| `npm run verify:all`                                                    | 七个验收脚本顺序跑（`NL_SKIP_PY=1` 跳过 Python）      |
+| `npm run verify:foundation`                                             | 基础契约真浏览器验收 + axe 0 critical                 |
+| `npm run verify:all`                                                    | 八个验收脚本顺序跑（`NL_SKIP_PY=1` 跳过 Python）      |
 | `npm run shot`                                                          | 给 gallery 截一张图                                   |
 | `npm run bench`                                                         | 性能基准（装载、更新、窗口化、map）                   |
 | `npm run nl`                                                            | 列组件目录：list / find / tree 三个子命令             |

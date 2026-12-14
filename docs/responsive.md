@@ -48,15 +48,15 @@
 
 节点级覆盖只做布局字段；数字按 px，字符串原样进 CSS（`%`、`clamp()`、`min()` 都可以）：
 
-| `slot` 字段                                       | CSS 变量                                   | 说明                    |
-| ------------------------------------------------- | ------------------------------------------ | ----------------------- |
-| `size.width/height`                               | `--nl-w` / `--nl-h`                        | 宽高，所有 kind 都消费  |
-| `minSize.*` / `maxSize.*`                         | `--nl-min-w/h` / `--nl-max-w/h`            | 最小 / 最大尺寸         |
-| `padding`                                         | `--nl-pad`                                 | 内边距                  |
-| `margin` / `aspectRatio` / `overflow` | 元素级样式 | 外边距、宽高比、可见/裁剪；`overflow` 取 visible/hidden/clip/auto |
-| `gap`                                             | `--nl-gap`                                 | 容器间距                |
-| `grow` / `shrink` / `basis`                       | `--nl-grow` / `--nl-shrink` / `--nl-basis` | flex 子项；前两个无量纲 |
-| `flow` / `justify` / `items` / `align` / `scroll` | `data-*`                                   | 排布与滚动              |
+| `slot` 字段                                       | CSS 变量                                   | 说明                                                              |
+| ------------------------------------------------- | ------------------------------------------ | ----------------------------------------------------------------- |
+| `size.width/height`                               | `--nl-w` / `--nl-h`                        | 宽高，所有 kind 都消费                                            |
+| `minSize.*` / `maxSize.*`                         | `--nl-min-w/h` / `--nl-max-w/h`            | 最小 / 最大尺寸                                                   |
+| `padding`                                         | `--nl-pad`                                 | 内边距                                                            |
+| `margin` / `aspectRatio` / `overflow`             | 元素级样式                                 | 外边距、宽高比、可见/裁剪；`overflow` 取 visible/hidden/clip/auto |
+| `gap`                                             | `--nl-gap`                                 | 容器间距                                                          |
+| `grow` / `shrink` / `basis`                       | `--nl-grow` / `--nl-shrink` / `--nl-basis` | flex 子项；前两个无量纲                                           |
+| `flow` / `justify` / `items` / `align` / `scroll` | `data-*`                                   | 排布与滚动                                                        |
 
 规则：
 
@@ -147,6 +147,7 @@ WebSocket 刚建好时还在 CONNECTING，这时发视口会被丢掉。远程�
 npm test                 # 断点/盒模型/视口/新 kind 的单测
 npm run verify:responsive # 390 / 900 / 1180 三档 + 计算样式 + 容器查询
 npm run verify:remote     # Node 里的 SDK 真的收到视口并改树
+npm run verify:foundation # 基础契约/计算样式/accessibility 浏览器门禁
 npm run check:docs
 ```
 

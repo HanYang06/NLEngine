@@ -64,10 +64,18 @@ function applySlot(ctx: KindCtx, h: Handle): void {
   // slot 的实际 CSS 属性用元素级声明，保证压过 kind 默认规则；缺省则清掉，回到组件默认。
   if (!host.setStyle) return;
   const justify: Record<string, string> = {
-    start: "flex-start", center: "center", end: "flex-end", between: "space-between", around: "space-around",
+    start: "flex-start",
+    center: "center",
+    end: "flex-end",
+    between: "space-between",
+    around: "space-around",
   };
   const items: Record<string, string> = {
-    start: "flex-start", center: "center", end: "flex-end", stretch: "stretch", baseline: "baseline",
+    start: "flex-start",
+    center: "center",
+    end: "flex-end",
+    stretch: "stretch",
+    baseline: "baseline",
   };
   const align: Record<string, string> = { start: "flex-start", center: "center", stretch: "stretch" };
   let direction: string | null = null;
@@ -383,7 +391,11 @@ const select: Kind = {
     });
     const desired = new Set(next.map((entry) => entry.el));
     for (const old of prev) if (!desired.has(old.el)) host.remove(h.el, old.el);
-    reconcileOrder(host, h.el, next.map((entry) => entry.el));
+    reconcileOrder(
+      host,
+      h.el,
+      next.map((entry) => entry.el),
+    );
     selectEntries.set(h.el as object, next);
     const v = str(node, "value");
     if (host.readValue?.(h.el) !== v) {
@@ -499,7 +511,11 @@ const radio: Kind = {
     });
     const desired = new Set(next.map((entry) => entry.wrap));
     for (const old of prev) if (!desired.has(old.wrap)) host.remove(h.parts.options!, old.wrap);
-    reconcileOrder(host, h.parts.options!, next.map((entry) => entry.wrap));
+    reconcileOrder(
+      host,
+      h.parts.options!,
+      next.map((entry) => entry.wrap),
+    );
     radioEntries.set(h.el as object, next);
     h.parts.focusTarget = (next.find((entry) => entry.value === value) ?? next[0])?.input ?? h.el;
   },
@@ -554,7 +570,7 @@ const modal: Kind = {
     }
   },
   mounted(ctx, h) {
-    if (!Boolean(val(ctx.node, "open")) || modalOpen.get(h.el as object)) return;
+    if (!val(ctx.node, "open") || modalOpen.get(h.el as object)) return;
     ctx.host.enterModal?.(h.el);
     modalOpen.set(h.el as object, true);
   },

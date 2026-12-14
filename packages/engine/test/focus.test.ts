@@ -16,13 +16,33 @@ function setup(d: TreeDocument) {
 describe("焦点、换页与模态生命周期", () => {
   it("换页保存并恢复 checkbox 内部 input 的真实焦点", () => {
     const d: TreeDocument = {
-      schema: "nlframework.tree/1", version: 1, data: {},
-      pages: [{ id: id(2), title: "A", route: "/a" }, { id: id(4), title: "B", route: "/b" }],
+      schema: "nlframework.tree/1",
+      version: 1,
+      data: {},
+      pages: [
+        { id: id(2), title: "A", route: "/a" },
+        { id: id(4), title: "B", route: "/b" },
+      ],
       active: id(2),
-      root: { id: id(1), kind: "column", order: 0, layout: [
-        { id: id(2), kind: "column", order: 10, layout: [{ id: id(3), kind: "checkbox", order: 10, settings: { label: "同意" } }] },
-        { id: id(4), kind: "column", order: 20, layout: [{ id: id(5), kind: "text", order: 10, settings: { text: "B" } }] },
-      ] },
+      root: {
+        id: id(1),
+        kind: "column",
+        order: 0,
+        layout: [
+          {
+            id: id(2),
+            kind: "column",
+            order: 10,
+            layout: [{ id: id(3), kind: "checkbox", order: 10, settings: { label: "同意" } }],
+          },
+          {
+            id: id(4),
+            kind: "column",
+            order: 20,
+            layout: [{ id: id(5), kind: "text", order: 10, settings: { text: "B" } }],
+          },
+        ],
+      },
     };
     const { host, container, engine } = setup(d);
     const checkbox = byId(container, id(3))!;
@@ -36,9 +56,24 @@ describe("焦点、换页与模态生命周期", () => {
   });
 
   it("安装时就 open 的模态在挂载之后才 enterModal", () => {
-    const d: TreeDocument = { schema: "nlframework.tree/1", version: 1, root: { id: id(1), kind: "column", order: 0, layout: [
-      { id: id(2), kind: "modal", order: 10, settings: { open: true }, layout: [{ id: id(3), kind: "button", order: 10, settings: { text: "ok" } }] },
-    ] } };
+    const d: TreeDocument = {
+      schema: "nlframework.tree/1",
+      version: 1,
+      root: {
+        id: id(1),
+        kind: "column",
+        order: 0,
+        layout: [
+          {
+            id: id(2),
+            kind: "modal",
+            order: 10,
+            settings: { open: true },
+            layout: [{ id: id(3), kind: "button", order: 10, settings: { text: "ok" } }],
+          },
+        ],
+      },
+    };
     const { host, container } = setup(d);
     const modal = byId(container, id(2))!;
     expect(host.modalEntered).toContain(modal);
@@ -46,10 +81,25 @@ describe("焦点、换页与模态生命周期", () => {
   });
 
   it("focus 命令能给 checkbox 内部 input 焦点，scrollTo 能滚动目标", () => {
-    const d: TreeDocument = { schema: "nlframework.tree/1", version: 1, root: { id: id(1), kind: "column", order: 0, layout: [
-      { id: id(2), kind: "checkbox", order: 10, settings: { label: "同意" } },
-      { id: id(3), kind: "column", order: 20, slot: { scroll: "y" }, layout: [{ id: id(4), kind: "text", order: 10, settings: { text: "x" } }] },
-    ] } };
+    const d: TreeDocument = {
+      schema: "nlframework.tree/1",
+      version: 1,
+      root: {
+        id: id(1),
+        kind: "column",
+        order: 0,
+        layout: [
+          { id: id(2), kind: "checkbox", order: 10, settings: { label: "同意" } },
+          {
+            id: id(3),
+            kind: "column",
+            order: 20,
+            slot: { scroll: "y" },
+            layout: [{ id: id(4), kind: "text", order: 10, settings: { text: "x" } }],
+          },
+        ],
+      },
+    };
     const { host, container, engine, faults } = setup(d);
     engine.receive({ t: "focus", at: id(2) });
     const box = byId(container, id(2))!;

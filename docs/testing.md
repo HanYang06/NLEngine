@@ -21,7 +21,8 @@
 - `npm run check:ci`：clean 后从生成物检查开始跑 `check`
 - `npm test`：单测；`npm run test:coverage` 带 v8 覆盖率与阈值
 - `npm run test:py`：Python SDK 的 `unittest`（零额外依赖）
-- `npm run verify:all`：七个端到端脚本顺序跑；`NL_SKIP_PY=1` 跳过 Python
+- `npm run verify:all`：八个端到端脚本顺序跑；`NL_SKIP_PY=1` 跳过 Python
+- `npm run verify:foundation`：基础契约 fixture（载荷、表单焦点、a11y 名称、slot/grid/定位）并用 dev-only 的 `tools/vendor/axe.min.js` 跑 0 critical
 - 找不到浏览器时以退出码 2 提示设置 `NL_BROWSER`
 
 ## 覆盖率口径

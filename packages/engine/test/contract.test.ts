@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { basicKinds } from "../../components-basic/src/index.ts";
-import { BASIC_KIND_FIELDS, type SettingType as BasicSettingType } from "../../components-basic/src/generated/kinds.ts";
+import {
+  BASIC_KIND_FIELDS,
+  type SettingType as BasicSettingType,
+} from "../../components-basic/src/generated/kinds.ts";
 import { Engine } from "../src/engine.ts";
 import { KIND_FIELDS, type SettingType } from "../src/generated/kinds.ts";
 import type { Node, TreeDocument } from "../src/types.ts";
@@ -49,7 +52,9 @@ function sampleValue(type: SettingType | BasicSettingType): unknown {
 
 describe("统一写入校验", () => {
   it("patch 写错 settings 类型被拒绝，节点与 DOM 不变", () => {
-    const { engine, container, faults } = setup(doc([{ id: id(2), kind: "text", order: 10, settings: { text: "old" } }]));
+    const { engine, container, faults } = setup(
+      doc([{ id: id(2), kind: "text", order: 10, settings: { text: "old" } }]),
+    );
     const el = byId(container, id(2))!;
     const before = snapshot(el);
     engine.patch(id(2), { "settings.text": 42 });
@@ -59,7 +64,9 @@ describe("统一写入校验", () => {
   });
 
   it("patch 不能修改 id / kind / layout / bind / collection / order", () => {
-    const { engine, container, faults } = setup(doc([{ id: id(2), kind: "text", order: 10, settings: { text: "old" } }]));
+    const { engine, container, faults } = setup(
+      doc([{ id: id(2), kind: "text", order: 10, settings: { text: "old" } }]),
+    );
     const el = byId(container, id(2))!;
     const before = snapshot(el);
     for (const [key, value] of [
@@ -72,7 +79,7 @@ describe("统一写入校验", () => {
     ] as const) {
       engine.patch(id(2), { [key]: value });
     }
-    expect(faults.filter((f) => f.startsWith("tree:" )).length).toBeGreaterThanOrEqual(6);
+    expect(faults.filter((f) => f.startsWith("tree:")).length).toBeGreaterThanOrEqual(6);
     expect(engine.node(id(2))!.id).toBe(id(2));
     expect(engine.node(id(2))!.kind).toBe("text");
     expect(engine.store.get(id(99))).toBeUndefined();
@@ -81,7 +88,9 @@ describe("统一写入校验", () => {
   });
 
   it("patch 仍可写 settings / slot / a11y / class / title / on", () => {
-    const { engine, container, faults } = setup(doc([{ id: id(2), kind: "text", order: 10, settings: { text: "old" } }]));
+    const { engine, container, faults } = setup(
+      doc([{ id: id(2), kind: "text", order: 10, settings: { text: "old" } }]),
+    );
     const el = byId(container, id(2))!;
     engine.patch(id(2), {
       "settings.text": "new",
@@ -118,13 +127,18 @@ describe("统一写入校验", () => {
   });
 
   it("静态 bind 字段与数据值都受 settings 契约约束", () => {
-    const d = doc([{ id: id(2), kind: "text", order: 10, settings: { text: "old" }, bind: { nope: "v" } as never }], { v: "ok" });
+    const d = doc(
+      [{ id: id(2), kind: "text", order: 10, settings: { text: "old" }, bind: { nope: "v" } as never }],
+      { v: "ok" },
+    );
     const { engine, container, faults } = setup(d);
     expect(faults.some((f) => f.startsWith("settings:"))).toBe(true);
     expect(engine.node(id(2))).toBeUndefined();
     expect(byId(container, id(2))).toBeUndefined();
 
-    const d2 = doc([{ id: id(2), kind: "text", order: 10, settings: { text: "old" }, bind: { text: "v" } }], { v: "ok" });
+    const d2 = doc([{ id: id(2), kind: "text", order: 10, settings: { text: "old" }, bind: { text: "v" } }], {
+      v: "ok",
+    });
     const t = setup(d2);
     expect(byId(t.container, id(2))!.text).toBe("ok");
     t.engine.applyData({ v: 123 });
@@ -134,7 +148,11 @@ describe("统一写入校验", () => {
   });
 
   it("options 的重复 value 被契约校验拒绝", () => {
-    const { engine, faults } = setup(doc([{ id: id(2), kind: "select", order: 10, settings: { options: [{ value: "a" }, { value: "a" }] } }]));
+    const { engine, faults } = setup(
+      doc([
+        { id: id(2), kind: "select", order: 10, settings: { options: [{ value: "a" }, { value: "a" }] } },
+      ]),
+    );
     expect(faults.some((f) => f.startsWith("settings:"))).toBe(true);
     expect(engine.node(id(2))).toBeUndefined();
   });
@@ -153,7 +171,10 @@ describe("声明字段必须有效果", () => {
   });
 
   it("每个核心/基础 kind 的每个声明字段改值后都改变渲染结果", () => {
-    const all: Record<string, Record<string, SettingType | BasicSettingType>> = { ...KIND_FIELDS, ...BASIC_KIND_FIELDS };
+    const all: Record<string, Record<string, SettingType | BasicSettingType>> = {
+      ...KIND_FIELDS,
+      ...BASIC_KIND_FIELDS,
+    };
     const missing: string[] = [];
     for (const [kind, fields] of Object.entries(all)) {
       for (const [field, type] of Object.entries(fields)) {

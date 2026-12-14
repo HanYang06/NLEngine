@@ -5,7 +5,8 @@ import { unsafePathSegment } from "./store.js";
 
 /** 一个纯校验结果；调用方决定是收集还是立即报 fault。 */
 export interface ValidationIssue {
-  code: "kind" | "settings" | "collection" | "bind" | "move" | "page" | "tree" | "path" | "protocol" | "event";
+  code:
+    "kind" | "settings" | "collection" | "bind" | "move" | "page" | "tree" | "path" | "protocol" | "event";
   message: string;
 }
 
@@ -15,7 +16,8 @@ export function isOptions(value: unknown): boolean {
   return value.every((item) => {
     if (item === null || typeof item !== "object" || Array.isArray(item)) return false;
     const rec = item as Record<string, unknown>;
-    if (typeof rec.value !== "string" || (rec.label !== undefined && typeof rec.label !== "string")) return false;
+    if (typeof rec.value !== "string" || (rec.label !== undefined && typeof rec.label !== "string"))
+      return false;
     if (seen.has(rec.value)) return false;
     seen.add(rec.value);
     return true;
@@ -117,14 +119,26 @@ export function validateSlot(slot: unknown, label: string): ValidationIssue[] {
       else if (!lengthOk(v)) add(issues, "tree", "slot." + key + "." + k + " 应为长度（" + label + "）");
     }
   }
-  for (const key of ["padding", "gap", "margin", "aspectRatio", "basis", "top", "right", "bottom", "left"] as const) {
+  for (const key of [
+    "padding",
+    "gap",
+    "margin",
+    "aspectRatio",
+    "basis",
+    "top",
+    "right",
+    "bottom",
+    "left",
+  ] as const) {
     if (!isAbsent(slot[key]) && !lengthOk(slot[key]))
       add(issues, "tree", "slot." + key + " 应为字符串或数字（" + label + "）");
   }
   for (const key of ["gridArea", "gridColumn", "gridRow"] as const) {
-    if (!isAbsent(slot[key]) && typeof slot[key] !== "string") add(issues, "tree", "slot." + key + " 应为字符串（" + label + "）");
+    if (!isAbsent(slot[key]) && typeof slot[key] !== "string")
+      add(issues, "tree", "slot." + key + " 应为字符串（" + label + "）");
   }
-  if (!isAbsent(slot.zIndex) && !Number.isInteger(slot.zIndex)) add(issues, "tree", "slot.zIndex 应为整数（" + label + "）");
+  if (!isAbsent(slot.zIndex) && !Number.isInteger(slot.zIndex))
+    add(issues, "tree", "slot.zIndex 应为整数（" + label + "）");
   for (const key of ["grow", "shrink"] as const) {
     const v = slot[key];
     if (!isAbsent(v) && !(typeof v === "number" && Number.isFinite(v) && v >= 0))
@@ -211,7 +225,9 @@ function validateBind(
       add(issues, "bind", "bind 的数据路径必须是非空字符串：" + field + "（" + label + "）");
       continue;
     }
-    const bad = unsafePathSegment(field) ?? unsafePathSegment(template && dataPath.startsWith("item.") ? dataPath.slice(5) : dataPath);
+    const bad =
+      unsafePathSegment(field) ??
+      unsafePathSegment(template && dataPath.startsWith("item.") ? dataPath.slice(5) : dataPath);
     if (bad) {
       add(issues, "path", "bind 路径不安全：" + field + " → " + dataPath + "（" + bad + "，" + label + "）");
       continue;
@@ -234,7 +250,8 @@ export function validateCollection(value: unknown, label: string): ValidationIss
     return issues;
   }
   for (const key of Object.keys(value)) {
-    if (!BIND_KEYS.has(key)) add(issues, "collection", "collection 字段不在契约里：" + key + "（" + label + "）");
+    if (!BIND_KEYS.has(key))
+      add(issues, "collection", "collection 字段不在契约里：" + key + "（" + label + "）");
   }
   for (const key of ["source", "key"] as const) {
     if (typeof value[key] !== "string" || (value[key] as string).length === 0)
@@ -248,14 +265,17 @@ export function validateCollection(value: unknown, label: string): ValidationIss
     add(issues, "collection", "collection.templates 必须是非空对象（" + label + "）");
   } else {
     for (const [name, tpl] of Object.entries(value.templates)) {
-      if (!isRecord(tpl)) add(issues, "collection", "collection 模板必须是节点：" + name + "（" + label + "）");
+      if (!isRecord(tpl))
+        add(issues, "collection", "collection 模板必须是节点：" + name + "（" + label + "）");
     }
   }
   if (!isAbsent(value.window)) {
     const w = value.window;
     if (!isRecord(w)) add(issues, "collection", "collection.window 必须是对象（" + label + "）");
     else {
-      for (const k of Object.keys(w)) if (k !== "itemHeight") add(issues, "collection", "collection.window 含未知字段：" + k + "（" + label + "）");
+      for (const k of Object.keys(w))
+        if (k !== "itemHeight")
+          add(issues, "collection", "collection.window 含未知字段：" + k + "（" + label + "）");
       if (!(typeof w.itemHeight === "number" && Number.isFinite(w.itemHeight) && w.itemHeight > 0))
         add(issues, "collection", "窗口化的 itemHeight 必须是正数（" + label + "）");
     }
@@ -286,15 +306,18 @@ export function validateNodeShallow(
     add(issues, "tree", "节点 kind 不合法（节点 " + id + "）");
     return issues;
   }
-  if (!isAbsent(node.title) && typeof node.title !== "string") add(issues, "tree", "title 必须是字符串（节点 " + id + "）");
-  if (!isAbsent(node.hidden) && typeof node.hidden !== "boolean") add(issues, "tree", "hidden 必须是 boolean（节点 " + id + "）");
+  if (!isAbsent(node.title) && typeof node.title !== "string")
+    add(issues, "tree", "title 必须是字符串（节点 " + id + "）");
+  if (!isAbsent(node.hidden) && typeof node.hidden !== "boolean")
+    add(issues, "tree", "hidden 必须是 boolean（节点 " + id + "）");
   if (!isAbsent(node.order) && !(Number.isInteger(node.order) && (node.order as number) >= 0))
     add(issues, "tree", "order 必须是非负整数（节点 " + id + "）");
   if (!isAbsent(node.class)) {
-    if (typeof node.class !== "string" || !/^[a-z0-9_-]+( [a-z0-9_-]+)*$/.test(node.class))
+    if (typeof node.class !== "string" || !/^(?:[a-z0-9_-]+(?: [a-z0-9_-]+)*)?$/.test(node.class))
       add(issues, "tree", "class 只能是空格分隔的小写类名（节点 " + id + "）");
   }
-  if (!isAbsent(node.layout) && !Array.isArray(node.layout)) add(issues, "tree", "layout 必须是数组（节点 " + id + "）");
+  if (!isAbsent(node.layout) && !Array.isArray(node.layout))
+    add(issues, "tree", "layout 必须是数组（节点 " + id + "）");
   const fields = fieldsFor(kind);
   if (!isAbsent(node.settings)) {
     if (!isRecord(node.settings)) add(issues, "settings", "settings 必须是对象（节点 " + id + "）");
@@ -303,11 +326,16 @@ export function validateNodeShallow(
         if (isAbsent(value)) continue;
         const want = fields?.[key];
         if (!want) {
-          if (fields) add(issues, "settings", "settings 字段不在契约里：" + kind + "." + key + "（节点 " + id + "）");
+          if (fields)
+            add(issues, "settings", "settings 字段不在契约里：" + kind + "." + key + "（节点 " + id + "）");
           continue;
         }
         if (!settingValueOk(want, value))
-          add(issues, "settings", "settings 类型不对：" + kind + "." + key + " 应为 " + want + "（节点 " + id + "）");
+          add(
+            issues,
+            "settings",
+            "settings 类型不对：" + kind + "." + key + " 应为 " + want + "（节点 " + id + "）",
+          );
       }
     }
   }
@@ -331,7 +359,9 @@ export function validateTree(
 ): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
   const seen = new WeakSet<object>();
-  const stack: Array<{ node: unknown; label: string; template: boolean }> = [{ node: root, label: "root", template: templateRoot }];
+  const stack: Array<{ node: unknown; label: string; template: boolean }> = [
+    { node: root, label: "root", template: templateRoot },
+  ];
   while (stack.length > 0) {
     const cur = stack.pop()!;
     if (isRecord(cur.node)) {

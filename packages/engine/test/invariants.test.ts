@@ -21,16 +21,23 @@ function collectionDoc(data: Record<string, unknown> = {}): TreeDocument {
     version: 1,
     data,
     root: {
-      id: id(1), kind: "column", order: 0,
-      layout: [{
-        id: id(2), kind: "list", order: 10,
-        collection: {
-          source: "items", key: "id",
-          templates: {
-            row: { id: id(10), kind: "text", order: 0, bind: { text: "item.title" } },
+      id: id(1),
+      kind: "column",
+      order: 0,
+      layout: [
+        {
+          id: id(2),
+          kind: "list",
+          order: 10,
+          collection: {
+            source: "items",
+            key: "id",
+            templates: {
+              row: { id: id(10), kind: "text", order: 0, bind: { text: "item.title" } },
+            },
           },
         },
-      }],
+      ],
     },
   };
 }
@@ -72,7 +79,13 @@ describe("结构不变量与索引", () => {
     d.root.layout![0] = { id: id(2), kind: "text", order: 10, settings: { text: "x" }, bind: { text: "v" } };
     const { engine, container } = setup(d);
     expect(byId(container, id(2))!.text).toBe("first");
-    engine.replace(id(2), { id: id(2), kind: "text", order: 10, settings: { text: "ignored" }, bind: { text: "v" } });
+    engine.replace(id(2), {
+      id: id(2),
+      kind: "text",
+      order: 10,
+      settings: { text: "ignored" },
+      bind: { text: "v" },
+    });
     expect(engine.node(id(2))!.bind).toEqual({ text: "v" });
     engine.applyData({ v: "second" });
     expect(byId(container, id(2))!.text).toBe("second");
@@ -83,13 +96,24 @@ describe("结构不变量与索引", () => {
     d.root.layout![0] = { id: id(2), kind: "text", order: 10, settings: { text: "plain" } };
     const { engine, container } = setup(d);
     engine.replace(id(2), {
-      id: id(2), kind: "list", order: 10,
-      collection: { source: "items", key: "id", templates: { row: { id: id(10), kind: "text", order: 0, bind: { text: "item.title" } } } },
+      id: id(2),
+      kind: "list",
+      order: 10,
+      collection: {
+        source: "items",
+        key: "id",
+        templates: { row: { id: id(10), kind: "text", order: 0, bind: { text: "item.title" } } },
+      },
     });
     const list = byId(container, id(2))!;
     expect(list.children).toHaveLength(1);
     expect((engine as unknown as { collections: Set<string> }).collections.has(id(2))).toBe(true);
-    engine.applyData({ items: [{ id: "a", title: "一" }, { id: "b", title: "二" }] });
+    engine.applyData({
+      items: [
+        { id: "a", title: "一" },
+        { id: "b", title: "二" },
+      ],
+    });
     expect(list.children).toHaveLength(2);
     engine.replace(id(2), { id: id(2), kind: "text", order: 10, settings: { text: "again" } });
     expect((engine as unknown as { collections: Set<string> }).collections.has(id(2))).toBe(false);
@@ -124,12 +148,23 @@ describe("结构不变量与索引", () => {
     const a = setup(collectionDoc({ items: [{ title: "no key" }] }));
     expect(a.faults.join("|")).toContain("集合 key 缺失");
     expect(a.engine.node(id(2))).toBeUndefined();
-    const b = setup(collectionDoc({ items: [{ id: "a", title: "一" }, { id: "a", title: "二" }] }));
+    const b = setup(
+      collectionDoc({
+        items: [
+          { id: "a", title: "一" },
+          { id: "a", title: "二" },
+        ],
+      }),
+    );
     expect(b.faults.join("|")).toContain("集合 key 重复");
     expect(b.engine.node(id(2))).toBeUndefined();
     const c = setup(collectionDoc({ items: [{ id: "a", title: "一" }] }));
     const before = JSON.stringify(c.engine["data"]);
-    c.engine.receive({ t: "data", patch: { items: [{ id: "x", title: "x" }, { title: "missing" }] }, base: 0 });
+    c.engine.receive({
+      t: "data",
+      patch: { items: [{ id: "x", title: "x" }, { title: "missing" }] },
+      base: 0,
+    });
     expect(c.faults.join("|")).toContain("集合 key 缺失");
     expect(c.engine.version).toBe(0);
     expect(JSON.stringify(c.engine["data"])).toBe(before);
@@ -142,7 +177,7 @@ describe("结构不变量与索引", () => {
     engine.remove(childId);
     engine.replace(childId, { id: childId, kind: "text", order: 10, settings: { text: "x" } });
     engine.insert(childId, leaf(30, "nested"));
-    expect(faults.filter((f) => f.startsWith("collection:" )).length).toBeGreaterThanOrEqual(3);
+    expect(faults.filter((f) => f.startsWith("collection:")).length).toBeGreaterThanOrEqual(3);
     expect(engine.store.get(childId)).toBeDefined();
     expect(byId(container, id(2))!.children).toHaveLength(1);
     assertInvariants(engine);
@@ -165,7 +200,7 @@ describe("固定种子结构操作序列", () => {
   it("合法操作后不变量始终成立", () => {
     const { engine, faults } = setup();
     let seed = 123456789;
-    const rnd = (): number => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 0x100000000);
+    const rnd = (): number => (seed = (seed * 1664525 + 1013904223) >>> 0) / 0x100000000;
     let next = 100;
     const leaves = new Set<string>([id(2), id(3)]);
     for (let step = 0; step < 60; step++) {

@@ -1342,7 +1342,12 @@ describe("表单 kind", () => {
     // 选项列表变化：保留同 value 的 option，只删旧加新并更新 label
     const optA = before[0]!;
     const optB = before[1]!;
-    engine.patch(id(4), { "settings.options": [{ value: "b", label: "B2" }, { value: "c", label: "C" }] });
+    engine.patch(id(4), {
+      "settings.options": [
+        { value: "b", label: "B2" },
+        { value: "c", label: "C" },
+      ],
+    });
     expect(el.children).toHaveLength(2);
     expect(el.children[0]).toBe(optB);
     expect(el.children[0]!.text).toBe("B2");

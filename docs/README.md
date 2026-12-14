@@ -10,8 +10,8 @@
 | [testing.md](testing.md)                         | 测试分层、命令、覆盖率口径、样本与 CI            | 现状                                 |
 | [api.md](api.md)                                 | Engine / Host / Kind / Sdk / 协议 / 错误码       | 现状                                 |
 | [kinds.md](kinds.md)                             | 组件契约为什么只剩这些、加一个组件要动哪几处     | 现状                                 |
-| [accessibility.md](accessibility.md) | DOM id、label 关联、焦点与模态生命周期 | 现状 |
-| [events.md](events.md) | 事件名表、结构化载荷与当前传播语义 | 现状 |
+| [accessibility.md](accessibility.md)             | DOM id、label 关联、焦点与模态生命周期           | 现状                                 |
+| [events.md](events.md)                           | 事件名表、结构化载荷与当前传播语义               | 现状                                 |
 | [responsive.md](responsive.md)                   | 响应式谁负责、断点与盒模型、视口协议、移动端基线 | 现状（设计口径）                     |
 | [engine-core.md](engine-core.md)                 | 骨架树、位置、换页时 DOM 怎么动                  | 现状                                 |
 | [one-representation.md](one-representation.md)   | 为什么只要树和 DOM 两个表示                      | 设计理由                             |

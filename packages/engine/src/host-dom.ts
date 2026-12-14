@@ -206,7 +206,11 @@ export function bindEvents(root: El, engine: Engine, host?: DomHost): void {
         any = true;
       }
     }
-    if (typeof CompositionEvent !== "undefined" && ev instanceof CompositionEvent && ev.type.startsWith("composition")) {
+    if (
+      typeof CompositionEvent !== "undefined" &&
+      ev instanceof CompositionEvent &&
+      ev.type.startsWith("composition")
+    ) {
       if (ev.data !== null) payload.data = ev.data;
       any = true;
     }
