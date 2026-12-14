@@ -17,6 +17,8 @@ export interface KindCtx {
 export interface Kind {
   create(ctx: KindCtx): Handle;
   update(ctx: KindCtx, h: Handle): void;
+  /** 节点真正挂到 DOM 后的幂等钩子（初始 open 的模态等需要） */
+  mounted?(ctx: KindCtx, h: Handle): void;
   /** 卸载时释放组件自己的资源（监听、RAF、ResizeObserver 等）。 */
   destroy?(ctx: KindCtx, h: Handle): void;
   /** 自定义 kind 的 settings 契约；核心 kind 用生成表。 */
@@ -235,7 +237,7 @@ const checkbox: Kind = {
     host.setClass(text, "nl-checkbox__label");
     host.insert(el, box, null);
     host.insert(el, text, null);
-    return { el, container: el, parts: { box, text } };
+    return { el, container: el, parts: { box, text, focusTarget: box } };
   },
   update(ctx, h) {
     applyCommon(ctx, h, "nl-checkbox");
@@ -421,6 +423,7 @@ const radio: Kind = {
     for (const old of prev) if (!desired.has(old.wrap)) host.remove(h.parts.options!, old.wrap);
     reconcileOrder(host, h.parts.options!, next.map((entry) => entry.wrap));
     radioEntries.set(h.el as object, next);
+    h.parts.focusTarget = (next.find((entry) => entry.value === value) ?? next[0])?.input ?? h.el;
   },
 };
 
@@ -463,9 +466,19 @@ const modal: Kind = {
 
     const open = Boolean(val(node, "open"));
     const was = modalOpen.get(h.el as object) ?? false;
-    if (open && !was) host.enterModal?.(h.el);
-    if (!open && was) host.exitModal?.(h.el);
-    modalOpen.set(h.el as object, open);
+    const connected = host.isConnected?.(h.el) ?? true;
+    if (open && !was && connected) {
+      host.enterModal?.(h.el);
+      modalOpen.set(h.el as object, true);
+    } else if (!open && was) {
+      host.exitModal?.(h.el);
+      modalOpen.set(h.el as object, false);
+    }
+  },
+  mounted(ctx, h) {
+    if (!Boolean(val(ctx.node, "open")) || modalOpen.get(h.el as object)) return;
+    ctx.host.enterModal?.(h.el);
+    modalOpen.set(h.el as object, true);
   },
   destroy(ctx, h) {
     if (!modalOpen.get(h.el as object)) return;
@@ -516,6 +529,7 @@ export interface KindDefinition {
   fields?: Record<string, SettingType>;
   create?(ctx: KindCtx): Handle;
   update?(ctx: KindCtx, h: Handle): void;
+  mounted?(ctx: KindCtx, h: Handle): void;
   destroy?(ctx: KindCtx, h: Handle): void;
 }
 
@@ -528,6 +542,7 @@ export function defineKind(def: KindDefinition): Kind {
   return {
     ...(def.fields ? { fields: def.fields } : {}),
     ...(def.destroy ? { destroy: def.destroy } : {}),
+    ...(def.mounted ? { mounted: def.mounted } : {}),
     create(ctx) {
       if (def.create) return def.create(ctx);
       const el = ctx.host.create(def.tag ?? "div");

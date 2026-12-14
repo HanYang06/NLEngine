@@ -173,7 +173,9 @@ export type InboundMessage =
   | { t: "remove"; at: Id; base?: number }
   | { t: "move"; at: Id; parent: Id; order?: number; before?: Id; base?: number }
   | { t: "data"; patch: Record<string, unknown>; base?: number }
-  | { t: "activate"; page: Id; base?: number };
+  | { t: "activate"; page: Id; base?: number }
+  | { t: "focus"; at: Id; base?: number }
+  | { t: "scrollTo"; at: Id; x: number; y: number; base?: number };
 
 export type OutboundMessage =
   | { t: "version"; v: number }

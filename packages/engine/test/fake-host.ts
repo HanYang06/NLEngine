@@ -88,6 +88,17 @@ export class FakeHost implements Host {
   isComposing(el: El): boolean {
     return this.composing.has(el as FakeEl);
   }
+  contains(root: El, target: El): boolean {
+    let cur = target as FakeEl | null;
+    while (cur) {
+      if (cur === (root as FakeEl)) return true;
+      cur = cur.parent;
+    }
+    return false;
+  }
+  isConnected(el: El): boolean {
+    return (el as FakeEl).parent !== null;
+  }
   size(el: El): { width: number; height: number } {
     const e = el as FakeEl;
     return { width: e.size.w, height: e.size.h };

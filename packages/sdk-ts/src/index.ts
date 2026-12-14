@@ -274,6 +274,14 @@ export class Sdk {
     this.sendWithBase({ t: "activate", page });
   }
 
+  focus(at: string): void {
+    this.sendWithBase({ t: "focus", at });
+  }
+
+  scrollTo(at: string, x: number, y: number): void {
+    this.sendWithBase({ t: "scrollTo", at, x, y });
+  }
+
   // ---------------- 收消息 ----------------
 
   /** 把引擎推回来的消息喂给它 */

@@ -142,5 +142,14 @@ class MessageTest(unittest.TestCase):
         self.assertEqual(len(geometry), 1)
 
 
+class FocusScrollMessageTest(unittest.TestCase):
+    def test_focus_and_scroll_to(self):
+        sdk = Sdk()
+        self.assertEqual(sdk.focus("a")["t"], "focus")
+        self.assertEqual(sdk.focus("a")["at"], "a")
+        self.assertEqual(sdk.scroll_to("a", 3, 9)["t"], "scrollTo")
+        self.assertEqual(sdk.scroll_to("a", 3, 9)["y"], 9)
+
+
 if __name__ == "__main__":
     unittest.main()

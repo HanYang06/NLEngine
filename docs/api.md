@@ -31,6 +31,7 @@ new Engine({
 | `remove(at)`                                     | 删子树；删到当前页会把页面状态一起清掉                                                     |
 | `insert(parent, node, before?)`                  | 在父节点下插入一棵新子树；指定 `before` 时插在它前面并重排兄弟 `order`                     |
 | `move(at, parent, order?, before?)`              | 换父亲；不能挪进自己的子树                                                                 |
+| `focus(at)` / `scrollTo(at, x, y)`               | 应用层要求聚焦或滚动目标节点；复合 kind 的 focus 目标由组件提供                             |
 
 `order` 只决定兄弟顺序：重复或缺失都不报错，最终按 layout 位置兜底（稳定排序）；要显式排序就写 10 / 20 / 30。
 
@@ -58,6 +59,7 @@ new Engine({
 | `reportGeometry(id)`                  | 把某个节点的滚动位置和尺寸报出去                                                                                                                                                                     |
 | `reportAllGeometry()`                 | 所有滚动节点重报一遍（窗口尺寸变化时用）                                                                                                                                                             |
 | `reportViewport({width,height,dpr?})` | 视口尺寸报给外面（`{ t: "viewport" }`）。和几何一样是旁路消息：不推进版本、不计入 `messages`；服务端 SDK 靠它做响应式分叉                                                                            |
+| `focus(at)` / `scrollTo(at, x, y)` | 聚焦节点（复合组件用其 focusTarget）或设置节点滚动；非法/未挂载目标 fault |
 | `store`                               | 平表 `id → 记录`，调试用                                                                                                                                                                             |
 | `counters`                            | 累计计数：`messages` / `faults` / `resyncs` / `byCode`；回退率 = `resyncs / messages`                                                                                                                |
 
@@ -140,6 +142,7 @@ const vp = readViewport();                    // { width, height, dpr }
 interface Kind {
   create(ctx: { host; node }): { el; container; parts };
   update(ctx: { host; node }, handle): void;
+  mounted?(ctx: { host; node }, handle): void; // 挂到 DOM 后的幂等钩子（初始 open 模态）
   destroy?(ctx: { host; node }, handle): void; // 卸载时释放组件自己的资源
   readonly fields?: Record<string, SettingType>;
 }
@@ -217,6 +220,8 @@ theme.destroy();
 { t: "remove", at }
 { t: "data", patch }
 { t: "activate", page }
+{ t: "focus", at }
+{ t: "scrollTo", at, x, y }
 // 每条都可以带 base：我以为你停在第几版
 ```
 
@@ -277,7 +282,7 @@ attachSdk(sdk, { send, onMessage }, { reinstall: () => sdk.install(doc) });
 
 ## Python
 
-`packages/sdk-py/src/nl_sdk/__init__.py`（按 `src` 布局的包），覆盖：`node` / `collection` / `document` / `window_slice` / 8 条消息 / `receive` / `on_event` / `on_fault` / `on_resync` / `on_geometry` / `version`。
+`packages/sdk-py/src/nl_sdk/__init__.py`（按 `src` 布局的包），覆盖：`node` / `collection` / `document` / `window_slice` / 全部消息（含 focus / scrollTo）/ `receive` / `on_event` / `on_fault` / `on_resync` / `on_geometry` / `version`。
 
 与 TS 版的差异：
 

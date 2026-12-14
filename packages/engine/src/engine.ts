@@ -39,8 +39,13 @@ export interface EngineOptions {
   maxDepth?: number;
 }
 
+interface PageFocus {
+  nodeId: Id;
+  element: El;
+}
+
 interface PageState {
-  focus: Id | null;
+  focus: PageFocus | null;
   scrolls: Array<[Id, { x: number; y: number }]>;
 }
 
@@ -492,6 +497,21 @@ export class Engine {
     return issues;
   }
 
+  private focusIssues(at: Id): ValidationIssue[] {
+    const rec = this.store.get(at);
+    if (!rec) return [{ code: "tree", message: "focus 失败：找不到节点 " + at }];
+    if (!rec.handle) return [{ code: "tree", message: "focus 失败：节点尚未挂载 " + at }];
+    return [];
+  }
+
+  private scrollToIssues(at: Id, x: number, y: number): ValidationIssue[] {
+    const rec = this.store.get(at);
+    if (!rec) return [{ code: "tree", message: "scrollTo 失败：找不到节点 " + at }];
+    if (!rec.handle) return [{ code: "tree", message: "scrollTo 失败：节点尚未挂载 " + at }];
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return [{ code: "tree", message: "scrollTo 需要有限数字 x / y" }];
+    return [];
+  }
+
   private patchPreparation(
     rec: Rec,
     set: Record<string, unknown>,
@@ -566,6 +586,14 @@ export class Engine {
         if (typeof msg.page !== "string") return [protocol("activate 需要字符串 page")];
         if (!this.store.get(msg.page)) return [{ code: "page", message: "activate 失败：找不到页面 " + msg.page }];
         return this.pageIds.has(msg.page) ? [] : [{ code: "page", message: "activate 失败：页面未在 pages 声明 " + msg.page }];
+      case "focus":
+        if (typeof msg.at !== "string") return [protocol("focus 需要字符串 at")];
+        return this.focusIssues(msg.at);
+      case "scrollTo":
+        if (typeof msg.at !== "string") return [protocol("scrollTo 需要字符串 at")];
+        if (typeof msg.x !== "number" || typeof msg.y !== "number" || !Number.isFinite(msg.x) || !Number.isFinite(msg.y))
+          return [protocol("scrollTo 需要有限数字 x / y")];
+        return this.scrollToIssues(msg.at, msg.x, msg.y);
       default:
         return [protocol("未知的消息类型：" + msg.t)];
     }
@@ -597,6 +625,7 @@ export class Engine {
     rootRec.attached = true;
     this.attachTree(rootRec);
     this.expandAllUnder(doc.root.id);
+    this.notifyMounted(rootRec);
   }
 
   /**
@@ -656,6 +685,7 @@ export class Engine {
       if (rec.handle) this.renderer.reconcile(rec);
     });
     this.expandAllUnder(doc.root.id);
+    this.notifyMounted(rootRec);
   }
 
   private isParked(id: Id): boolean {
@@ -872,6 +902,13 @@ export class Engine {
     }
   }
 
+  /** 通知已挂到 DOM 的节点触发幂等的 mounted 钩子（复合组件/模态初始焦点）。 */
+  private notifyMounted(root: Rec): void {
+    this.store.walk(root.node.id, (rec) => {
+      if (rec.handle && rec.attached) this.renderer.mounted(rec);
+    });
+  }
+
   // ---------- 四种更新 ----------
 
   /** 局部树 / 单节点：让 at 这棵子树等价于 next，但 at 自己的身份和元素保留 */
@@ -879,6 +916,8 @@ export class Engine {
     const issues = this.replaceIssues(at, next);
     if (issues.length > 0) return this.reportIssues(issues);
     this.replaceChecked(at, next, layoutIndex);
+    const rec = this.store.get(at);
+    if (rec) this.notifyMounted(rec);
   }
 
   /** 已由 replace 的前置检查覆盖整棵子树；这里只做结构更新，可递归调用。 */
@@ -976,6 +1015,7 @@ export class Engine {
     }
     this.renderer.reconcile(parentRec);
     this.expandAllUnder(rec.node.id);
+    this.notifyMounted(rec);
   }
 
   /** 改节点自己：settings/class/a11y/slot 这些 */
@@ -1045,6 +1085,7 @@ export class Engine {
     this.attachTree(rec);
     if (oldParent) this.renderer.reconcile(oldParent);
     this.renderer.reconcile(next);
+    this.notifyMounted(rec);
   }
 
   /** 集合生成的实例及后代只能由 collection 数据管理。 */
@@ -1134,6 +1175,7 @@ export class Engine {
       this.attachTree(p);
     }
     this.expandAllUnder(pageId);
+    this.notifyMounted(page);
 
     const saved = this.pageStates.get(pageId);
     if (saved) this.restoreState(saved);
@@ -1147,17 +1189,35 @@ export class Engine {
     }
   }
 
+  /** 应用层要求把焦点给某个节点（复合 kind 优先内部 focusTarget）。 */
+  focus(at: Id): void {
+    const issues = this.focusIssues(at);
+    if (issues.length > 0) return this.reportIssues(issues);
+    const h = this.store.get(at)!.handle!;
+    this.host.focus?.(h.parts.focusTarget ?? h.el);
+  }
+
+  /** 应用层要求滚动某个节点。 */
+  scrollTo(at: Id, x: number, y: number): void {
+    const issues = this.scrollToIssues(at, x, y);
+    if (issues.length > 0) return this.reportIssues(issues);
+    const h = this.store.get(at)!.handle!;
+    this.host.setScroll?.(h.el, x, y);
+  }
+
   /**
    * 摘下来之前，把这一页的焦点和滚动位置记下来。
    * 只问声明了 slot.scroll 的节点——对每个元素都读一次 scrollTop 会强制布局。
    */
   private captureState(root: Rec): PageState {
     const active = this.host.activeElement?.() ?? null;
-    let focus: Id | null = null;
+    let focus: PageFocus | null = null;
     const scrolls: Array<[Id, { x: number; y: number }]> = [];
     this.store.walk(root.node.id, (rec) => {
       if (!rec.handle) return;
-      if (active && rec.handle.el === active) focus = rec.node.id;
+      if (active && (rec.handle.el === active || this.host.contains?.(rec.handle.el, active) === true)) {
+        focus = { nodeId: rec.node.id, element: active };
+      }
       if (rec.node.slot?.scroll && this.host.scrollOf)
         scrolls.push([rec.node.id, this.host.scrollOf(rec.handle.el)]);
     });
@@ -1170,8 +1230,12 @@ export class Engine {
       if (rec?.handle) this.host.setScroll?.(rec.handle.el, pos.x, pos.y);
     }
     if (state.focus) {
-      const rec = this.store.get(state.focus);
-      if (rec?.handle) this.host.focus?.(rec.handle.el);
+      const rec = this.store.get(state.focus.nodeId);
+      if (rec?.handle) {
+        const element = state.focus.element;
+        const connected = this.host.isConnected?.(element) ?? true;
+        this.host.focus?.(connected ? element : (rec.handle.parts.focusTarget ?? rec.handle.el));
+      }
     }
   }
 
@@ -1394,6 +1458,12 @@ export class Engine {
         case "activate":
           this.activate(msg.page);
           break;
+        case "focus":
+          this.focus(msg.at);
+          break;
+        case "scrollTo":
+          this.scrollTo(msg.at, msg.x, msg.y);
+          break;
       }
     } catch (error) {
       this.fault(
@@ -1561,6 +1631,7 @@ export class Engine {
       this.expandNested(rec.node.id);
       this.renderer.ensureTree(rec);
       this.attachTree(rec);
+      this.notifyMounted(rec);
     }
     this.renderer.reconcile(collRec);
     this.collState.set(collRec.node.id, next);

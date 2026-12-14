@@ -25,7 +25,8 @@
 | 单节点 `patch` | ✅   | `packages/engine/test/engine.test.ts`（单节点更新）、`packages/engine/test/contract.test.ts`（类型/结构字段）、`packages/engine/test/atomic.test.ts`（拒绝不改状态） | — |
 | 局部树 `replace` | ✅   | `packages/engine/test/engine.test.ts`（局部树更新）、`packages/engine/test/invariants.test.ts`（bind/collection 索引与借用 id 拒绝） | — |
 | 数据更新 `applyData`（数组 / map / select / 嵌套集合） | ✅   | `packages/engine/test/engine.test.ts`（数据更新、map 形态、select、嵌套集合）、`packages/engine/test/invariants.test.ts`（key 校验与原子拒绝） | — |
-| 换页 `activate`（收起来、上限、焦点、滚动）                          | ✅   | `packages/engine/test/engine.test.ts`（路由、换页保住状态）                                                           | —                                                                                      |
+| 换页 `activate`（收起来、上限、焦点、滚动） | ✅   | `packages/engine/test/engine.test.ts`（路由、换页保住状态）、`packages/engine/test/focus.test.ts`（checkbox 内部焦点） | — |
+| 焦点与可编程命令 | ✅   | `packages/engine/test/focus.test.ts`（focusTarget、focus/scrollTo、初始 open 模态） | 真浏览器验收见 P0-12 |
 | 重排只搬该搬的（LIS）                                                | ✅   | `packages/engine/test/engine.test.ts`（重排只搬该搬的）                                                               | —                                                                                      |
 | 事件委托与冒泡 | ✅   | `packages/engine/test/protocol.test.ts`（完整冒泡）、`packages/engine/test/engine.test.ts`（事件扩展）、`packages/engine/test/events.test.ts`（事件名表、payload、stop/prevent） | — |
 | `on` 的 `{ action, prevent }` 形式                                   | ✅   | `packages/engine/test/engine.test.ts`（对象形式与祖先 prevent）、`tools/verify.mjs`（prevent 生效）                   | —                                                                                      |
@@ -71,7 +72,7 @@
 
 | 能力                                                                                 | 状态 | 证据                                                                                          | 缺口             |
 | ------------------------------------------------------------------------------------ | ---- | --------------------------------------------------------------------------------------------- | ---------------- |
-| 8 条上行消息（install / insert / replace / move / patch / remove / data / activate） | ✅   | `packages/engine/test/protocol.test.ts`                                                       | —                |
+| 上行消息（install / insert / replace / move / patch / remove / data / activate / focus / scrollTo） | ✅   | `packages/engine/test/protocol.test.ts`、`packages/engine/test/focus.test.ts` | — |
 | 6 条下行消息（version / event / fault / resync / geometry / viewport）               | ✅   | `packages/engine/test/engine.test.ts`（事件从引擎推回去、版本、视口）                         | —                |
 | `base` 版本校验与 resync                                                             | ✅   | `packages/engine/test/engine.test.ts`（版本对不上就要求重发）                                 | —                |
 | 消息预检与原子拒绝 | ✅   | `packages/engine/test/atomic.test.ts`（非法 install/patch/insert/remove/move/data 整条拒绝，resync，后续合法更新成功） | — |
@@ -84,7 +85,7 @@
 | --------------------------------------- | ---- | -------------------------------------------------------------------------------------------------------------------------- | ---- |
 | 造节点 / 契约字段平铺 / 越界报错        | ✅   | `packages/sdk-ts/test/sdk.test.ts`                                                                                         | —    |
 | `document` / `windowSlice`              | ✅   | `packages/sdk-ts/test/sdk.test.ts`                                                                                         | —    |
-| 8 条消息发送（带 base、move 带 before） | ✅   | `packages/sdk-ts/test/sdk.test.ts`                                                                                         | —    |
+| 消息发送（带 base、move 带 before、focus/scrollTo） | ✅   | `packages/sdk-ts/test/sdk.test.ts`、`packages/sdk-ts/test/message-commands.test.ts`                                                                                         | —    |
 | 收 event / fault / resync / geometry    | ✅   | `packages/sdk-ts/test/sdk.test.ts`、`packages/sdk-ts/test/handle.test.ts`                                                  | —    |
 | 视口订阅 `onViewport` / 断点常量        | ✅   | `packages/sdk-ts/test/viewport.test.ts`、`packages/sdk-ts/test/responsive.test.ts`                                         | —    |
 | 独立传输通道                            | ✅   | `packages/engine/test/transport.test.ts`、`packages/sdk-ts/test/transport.test.ts`（attachEngine / attachSdk / reconnect） | —    |

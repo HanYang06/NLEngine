@@ -163,6 +163,12 @@ class Sdk:
     def activate(self, page: str) -> dict:
         return self._msg({"t": "activate", "page": page})
 
+    def focus(self, at: str) -> dict:
+        return self._msg({"t": "focus", "at": at})
+
+    def scroll_to(self, at: str, x: float, y: float) -> dict:
+        return self._msg({"t": "scrollTo", "at": at, "x": x, "y": y})
+
     # ---- 收消息 ----
     def receive(self, msg: dict) -> None:
         kind = msg.get("t")

@@ -25,3 +25,7 @@
 表单控件是受控快照：`settings.value` / `settings.checked` 是应用给的期望值，用户事件里的 `payload.value` / `payload.checked` 是建议的新状态；引擎不私藏表单状态，应用收到事件后再 patch 回去。`radio` 与 `select` 的选项按 value 复用，value/disabled 变化不重建 option/input 元素。
 
 `Engine.dispatch(nodeId, type, value?, payload?)` 接受同一个结构；`onEvent` 与 `OutboundMessage` 都会带上它。事件从 target 向根依次交给沿途所有绑定了该事件的节点；`{ action, prevent, stop }` 中 `prevent` 只请求阻止浏览器默认行为，`stop: true` 在当前处理器之后停止向上冒泡。`dispatch` 的返回值表示沿途是否有 `prevent`。
+
+## 焦点与滚动命令
+
+`focus { at }` 与 `scrollTo { at, x, y }` 是带 base 的入站命令，走同一套预检/版本/拒绝恢复；Engine 也暴露 `focus(at)` / `scrollTo(at, x, y)`。`modal` 首次 open 的 `enterModal` 只在元素挂到 DOM 之后触发；`focus` 对 checkbox/radio 使用组件提供的内部 focusTarget。

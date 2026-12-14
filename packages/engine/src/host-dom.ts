@@ -10,11 +10,15 @@ export class DomHost implements Host {
   private composing = new WeakSet<Element>();
   /** 打开中的模态：记住原来的焦点 + 键盘拦截器 */
   private traps = new Map<Element, { previous: Element | null; onKey: (ev: KeyboardEvent) => void }>();
+  /** 同时打开的模态，栈顶拿焦点陷阱 */
+  private trapStack: Element[] = [];
 
   enterModal(el: El): void {
     const root = el as HTMLElement;
+    if (this.traps.has(root)) return;
     const previous = document.activeElement;
     const onKey = (ev: KeyboardEvent): void => {
+      if (this.trapStack[this.trapStack.length - 1] !== root) return;
       if (ev.key !== "Tab") return;
       const items = focusables(root);
       if (items.length === 0) {
@@ -35,6 +39,7 @@ export class DomHost implements Host {
     };
     document.addEventListener("keydown", onKey, true);
     this.traps.set(root, { previous, onKey });
+    this.trapStack.push(root);
     (focusables(root)[0] ?? root).focus();
   }
 
@@ -42,9 +47,11 @@ export class DomHost implements Host {
     const root = el as HTMLElement;
     const state = this.traps.get(root);
     if (!state) return;
+    const wasTop = this.trapStack[this.trapStack.length - 1] === root;
     document.removeEventListener("keydown", state.onKey, true);
     this.traps.delete(root);
-    if (state.previous instanceof HTMLElement && state.previous.isConnected) state.previous.focus();
+    this.trapStack = this.trapStack.filter((trap) => trap !== root);
+    if (wasTop && state.previous instanceof HTMLElement && state.previous.isConnected) state.previous.focus();
   }
 
   /** 由 bindEvents 在 compositionstart/end 时调用 */
@@ -125,6 +132,12 @@ export class DomHost implements Host {
   readValue(el: El): string | null {
     const e = el as HTMLInputElement;
     return typeof e.value === "string" ? e.value : null;
+  }
+  isConnected(el: El): boolean {
+    return el instanceof Node && el.isConnected;
+  }
+  contains(root: El, target: El): boolean {
+    return root instanceof Node && target instanceof Node && root.contains(target);
   }
 }
 
