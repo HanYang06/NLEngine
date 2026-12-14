@@ -578,7 +578,7 @@ export class Engine {
       const bad = unsafePathSegment(path);
       if (bad) return { issues: [{ code: "path", message: "patch 路径不安全：" + path + "（" + bad + "）" }] };
     }
-    const patchable = new Set(["settings", "slot", "a11y", "class", "title", "on"]);
+    const patchable = new Set(["settings", "slot", "a11y", "class", "title", "hidden", "on"]);
     for (const path of paths) {
       const parts = path.split(".");
       if (!patchable.has(parts[0]!)) {

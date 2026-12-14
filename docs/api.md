@@ -35,7 +35,7 @@ new Engine({
 
 `order` 只决定兄弟顺序：重复或缺失都不报错，最终按 layout 位置兜底（稳定排序）；要显式排序就写 10 / 20 / 30。
 
-`patch` 只允许写 `settings.*`（顶层已声明字段）、`slot`、`a11y`、`class`、`title`、`on`；`id`、`kind`、`layout`、`collection`、`bind`、`order` 是结构字段，分别走 replace / insert / move 等结构消息。settings 的类型与结构会一起校验，不再接受类型错的值。
+`patch` 只允许写 `settings.*`（顶层已声明字段）、`slot`、`a11y`、`class`、`title`、`hidden`、`on`；`id`、`kind`、`layout`、`collection`、`bind`、`order` 是结构字段，分别走 replace / insert / move 等结构消息。settings 的类型与结构会一起校验，不再接受类型错的值。
 
 ### 页面
 

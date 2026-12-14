@@ -82,6 +82,11 @@ export class DomHost implements Host {
     if (value === null) e.style.removeProperty(name);
     else e.style.setProperty(name, value);
   }
+  setStyle(el: El, name: string, value: string | null): void {
+    const e = el as HTMLElement;
+    if (value === null) e.style.removeProperty(name);
+    else e.style.setProperty(name, value);
+  }
   insert(parent: El, child: El, before: El | null): void {
     (parent as HTMLElement).insertBefore(child as Node, before as Node | null);
   }

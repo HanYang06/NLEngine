@@ -28,6 +28,9 @@ export interface Slot {
   minSize?: SlotSize;
   maxSize?: SlotSize;
   padding?: string | number;
+  margin?: string | number;
+  aspectRatio?: string | number;
+  overflow?: "visible" | "hidden" | "clip" | "auto";
   align?: "start" | "center" | "stretch";
   flow?: "row" | "column" | "row-wrap" | "column-wrap";
   gap?: string | number;
@@ -65,6 +68,8 @@ export interface Node {
   a11y?: A11y;
   class?: string;
   title?: string;
+  /** 不销毁的隐藏开关 */
+  hidden?: boolean;
 }
 
 /** 事件处理器：写 action 字符串，或写 `{ action, prevent }` 顺手阻止默认行为 */

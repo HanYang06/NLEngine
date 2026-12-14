@@ -136,6 +136,11 @@
   overflow: auto;
 }
 
+/* 不销毁的可见性开关：盖过任何 kind 自己的 display 规则 */
+[data-nl-hidden="true"] {
+  display: none !important;
+}
+
 /* 文字 */
 .nl-text {
   color: var(--nl-text-dim);

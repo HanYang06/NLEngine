@@ -53,6 +53,7 @@
 | `size.width/height`                               | `--nl-w` / `--nl-h`                        | 宽高，所有 kind 都消费  |
 | `minSize.*` / `maxSize.*`                         | `--nl-min-w/h` / `--nl-max-w/h`            | 最小 / 最大尺寸         |
 | `padding`                                         | `--nl-pad`                                 | 内边距                  |
+| `margin` / `aspectRatio` / `overflow` | 元素级样式 | 外边距、宽高比、可见/裁剪；`overflow` 取 visible/hidden/clip/auto |
 | `gap`                                             | `--nl-gap`                                 | 容器间距                |
 | `grow` / `shrink` / `basis`                       | `--nl-grow` / `--nl-shrink` / `--nl-basis` | flex 子项；前两个无量纲 |
 | `flow` / `justify` / `items` / `align` / `scroll` | `data-*`                                   | 排布与滚动              |
@@ -60,6 +61,8 @@
 规则：
 
 - 引擎树里的节点默认 `box-sizing: border-box`、`padding: 0`，省得业务 CSS 各自重置。
+- `slot` 的盒模型字段现在以元素级实际 CSS 属性写入（同时保留 `--nl-*` 变量给组件默认值），所以 `slot` 声明会压过 `.nl-app`、`.nl-image` 和 coarse 媒体规则等 kind 默认，不会被 `:where` 的低特异度吃掉。
+- 节点级 `hidden: true` 是不销毁节点的隐藏开关（`data-nl-hidden` + `display:none !important`）。
 - 组件默认值写在 `var(--nl-*, 默认值)` 里：节点没给值就用默认值，给了就覆盖，不需要提高选择器优先级。
 - 颜色、圆角、定位、阴影不在 `slot` 里——那些归 kind 的 CSS；`class` 是逃生口。
 - 尺寸字符串是响应式的第一层手动挡：`size: { width: "min(100%, 420px)" }`。

@@ -60,12 +60,56 @@ function applySlot(ctx: KindCtx, h: Handle): void {
   host.setVar(h.el, "--nl-grow", num(s?.grow));
   host.setVar(h.el, "--nl-shrink", num(s?.shrink));
   host.setVar(h.el, "--nl-basis", px(s?.basis));
+
+  // slot 的实际 CSS 属性用元素级声明，保证压过 kind 默认规则；缺省则清掉，回到组件默认。
+  if (!host.setStyle) return;
+  const justify: Record<string, string> = {
+    start: "flex-start", center: "center", end: "flex-end", between: "space-between", around: "space-around",
+  };
+  const items: Record<string, string> = {
+    start: "flex-start", center: "center", end: "flex-end", stretch: "stretch", baseline: "baseline",
+  };
+  const align: Record<string, string> = { start: "flex-start", center: "center", stretch: "stretch" };
+  let direction: string | null = null;
+  let wrap: string | null = null;
+  if (s?.flow === "row") [direction, wrap] = ["row", "nowrap"];
+  else if (s?.flow === "column") [direction, wrap] = ["column", "nowrap"];
+  else if (s?.flow === "row-wrap") [direction, wrap] = ["row", "wrap"];
+  else if (s?.flow === "column-wrap") [direction, wrap] = ["column", "wrap"];
+  let overflowX: string | null = s?.overflow ?? null;
+  let overflowY: string | null = s?.overflow ?? null;
+  if (s?.scroll === "x" || s?.scroll === "both") overflowX = "auto";
+  if (s?.scroll === "y" || s?.scroll === "both") overflowY = "auto";
+  const declared: Array<[string, string | null]> = [
+    ["width", px(s?.size?.width)],
+    ["height", px(s?.size?.height)],
+    ["min-width", px(s?.minSize?.width)],
+    ["min-height", px(s?.minSize?.height)],
+    ["max-width", px(s?.maxSize?.width)],
+    ["max-height", px(s?.maxSize?.height)],
+    ["padding", px(s?.padding)],
+    ["margin", px(s?.margin)],
+    ["gap", px(s?.gap)],
+    ["aspect-ratio", s?.aspectRatio === undefined ? null : String(s.aspectRatio)],
+    ["flex-grow", num(s?.grow)],
+    ["flex-shrink", num(s?.shrink)],
+    ["flex-basis", px(s?.basis)],
+    ["flex-direction", direction],
+    ["flex-wrap", wrap],
+    ["justify-content", s?.justify ? (justify[s.justify] ?? null) : null],
+    ["align-items", s?.items ? (items[s.items] ?? null) : null],
+    ["align-self", s?.align ? (align[s.align] ?? null) : null],
+    ["overflow-x", overflowX],
+    ["overflow-y", overflowY],
+  ];
+  for (const [property, value] of declared) host.setStyle(h.el, property, value);
 }
 
 export function applyCommon(ctx: KindCtx, h: Handle, base: string): void {
   const { host, node } = ctx;
   host.setAttr(h.el, "id", node.id);
   host.setAttr(h.el, "data-nl-id", node.id);
+  host.setAttr(h.el, "data-nl-hidden", node.hidden ? "true" : null);
   host.setAttr(h.el, "data-kind", node.kind);
   // title 是开发期标签，不是 HTML 的 title（不弹提示）
   host.setAttr(h.el, "data-nl-title", node.title ?? null);

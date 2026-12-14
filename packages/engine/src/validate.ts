@@ -45,6 +45,7 @@ const NODE_KEYS = new Set([
   "collection",
   "a11y",
   "class",
+  "hidden",
 ]);
 
 const SLOT_KEYS = new Set([
@@ -55,6 +56,9 @@ const SLOT_KEYS = new Set([
   "align",
   "flow",
   "gap",
+  "margin",
+  "aspectRatio",
+  "overflow",
   "grow",
   "shrink",
   "basis",
@@ -103,7 +107,7 @@ export function validateSlot(slot: unknown, label: string): ValidationIssue[] {
       else if (!lengthOk(v)) add(issues, "tree", "slot." + key + "." + k + " 应为长度（" + label + "）");
     }
   }
-  for (const key of ["padding", "gap", "basis"] as const) {
+  for (const key of ["padding", "gap", "margin", "aspectRatio", "basis"] as const) {
     if (!isAbsent(slot[key]) && !lengthOk(slot[key]))
       add(issues, "tree", "slot." + key + " 应为字符串或数字（" + label + "）");
   }
@@ -118,6 +122,7 @@ export function validateSlot(slot: unknown, label: string): ValidationIssue[] {
     ["justify", slot.justify, JUSTIFY_VALUES],
     ["items", slot.items, ITEMS_VALUES],
     ["scroll", slot.scroll, SCROLL_VALUES],
+    ["overflow", slot.overflow, ["visible", "hidden", "clip", "auto"]],
   ];
   for (const [key, v, allowed] of enums) {
     if (!isAbsent(v) && (typeof v !== "string" || !allowed.includes(v)))
@@ -266,6 +271,7 @@ export function validateNodeShallow(
     return issues;
   }
   if (!isAbsent(node.title) && typeof node.title !== "string") add(issues, "tree", "title 必须是字符串（节点 " + id + "）");
+  if (!isAbsent(node.hidden) && typeof node.hidden !== "boolean") add(issues, "tree", "hidden 必须是 boolean（节点 " + id + "）");
   if (!isAbsent(node.order) && !(Number.isInteger(node.order) && (node.order as number) >= 0))
     add(issues, "tree", "order 必须是非负整数（节点 " + id + "）");
   if (!isAbsent(node.class)) {

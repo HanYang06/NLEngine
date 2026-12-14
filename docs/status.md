@@ -43,7 +43,7 @@
 | 卸载钩子 `destroy`                                                   | ✅   | `packages/engine/test/kind.test.ts`（重新 install 时先卸载）、`packages/engine/test/engine.test.ts`（运行时异常隔离） | —                                                                                      |
 | 子节点顺序语义                                                       | ✅   | `packages/engine/test/engine.test.ts`（顺序语义）、`packages/sdk-ts/test/sdk.test.ts`（节点顺序）                     | —                                                                                      |
 | 死字段（`emit` / `source` / `ledger` / `unimplemented` / `partial`）与声明字段行为 | ✅   | `packages/engine/test/schema.test.ts`（SDK 文档过 schema）、`packages/engine/test/contract.test.ts`（字段行为矩阵；`app.name/version` 已删除） | — |
-| 盒模型 `slot`（size / min / max / padding / gap / flex） | ⚠️ | `packages/engine/test/engine.test.ts`（slot 盒模型）、`tools/verify-responsive.mjs`（计算样式） | P0-10：`:where` 被 app / image / coarse 规则覆盖；缺 margin / aspectRatio / overflow / hidden |
+| 盒模型 `slot`（size / min / max / padding / margin / gap / overflow / flex） | ⚠️ | `packages/engine/test/engine.test.ts`（slot 盒模型）、`packages/engine/test/layout.test.ts`（元素级样式与清理）、`tools/verify-responsive.mjs`（计算样式） | P0-12：真浏览器每 kind 计算样式矩阵；现已用元素级声明压过默认规则 |
 | 视口回传 `reportViewport`                                            | ✅   | `packages/engine/test/engine.test.ts`（视口回流）、`tools/verify-remote.mjs`（服务端收到视口）                        | —                                                                                      |
 
 ## 组件契约

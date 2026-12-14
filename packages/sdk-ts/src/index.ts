@@ -52,6 +52,7 @@ export interface SdkNode {
   a11y?: A11y;
   class?: string;
   title?: string;
+  hidden?: boolean;
 }
 
 const NODE_KEYS = new Set([
@@ -64,6 +65,7 @@ const NODE_KEYS = new Set([
   "a11y",
   "class",
   "title",
+  "hidden",
   "settings",
 ]);
 

@@ -11,6 +11,8 @@ export interface Host {
   setClass(el: El, value: string | null): void;
   /** CSS 自定义属性；value 为 null 表示移除 */
   setVar(el: El, name: string, value: string | null): void;
+  /** 写实际 CSS 属性（长写，kebab-case）；value 为 null 表示移除。slot 覆盖组件默认值靠它。 */
+  setStyle?(el: El, name: string, value: string | null): void;
   insert(parent: El, child: El, before: El | null): void;
   remove(parent: El, child: El): void;
   /** 第一个子元素 */

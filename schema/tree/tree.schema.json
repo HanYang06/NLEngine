@@ -75,6 +75,26 @@
             "number"
           ]
         },
+        "margin": {
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "aspectRatio": {
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "overflow": {
+          "enum": [
+            "visible",
+            "hidden",
+            "clip",
+            "auto"
+          ]
+        },
         "grow": {
           "type": "number",
           "minimum": 0
@@ -209,6 +229,9 @@
         },
         "title": {
           "type": "string"
+        },
+        "hidden": {
+          "type": "boolean"
         },
         "order": {
           "type": "integer",

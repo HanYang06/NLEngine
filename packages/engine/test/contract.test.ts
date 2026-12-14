@@ -33,6 +33,7 @@ function snapshot(el: FakeEl): unknown {
     tag: el.tag,
     attrs: [...el.attrs.entries()].sort(),
     vars: [...el.vars.entries()].sort(),
+    styles: [...el.styles.entries()].sort(),
     props: [...el.props.entries()].sort(),
     className: el.className,
     text: el.text,
