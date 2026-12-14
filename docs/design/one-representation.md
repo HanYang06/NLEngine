@@ -43,3 +43,4 @@
 
 - [tech-stack.md](tech-stack.md)：依赖取舍，为什么自己写这一层。
 - [first-paint.md](first-paint.md)：构建期编译的设计稿。
+- [ssr.md](ssr.md)：服务端生成的 HTML 为什么只是 DOM 的响应边界序列化。
