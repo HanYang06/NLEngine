@@ -39,6 +39,14 @@
 | P7-01 | 集合实例的事件没有条目身份：`change` / `click` 只给 `nodeId` / `targetId`，实例 id 是随机的；应用只能拿绑定字段（如 label）去反查条目，同名或没绑定就定位不到 | `packages/protocol/src/index.ts`（EventMessage）、`packages/engine/src/engine.ts`（instantiate / cloneNode）、`docs/dogfood-0.1.0-alpha.md` | 集合实例冒出的 event 带稳定的条目 key（以及集合节点 id）并有单测证明：数据重排后同一条目的事件仍是同一个 key；`docs/events.md` 与 TS/Python 协议类型同步 | 未做 |
 | P7-02 | 脚手架把目标目录名直接当 npm 包名校验，没有 `--name`；`npm create nlframework@latest NLFramework-web` 报「不能作为 npm 包名」，只能先生成小写目录再改名       | `packages/create-nlframework/src/index.ts`、`tools/verify-scaffold.mjs`、`docs/dogfood-0.1.0-alpha.md`                                      | 目标目录名不合法时可用 `--name` 指定合法包名（或给出清楚的改名建议），有单测并在 `npm run verify:scaffold` 覆盖；正常流程仍可用                          | 未做 |
 
+## P8 发布自动化与脚手架体验（2026-12-15 用户反馈）
+
+| 编号  | 问题                                                                                      | 证据                                                                                    | 验收                                                                                                                                                                                              | 状态 |
+| ----- | ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| P8-01 | 脚手架只有非交互式参数，TTY 下也不会问项目名/模板；参数还要经 `--` 转交，普通使用者不直观 | `packages/create-nlframework/src/index.ts`、`docs/dogfood-0.1.0-alpha.md`               | 终端里直接 `npm create nlframework@latest` 会交互询问目录/项目名与 js/ts 模板；非 TTY 或 `--yes` 不问；支持 `--name` 与 `--template` 参数；单测覆盖提示流程且 `npm run verify:scaffold` 仍通过    | 未做 |
+| P8-02 | 发布靠本地手动 + 2FA；没有 tag 触发的 CI 自动发布，也没有 Trusted Publisher 配置          | `.github/workflows/release.yml`、`tools/check-release.mjs`、`tools/publish-release.mjs` | 推 `v<version>` tag 触发 GitHub Actions：核对 tag/版本 → check → verify:pack → verify:scaffold → OIDC 按依赖顺序发布六包；npm 侧六包 Trusted Publisher 配好；0.1.0-alpha.2 由该 workflow 发布成功 | 进行 |
+| P8-03 | 使用者要装五个运行时包才能用框架（用户 2026-12-15 提出）；还没有聚合安装入口              | `packages/`、`docs/release.md`                                                          | 决定并实现（或明确不做）一个聚合入口（例如只 re-export 的包），让 `npm i` 一行能装全，同时不破坏现有依赖边界；文档写清楚                                                                          | 未做 |
+
 ## P0 基本盘修复
 
 这组问题不是缺一个组件，而是写入契约、事件/焦点/表单行为、布局原语和验收方式系统性不完整。P0 未完成前不推进 P4 的剩余功能项；每条独立实现、独立验收、独立提交。
