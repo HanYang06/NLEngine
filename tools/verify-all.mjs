@@ -11,6 +11,7 @@ const scripts = [
   "verify-enter-leave.mjs",
   "verify-composition.mjs",
   "verify-image.mjs",
+  "verify-event-payload.mjs",
   "verify-py.mjs",
 ];
 const failed = [];

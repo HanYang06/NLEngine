@@ -22,7 +22,7 @@ const sdk = new Sdk({ newId? });
 
 发消息（`connect(send)` 之后）：`install` / `replace` / `insert` / `patch` / `remove` / `move` / `data` / `activate` / `focus` / `scrollTo`，每条自动带 `base = 已确认版本 + 在途条数`。同步直连和异步通道连发都不会 stale；收到 `resync` 时以引擎的版本为准。
 
-收消息：`receive(msg)` 之后用 `onEvent` / `onFault` / `onResync` / `onGeometry` / `onViewport` 注册回调（各自返回退订函数，另有对应的 `offX`）；`version` 是引擎回执的当前版本。
+收消息：`receive(msg)` 之后用 `onEvent` / `onFault` / `onResync` / `onGeometry` / `onViewport` 注册回调（各自返回退订函数，另有对应的 `offX`）；`version` 是引擎回执的当前版本。节点的 `on` 事件名在 TS 中限定为 `EventType`，拼错事件名编译期报错；运行时仍会记 `fault("event")`。
 
 断点：`BREAKPOINTS` 是 `{ md: 640, lg: 1024 }`，`breakpointOf(width)` 返回 `sm` / `md` / `lg`。CSS 媒体查询里必须写同样的字面量（自定义属性不能进媒体条件），`packages/sdk-ts/test/responsive.test.ts` 会核对两边一致。
 
