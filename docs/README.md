@@ -9,6 +9,7 @@
 | [backlog.md](backlog.md)                         | 按 P1–P5 排的待办与验收标准                         | 现状（唯一排期源）                   |
 | [testing.md](testing.md)                         | 测试分层、命令、覆盖率口径、样本与 CI               | 现状                                 |
 | [release.md](release.md)                         | 发布口径、包顺序、`alpha` 预发布 tag 与发布前后检查 | 现状（流程）                         |
+| [dogfood-0.1.0-alpha.md](dogfood-0.1.0-alpha.md) | 0.1.0-alpha 的外部 dogfood 记录与回填               | 现状                                 |
 | [api.md](api.md)                                 | Engine / Host / Kind / Sdk / 协议 / 错误码          | 现状                                 |
 | [kinds.md](kinds.md)                             | 组件契约为什么只剩这些、加一个组件要动哪几处        | 现状                                 |
 | [accessibility.md](accessibility.md)             | DOM id、label 关联、焦点与模态生命周期              | 现状                                 |

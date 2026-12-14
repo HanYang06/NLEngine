@@ -21,14 +21,23 @@
 | P6-03 | 没有 npm 脚手架；用户无法用 `npm create` 起一个能跑的工程                                                                             | `packages/create-nlframework/`                         | `npm create nlframework@latest <dir>`（JS + Vite 模板）在空目录生成工程；`npm run verify:scaffold` 用打包产物安装、build，真浏览器打开页面有引擎渲染的 DOM                 | 完成 |
 | P6-04 | 脚手架只有 JS + Vite，没有 TypeScript 模板                                                                                            | `packages/create-nlframework/`                         | `--template ts` 生成的工程用 `npm run verify:scaffold` 同样通过                                                                                                            | 完成 |
 | P6-05 | 0.1.0-alpha 还没发到 npm                                                                                                              | —                                                      | 用户注册 npm 账号并登录后，发布五个 TS 包与脚手架；`npm view` 能查到、从 registry 安装的工程通过 `verify:scaffold`                                                         | 完成 |
-| P6-06 | 没有独立的外部 dogfood 项目；仓库内示例都靠 workspace 解析                                                                            | —                                                      | 在仓库外新建 web 项目，只从 npm 安装已发布包（不引用 workspace / 相对路径），用框架搭出页面并回填缺陷                                                                      | 进行 |
+| P6-06 | 没有独立的外部 dogfood 项目；仓库内示例都靠 workspace 解析                                                                            | —                                                      | 在仓库外新建 web 项目，只从 npm 安装已发布包（不引用 workspace / 相对路径），用框架搭出页面并回填缺陷                                                                      | 完成 |
 | P6-07 | Python SDK 可发布状态未收口（原 P4-11 的 Python 部分）                                                                                | `packages/sdk-py/pyproject.toml`                       | 用户决定延后：等 0.1.0-alpha 与外部 dogfood 之后再排期，不在本轮验收                                                                                                       | 未做 |
 
 受阻与延后说明：
 
 - P6-05 已完成（2026-12-15）：npm 用户名 `hanyang06`，六个包以 `0.1.0-alpha` 发布到 npm，六个包 `npm view` 都能查到。npm 首次发布时 `latest` 与 `alpha` 同时指向该版本。
-- P6-06：已可从 npm 安装，dogfood 进行中。
+- P6-06 已完成（2026-12-15）：外部项目 `D:\Project\NLFramework-web` 只用 npm 上的 `@hanyang06/*` 包；`npm run build` 与 `npm run smoke` 通过。发现回填到 P7-01 / P7-02，见 [dogfood-0.1.0-alpha.md](dogfood-0.1.0-alpha.md)。
 - P6-07 延后：不在 0.1.0-alpha 范围。
+
+## P7 外部 dogfood 发现（0.1.0-alpha）
+
+来源：仓库外的 `NLFramework-web` 项目（只装 npm 上的包），记录见 [dogfood-0.1.0-alpha.md](dogfood-0.1.0-alpha.md)。
+
+| 编号  | 问题                                                                                                                                                          | 证据                                                                                                                                        | 验收                                                                                                                                                     | 状态 |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| P7-01 | 集合实例的事件没有条目身份：`change` / `click` 只给 `nodeId` / `targetId`，实例 id 是随机的；应用只能拿绑定字段（如 label）去反查条目，同名或没绑定就定位不到 | `packages/protocol/src/index.ts`（EventMessage）、`packages/engine/src/engine.ts`（instantiate / cloneNode）、`docs/dogfood-0.1.0-alpha.md` | 集合实例冒出的 event 带稳定的条目 key（以及集合节点 id）并有单测证明：数据重排后同一条目的事件仍是同一个 key；`docs/events.md` 与 TS/Python 协议类型同步 | 未做 |
+| P7-02 | 脚手架把目标目录名直接当 npm 包名校验，没有 `--name`；`npm create nlframework@latest NLFramework-web` 报「不能作为 npm 包名」，只能先生成小写目录再改名       | `packages/create-nlframework/src/index.ts`、`tools/verify-scaffold.mjs`、`docs/dogfood-0.1.0-alpha.md`                                      | 目标目录名不合法时可用 `--name` 指定合法包名（或给出清楚的改名建议），有单测并在 `npm run verify:scaffold` 覆盖；正常流程仍可用                          | 未做 |
 
 ## P0 基本盘修复
 
