@@ -40,3 +40,26 @@ describe("事件契约 v2", () => {
     expect(sent[0]).toMatchObject({ t: "event", payload });
   });
 });
+
+describe("事件冒泡与 stop", () => {
+  it("子与父都收到，stop 截断，prevent 继续累计", () => {
+    const host = new FakeHost(); const container = host.create("div") as FakeEl; const faults: string[] = [];
+    const engine = new Engine({ host, container, onFault: (e) => faults.push(e.name) });
+    const doc: TreeDocument = { schema: "nlframework.tree/1", version: 1, root: {
+      id: id(1), kind: "column", order: 0, on: { click: "root" },
+      layout: [{ id: id(2), kind: "button", order: 10, settings: { text: "Go" }, on: { click: { action: "child", prevent: true } },
+        layout: [{ id: id(3), kind: "text", order: 10, settings: { text: "deep" }, on: { click: { action: "deep", stop: true } } }] }],
+    } };
+    engine.install(doc);
+    const seen: string[] = [];
+    engine.onOutbound((m) => { if (m.t === "event") seen.push(m.nodeId + ":" + m.action); });
+    expect(engine.dispatch(id(3), "click")).toBe(false);
+    // deep 先收到并 stop，父级不再继续；child 的 prevent 没机会执行
+    expect(seen).toEqual([id(3) + ":deep"]);
+    seen.length = 0;
+    engine.patch(id(3), { "on.click": "deep2" });
+    expect(engine.dispatch(id(3), "click")).toBe(true);
+    expect(seen).toEqual([id(3) + ":deep2", id(2) + ":child", id(1) + ":root"]);
+    expect(faults).toEqual([]);
+  });
+});

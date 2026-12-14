@@ -68,7 +68,7 @@ export interface Node {
 }
 
 /** 事件处理器：写 action 字符串，或写 `{ action, prevent }` 顺手阻止默认行为 */
-export type NodeAction = string | { action: string; prevent?: boolean };
+export type NodeAction = string | { action: string; prevent?: boolean; stop?: boolean };
 
 export interface Page {
   id: Id;

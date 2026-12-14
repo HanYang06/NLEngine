@@ -69,7 +69,7 @@ const SCROLL_VALUES = ["x", "y", "both"];
 const A11Y_KEYS = new Set(["role", "label", "description", "labelledBy", "describedBy", "live"]);
 const A11Y_LIVE = ["polite", "assertive", "off"];
 const BIND_KEYS = new Set(["source", "key", "select", "templates", "window"]);
-const ACTION_KEYS = new Set(["action", "prevent"]);
+const ACTION_KEYS = new Set(["action", "prevent", "stop"]);
 const EVENT_TYPE_SET = new Set<string>(EVENT_TYPES);
 
 function add(issues: ValidationIssue[], code: ValidationIssue["code"], message: string): void {
@@ -166,6 +166,8 @@ export function validateOn(on: unknown, label: string): ValidationIssue[] {
       add(issues, "tree", "on." + type + ".action 必须是非空字符串（" + label + "）");
     if (!isAbsent(raw.prevent) && typeof raw.prevent !== "boolean")
       add(issues, "tree", "on." + type + ".prevent 应为 boolean（" + label + "）");
+    if (!isAbsent(raw.stop) && typeof raw.stop !== "boolean")
+      add(issues, "tree", "on." + type + ".stop 应为 boolean（" + label + "）");
   }
   return issues;
 }

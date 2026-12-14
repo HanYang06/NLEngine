@@ -1189,10 +1189,11 @@ export class Engine {
       return false;
     }
     let cur = this.store.get(nodeId);
+    let prevented = false;
     while (cur) {
       const raw = cur.node.on?.[type];
       if (raw) {
-        const spec = typeof raw === "string" ? { action: raw, prevent: undefined } : raw;
+        const spec = typeof raw === "string" ? { action: raw, prevent: undefined, stop: undefined } : raw;
         const handlerId = cur.node.id;
         const event: EventMessage = {
           nodeId: handlerId,
@@ -1208,11 +1209,12 @@ export class Engine {
           t: "event",
           ...event,
         });
-        return spec.prevent === true;
+        if (spec.prevent === true) prevented = true;
+        if (spec.stop === true) break;
       }
       cur = cur.parent ? this.store.get(cur.parent) : undefined;
     }
-    return false;
+    return prevented;
   }
 
   /** 兄弟里找 role=tab 的节点，按方向键移动焦点并触发它的 click（自动激活） */

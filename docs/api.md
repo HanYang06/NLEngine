@@ -222,7 +222,7 @@ theme.destroy();
 
 引擎 → 外面：
 
-`on` 的值可以写 `"action.x"`，也可以写 `{ action: "action.x", prevent: true }`——后者会让宿主对原始 DOM 事件调 `preventDefault()`（引擎的 `dispatch` 返回这个布尔值）。
+`on` 的值可以写 `"action.x"`，也可以写 `{ action: "action.x", prevent: true, stop?: true }`：`prevent` 让宿主对原始 DOM 事件调 `preventDefault()`，`stop` 在当前处理器之后停止向祖先冒泡。事件按 target→root 依次调用所有绑定者；`dispatch` 的返回值表示沿途是否有 `prevent`。
 
 事件名与载荷来自 `@nl/protocol` / `@nl/engine` 的 `EVENT_TYPES`、`EventPayload`、`EventType`（完整口径见 [events.md](events.md)）。event 消息在旧 `value` 之外可带 `payload`；`dispatch(nodeId, type, value?, payload?)` 可传同一结构。
 

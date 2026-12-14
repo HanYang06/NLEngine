@@ -27,7 +27,7 @@
 | 数据更新 `applyData`（数组 / map / select / 嵌套集合） | ✅   | `packages/engine/test/engine.test.ts`（数据更新、map 形态、select、嵌套集合）、`packages/engine/test/invariants.test.ts`（key 校验与原子拒绝） | — |
 | 换页 `activate`（收起来、上限、焦点、滚动）                          | ✅   | `packages/engine/test/engine.test.ts`（路由、换页保住状态）                                                           | —                                                                                      |
 | 重排只搬该搬的（LIS）                                                | ✅   | `packages/engine/test/engine.test.ts`（重排只搬该搬的）                                                               | —                                                                                      |
-| 事件委托与冒泡 | ⚠️ | `packages/engine/test/protocol.test.ts`（事件冒泡）、`packages/engine/test/engine.test.ts`（事件扩展）、`packages/engine/test/events.test.ts`（事件名表、payload） | P0-06：仍是最近 handler 后停止，缺完整冒泡与 stop；载荷已补齐 |
+| 事件委托与冒泡 | ✅   | `packages/engine/test/protocol.test.ts`（完整冒泡）、`packages/engine/test/engine.test.ts`（事件扩展）、`packages/engine/test/events.test.ts`（事件名表、payload、stop/prevent） | — |
 | `on` 的 `{ action, prevent }` 形式                                   | ✅   | `packages/engine/test/engine.test.ts`（对象形式与祖先 prevent）、`tools/verify.mjs`（prevent 生效）                   | —                                                                                      |
 | 静态 `bind` | ✅   | `packages/engine/test/engine.test.ts`（静态 bind）、`packages/engine/test/contract.test.ts`（字段与数据类型校验） | — |
 | 窗口化 `collection.window`                                           | ✅   | `packages/engine/test/engine.test.ts`（窗口化、形状与 itemHeight 校验）、`tools/verify.mjs`                           | 变高行有意不做，替代方案见 windowing.md                                                |

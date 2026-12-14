@@ -22,4 +22,4 @@
 | `scrollTop` / `scrollLeft` | scroll |
 | `propertyName` / `animationName` / `elapsedTime` | transition / animation |
 
-`Engine.dispatch(nodeId, type, value?, payload?)` 接受同一个结构；`onEvent` 与 `OutboundMessage` 都会带上它。当前事件从目标节点向上找到最近的、绑定了该类型事件的祖先就停（P0-06 再改成完整冒泡与 `stop`）。
+`Engine.dispatch(nodeId, type, value?, payload?)` 接受同一个结构；`onEvent` 与 `OutboundMessage` 都会带上它。事件从 target 向根依次交给沿途所有绑定了该事件的节点；`{ action, prevent, stop }` 中 `prevent` 只请求阻止浏览器默认行为，`stop: true` 在当前处理器之后停止向上冒泡。`dispatch` 的返回值表示沿途是否有 `prevent`。

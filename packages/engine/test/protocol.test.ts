@@ -112,12 +112,13 @@ describe("事件冒泡", () => {
     expect(outbound.some((m) => m.t === "event" && m.nodeId === id(2) && m.targetId === id(3))).toBe(true);
   });
 
-  it("子节点自己有 handler 时，不再触发祖先", () => {
+  it("子节点自己有 handler 时，仍按 target→root 继续冒泡", () => {
     const { engine, events } = setup();
     engine.dispatch(id(4), "click");
 
-    expect(events).toHaveLength(1);
+    expect(events).toHaveLength(2);
     expect(events[0]).toMatchObject({ nodeId: id(4), targetId: id(4), action: "action.child" });
+    expect(events[1]).toMatchObject({ nodeId: id(2), targetId: id(4), action: "action.parent" });
   });
 });
 
