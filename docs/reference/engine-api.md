@@ -2,6 +2,8 @@
 
 应用用 `Engine` 驱动树；换渲染目标要实现 `Host`；加组件要实现 `Kind`。相关：[slot.md](slot.md)、[kinds.md](kinds.md)、[events.md](events.md)、[accessibility.md](accessibility.md)。设计取舍见 [engine-core.md](../design/engine-core.md) 与 [update-and-fallback.md](../design/update-and-fallback.md)。
 
+入口：[api.md](api.md)。
+
 ## Engine
 
 ```ts

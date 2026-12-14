@@ -2,6 +2,8 @@
 
 协议类型、事件名和消息形状只在 `packages/protocol/src/index.ts` 定义；引擎与 SDK 都从这里取。事件语义见 [events.md](events.md)。相关：[engine-api.md](engine-api.md)、[sdk-api.md](sdk-api.md)。
 
+入口：[api.md](api.md)。
+
 ## 入站消息（外面 → 引擎）
 
 ```ts

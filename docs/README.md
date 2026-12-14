@@ -19,6 +19,23 @@
 | 改引擎语义、换页、更新、数据                      | [design/engine-core.md](design/engine-core.md)、[design/update-and-fallback.md](design/update-and-fallback.md) |
 | 看哪些坑已经踩过、怎么防的                        | [history/pitfalls.md](history/pitfalls.md)                                                                     |
 
+## 按问题找
+
+| 遇到的情况                                        | 先看                                                                                               |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| 改一个字段 / 选了更新的方式但界面不对             | [design/update-and-fallback.md](design/update-and-fallback.md)                                     |
+| 换页后焦点、滚动位置不对，或页面状态没保留        | [design/engine-core.md](design/engine-core.md)、[reference/engine-api.md](reference/engine-api.md) |
+| 写了 `slot` 但尺寸、间距、grid、定位没生效        | [reference/slot.md](reference/slot.md)、[reference/responsive.md](reference/responsive.md)         |
+| 列表很长卡顿，或滚动后条目不对                    | [design/windowing.md](design/windowing.md)、[design/data-shape.md](design/data-shape.md)           |
+| 事件没触发、冒泡顺序不对，或想问 payload 里有什么 | [reference/events.md](reference/events.md)、[reference/engine-api.md](reference/engine-api.md)     |
+| 表单值没更新、选项被重建、输入法打断输入          | [reference/events.md](reference/events.md)、[reference/kinds.md](reference/kinds.md)               |
+| 要加一个 kind，或改了契约字段                     | [reference/kinds.md](reference/kinds.md)、[reference/engine-api.md](reference/engine-api.md)       |
+| 远程驱动断线、resync 或版本对不上                 | [design/remote.md](design/remote.md)、[reference/protocol.md](reference/protocol.md)               |
+| 不知道某个能力到底有没有                          | [status.md](status.md)                                                                             |
+| 测试失败、要加测试或查 CI                         | [process/testing.md](process/testing.md)                                                           |
+| 要发版或发布失败                                  | [process/release.md](process/release.md)                                                           |
+| 写或改内部文档                                    | [process/writing.md](process/writing.md)                                                           |
+
 ## 目录
 
 ### 现状与队列（单一来源）

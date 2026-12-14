@@ -2,6 +2,8 @@
 
 `Sdk` 在 TypeScript 中造树、发消息、收消息；高层 `Handle / Ui / App / Router` 是实验层。主题控制器在同仓库的 `@hanyang06/theme`；Python SDK 是同一套消息协议的另一种实现。相关：[protocol.md](protocol.md)、[kinds.md](kinds.md)、[responsive.md](responsive.md)、[remote.md](../design/remote.md)。
 
+入口：[api.md](api.md)。
+
 ## Sdk（TypeScript，低层）
 
 ```ts
