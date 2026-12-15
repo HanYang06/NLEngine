@@ -1,4 +1,4 @@
-/* 基础组件包：从引擎 base.css 移出的 card / item / panel / split。 */
+/* 基础组件包：card / item / panel / split 与第二批组件（table / date / popover / drawer / toast / skeleton）。 */
 
 .nl-panel {
   display: flex;
@@ -77,4 +77,205 @@
   color: var(--nl-muted);
   font-size: 12px;
   flex: none;
+}
+
+/* 表格：thead / tbody 由 columns / rows 驱动 */
+.nl-table {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--nl-text);
+  font: inherit;
+}
+.nl-table__caption {
+  caption-side: top;
+  text-align: start;
+  font-weight: 600;
+  padding: 0 0 6px;
+}
+.nl-table th,
+.nl-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--nl-border);
+  text-align: start;
+  vertical-align: top;
+}
+.nl-table th {
+  color: var(--nl-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* 月份/日期输入：label 包住原生 date 控件 */
+.nl-date {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--nl-text);
+}
+.nl-date__label {
+  color: var(--nl-muted);
+  font-size: 12px;
+}
+.nl-date__input {
+  border: 1px solid var(--nl-border-strong);
+  border-radius: var(--nl-radius-sm);
+  background: var(--nl-surface);
+  color: inherit;
+  padding: 8px 10px;
+  font: inherit;
+}
+.nl-date__input:focus {
+  outline: 2px solid var(--nl-accent);
+  outline-offset: -1px;
+}
+.nl-date__input:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* 气泡：原生 details/summary，无脚本也能开合 */
+.nl-popover {
+  position: relative;
+  display: inline-block;
+  color: var(--nl-text);
+}
+.nl-popover__trigger {
+  cursor: pointer;
+  color: var(--nl-text-dim);
+}
+.nl-popover__trigger:focus-visible {
+  outline: 2px solid var(--nl-accent);
+  outline-offset: 2px;
+}
+.nl-popover__panel {
+  position: absolute;
+  inset-block-start: calc(100% + 4px);
+  inset-inline-start: 0;
+  z-index: 20;
+  min-width: 180px;
+  max-width: min(320px, calc(100vw - 32px));
+  padding: 10px 12px;
+  border: 1px solid var(--nl-border-strong);
+  border-radius: var(--nl-radius);
+  background: var(--nl-surface);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
+}
+
+/* 抽屉：固定边缘面板；打开时由宿主进入模态焦点陷阱 */
+.nl-drawer {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  align-items: stretch;
+  justify-content: flex-end;
+  background: rgba(0, 0, 0, 0.55);
+}
+.nl-drawer[data-open="true"] {
+  display: flex;
+}
+.nl-drawer[data-side="start"] {
+  justify-content: flex-start;
+}
+.nl-drawer__panel {
+  display: flex;
+  flex-direction: column;
+  width: min(360px, 100%);
+  max-width: 100%;
+  height: 100%;
+  padding: 16px;
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+  overflow: auto;
+  background: var(--nl-surface);
+  color: var(--nl-text);
+  border-inline-start: 1px solid var(--nl-border);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+.nl-drawer__title {
+  margin: 0 0 12px;
+  font-size: 18px;
+}
+.nl-drawer__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nl-gap, 8px);
+  min-height: 0;
+}
+
+/* 轻提示：始终是实时区域；样式不把它固定到页面角落，定位交给应用容器 */
+.nl-toast {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: min(420px, 100%);
+  padding: 10px 12px;
+  border: 1px solid var(--nl-border-strong);
+  border-inline-start: 3px solid var(--nl-accent);
+  border-radius: var(--nl-radius-sm);
+  background: var(--nl-surface);
+  color: var(--nl-text);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+.nl-toast[data-tone="success"] {
+  border-inline-start-color: #22c55e;
+}
+.nl-toast[data-tone="warning"] {
+  border-inline-start-color: #f59e0b;
+}
+.nl-toast[data-tone="error"] {
+  border-inline-start-color: #ef4444;
+}
+.nl-toast__text:empty {
+  display: none;
+}
+
+/* 骨架屏：线条数量由 lines 决定；默认静态，animated=true 才闪动 */
+.nl-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+.nl-skeleton__bars {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+.nl-skeleton__line {
+  display: block;
+  width: 100%;
+  height: 12px;
+  border-radius: var(--nl-radius-sm);
+  background: var(--nl-border-strong);
+  opacity: 0.7;
+}
+.nl-skeleton[data-variant="title"] .nl-skeleton__line {
+  width: 55%;
+  height: 20px;
+}
+.nl-skeleton[data-variant="circle"] .nl-skeleton__line {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+.nl-skeleton[data-variant="block"] .nl-skeleton__line {
+  height: 72px;
+  border-radius: var(--nl-radius);
+}
+.nl-skeleton[data-variant="text"] .nl-skeleton__line:last-child {
+  width: 75%;
+}
+.nl-skeleton[data-animated="true"] .nl-skeleton__line {
+  animation: nl-skeleton-pulse 1.2s ease-in-out infinite;
+}
+@keyframes nl-skeleton-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nl-skeleton[data-animated="true"] .nl-skeleton__line {
+    animation: none;
+  }
 }

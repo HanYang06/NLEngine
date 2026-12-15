@@ -25,9 +25,15 @@ export const CORE_KIND_NAMES = [
 /** 基础组件包实现的 kind */
 export const BASIC_KIND_NAMES = [
   "card",
+  "date",
+  "drawer",
   "item",
   "panel",
+  "popover",
+  "skeleton",
   "split",
+  "table",
+  "toast",
 ] as const;
 
 /** 全部 kind：核心 + 基础 */
@@ -37,6 +43,8 @@ export const KIND_NAMES = [
   "card",
   "checkbox",
   "column",
+  "date",
+  "drawer",
   "grid",
   "image",
   "input",
@@ -45,15 +53,19 @@ export const KIND_NAMES = [
   "list",
   "modal",
   "panel",
+  "popover",
   "radio",
   "row",
   "select",
+  "skeleton",
   "spinner",
   "split",
   "tab",
+  "table",
   "tabs",
   "text",
   "textarea",
+  "toast",
 ] as const;
 
 export type KindName = (typeof KIND_NAMES)[number];
@@ -61,7 +73,7 @@ export type KindName = (typeof KIND_NAMES)[number];
 export type CoreKindName = (typeof CORE_KIND_NAMES)[number];
 export type BasicKindName = (typeof BASIC_KIND_NAMES)[number];
 
-export type SettingType = "string" | "boolean" | "integer" | "options";
+export type SettingType = "string" | "boolean" | "integer" | "options" | "rows";
 
 /** 下拉选项：label 可省，省了就用 value 当显示文字 */
 export interface SelectOption {
@@ -87,6 +99,21 @@ export interface KindSettingsMap {
     disabled?: boolean;
   };
   column: Record<never, never>;
+  date: {
+    label?: string;
+    value?: string;
+    min?: string;
+    max?: string;
+    name?: string;
+    disabled?: boolean;
+    required?: boolean;
+    readonly?: boolean;
+  };
+  drawer: {
+    open?: boolean;
+    title?: string;
+    side?: string;
+  };
   grid: {
     columns?: string;
     rows?: string;
@@ -134,6 +161,10 @@ export interface KindSettingsMap {
     open?: boolean;
   };
   panel: Record<never, never>;
+  popover: {
+    label?: string;
+    open?: boolean;
+  };
   radio: {
     label?: string;
     value?: string;
@@ -151,6 +182,11 @@ export interface KindSettingsMap {
     autocomplete?: string;
     required?: boolean;
   };
+  skeleton: {
+    variant?: string;
+    lines?: number;
+    animated?: boolean;
+  };
   spinner: {
     label?: string;
   };
@@ -159,6 +195,11 @@ export interface KindSettingsMap {
     label?: string;
     selected?: boolean;
     controls?: string;
+  };
+  table: {
+    caption?: string;
+    columns?: SelectOption[];
+    rows?: string[][];
   };
   tabs: Record<never, never>;
   text: {
@@ -177,6 +218,10 @@ export interface KindSettingsMap {
     minlength?: number;
     maxlength?: number;
   };
+  toast: {
+    text?: string;
+    tone?: string;
+  };
 }
 
 export type SettingsOf<K extends KindName> = KindSettingsMap[K];
@@ -188,6 +233,8 @@ export const KIND_FIELDS: Record<string, Record<string, SettingType>> = {
   card: { title: "string", meta: "string", text: "string" },
   checkbox: { label: "string", checked: "boolean", disabled: "boolean" },
   column: {  },
+  date: { label: "string", value: "string", min: "string", max: "string", name: "string", disabled: "boolean", required: "boolean", readonly: "boolean" },
+  drawer: { open: "boolean", title: "string", side: "string" },
   grid: { columns: "string", rows: "string", areas: "string", auto_flow: "string", auto_rows: "string", auto_columns: "string" },
   image: { src: "string", alt: "string", fit: "string", srcset: "string", sizes: "string", loading: "string", decoding: "string", fetch_priority: "string", width: "integer", height: "integer" },
   input: { placeholder: "string", value: "string", type: "string", disabled: "boolean", name: "string", autocomplete: "string", required: "boolean", readonly: "boolean", minlength: "integer", maxlength: "integer", pattern: "string" },
@@ -196,14 +243,18 @@ export const KIND_FIELDS: Record<string, Record<string, SettingType>> = {
   list: {  },
   modal: { open: "boolean" },
   panel: {  },
+  popover: { label: "string", open: "boolean" },
   radio: { label: "string", value: "string", options: "options", disabled: "boolean" },
   row: { spread: "boolean" },
   select: { value: "string", options: "options", disabled: "boolean", name: "string", autocomplete: "string", required: "boolean" },
+  skeleton: { variant: "string", lines: "integer", animated: "boolean" },
   spinner: { label: "string" },
   split: {  },
   tab: { label: "string", selected: "boolean", controls: "string" },
+  table: { caption: "string", columns: "options", rows: "rows" },
   tabs: {  },
   text: { text: "string", kind: "string" },
   textarea: { placeholder: "string", value: "string", rows: "integer", disabled: "boolean", name: "string", autocomplete: "string", required: "boolean", readonly: "boolean", minlength: "integer", maxlength: "integer" },
+  toast: { text: "string", tone: "string" },
 };
 

@@ -51,10 +51,26 @@ const SAMPLES = {
     ],
   },
   spinner: { label: "加载中" },
+  table: {
+    caption: "成员",
+    columns: [
+      { value: "name", label: "姓名" },
+      { value: "role", label: "角色" },
+    ],
+    rows: [
+      ["Ada", "维护"],
+      ["Lin", "QA"],
+    ],
+  },
+  date: { label: "截止日期", value: "2026-12-20", min: "2026-01-01", max: "2027-01-01", name: "due" },
+  popover: { label: "筛选" },
+  drawer: { title: "设置抽屉", side: "end" },
+  toast: { text: "已保存", tone: "success" },
+  skeleton: { variant: "text", lines: 3, animated: true },
 };
 
 // 容器类组件塞几个孩子，不然展台上是空的
-const CONTAINER_CHILDREN = new Set(["column", "row", "list", "split", "panel", "modal", "tabs"]);
+const CONTAINER_CHILDREN = new Set(["column", "row", "list", "split", "panel", "modal", "tabs", "popover"]);
 const kids = () => ["第一项", "第二项"].map((text, index) => sdk.text({ order: index * 10, text }));
 
 // 和 demo 一样：树由 SDK 摆出来，没有一行手写 JSON

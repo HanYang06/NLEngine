@@ -4,15 +4,15 @@
 
 ## 包与版本
 
-| npm 包                        | 目录                          | 作用                                           |
-| ----------------------------- | ----------------------------- | ---------------------------------------------- |
-| `@hanyang06/protocol`         | `packages/protocol`           | 树与消息协议类型                               |
-| `@hanyang06/engine`           | `packages/engine`             | 树到 DOM 的运行时核心                          |
-| `@hanyang06/components-basic` | `packages/components-basic`   | card / item / panel / split                    |
-| `@hanyang06/theme`            | `packages/theme`              | 主题控制器、token 与两套主题样式               |
-| `@hanyang06/sdk`              | `packages/sdk-ts`             | TypeScript SDK                                 |
-| `@hanyang06/nlframework`      | `packages/nlframework`        | 一次安装的聚合入口：重导出 + 子路径 + 合并样式 |
-| `create-nlframework`          | `packages/create-nlframework` | `npm create nlframework` 脚手架                |
+| npm 包                        | 目录                          | 作用                                                                             |
+| ----------------------------- | ----------------------------- | -------------------------------------------------------------------------------- |
+| `@hanyang06/protocol`         | `packages/protocol`           | 树与消息协议类型                                                                 |
+| `@hanyang06/engine`           | `packages/engine`             | 树到 DOM 的运行时核心                                                            |
+| `@hanyang06/components-basic` | `packages/components-basic`   | card / item / panel / split / table / date / popover / drawer / toast / skeleton |
+| `@hanyang06/theme`            | `packages/theme`              | 主题控制器、token 与两套主题样式                                                 |
+| `@hanyang06/sdk`              | `packages/sdk-ts`             | TypeScript SDK                                                                   |
+| `@hanyang06/nlframework`      | `packages/nlframework`        | 一次安装的聚合入口：重导出 + 子路径 + 合并样式                                   |
+| `create-nlframework`          | `packages/create-nlframework` | `npm create nlframework` 脚手架                                                  |
 
 - 全部包版本 lockstep；内部依赖写精确的同版本号，改版本时一起改。`npm run check:packages` 校验内部版本。
 - 面向使用者的默认入口是 `@hanyang06/nlframework`：它把五个运行时包声明为依赖，根入口与五个子路径分别重导出它们的 API，并带合并样式入口。原来的五个包仍可以单独安装，依赖方向不变。

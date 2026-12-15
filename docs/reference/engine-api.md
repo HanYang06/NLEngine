@@ -132,6 +132,6 @@ interface Kind {
 - 字段契约在 `schema/tree/kinds.json`（核心）或 `defineKind.fields`（业务）；改完跑 `npm run gen` 生成类型和校验表。
 - `defaultKinds` 是 18 个核心 kind 的注册表；`KIND_NAMES` / `KIND_FIELDS` 是生成契约（名称表与字段表）。
 - `applyCommon(ctx, h, baseClass)` 负责通用属性、class 与 a11y；`fallbackKind` 是未知 kind 的兜底渲染。
-- 基础组件包 `@hanyang06/components-basic` 导出 `basicKinds`（card / item / panel / split），和 `defaultKinds` 合并后传给 Engine。
+- 基础组件包 `@hanyang06/components-basic` 导出 `basicKinds`（card / item / panel / split / table / date / popover / drawer / toast / skeleton），和 `defaultKinds` 合并后传给 Engine。
 
 加组件的完整步骤见 [kinds.md](kinds.md)；无障碍字段见 [accessibility.md](accessibility.md)。

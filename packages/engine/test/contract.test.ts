@@ -47,6 +47,7 @@ function sampleValue(type: SettingType | BasicSettingType): unknown {
   if (type === "boolean") return true;
   if (type === "integer") return 4;
   if (type === "options") return [{ value: "v", label: "V" }];
+  if (type === "rows") return [["x"]];
   return "x";
 }
 
@@ -168,6 +169,17 @@ describe("统一写入校验", () => {
     );
     expect(faults.some((f) => f.startsWith("settings:"))).toBe(true);
     expect(engine.node(id(2))).toBeUndefined();
+  });
+
+  it("rows 类型必须是字符串二维数组", () => {
+    const bad = setup(
+      doc([{ id: id(2), kind: "table", order: 10, settings: { rows: [["a"], "b"] } as never }]),
+    );
+    expect(bad.faults.some((f) => f.startsWith("settings:"))).toBe(true);
+    expect(bad.engine.node(id(2))).toBeUndefined();
+    const good = setup(doc([{ id: id(2), kind: "table", order: 10, settings: { rows: [["a", "b"]] } }]));
+    expect(good.faults).toEqual([]);
+    expect(good.engine.node(id(2))!.settings).toEqual({ rows: [["a", "b"]] });
   });
 
   it("未知 kind 仍保留 unknown 兜底渲染并记 kind fault", () => {

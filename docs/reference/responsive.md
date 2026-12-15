@@ -141,7 +141,7 @@ npm run check:docs
 ## 已知边界
 
 - 不做树级条件渲染（`slot.responsive`）：结构分叉由服务端按视口决定。
-- table、date、popover、drawer、toast、skeleton 这些组件还没有；已有的组件见 [kinds.md](kinds.md)。
+- table、date、popover、drawer、toast、skeleton 已在基础组件包提供，见 [kinds.md](kinds.md)。
 - 真机走查还没有自动化；`pointer: coarse` 在 headless 里不可靠，移动端规则目前由 CSS 契约测试兜底。
 - 打印样式、`prefers-contrast` / `forced-colors` 未处理。
 

@@ -130,7 +130,7 @@ bindEvents(container, engine, host);
 observeResize(container, engine);
 ```
 
-如果树里用了 `card` / `item` / `panel` / `split`，在这段之前安装 `@hanyang06/components-basic`，引入 `basicKinds` 并把它作为 `kinds` 传给 `Engine`，同时引它的 CSS；其余与 JS/TS 篇章相同。
+如果树里用了基础组件（card / item / panel / split / table / date / popover / drawer / toast / skeleton），在这段之前安装 `@hanyang06/components-basic`，引入 `basicKinds` 并把它作为 `kinds` 传给 `Engine`，同时引它的 CSS；其余与 JS/TS 篇章相同。
 
 ## 目前不支持 / 不要假设
 

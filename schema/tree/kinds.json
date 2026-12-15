@@ -110,6 +110,39 @@
       "meta": "string"
     },
     "panel": {},
-    "split": {}
+    "split": {},
+    "table": {
+      "caption": "string",
+      "columns": "options",
+      "rows": "rows"
+    },
+    "date": {
+      "label": "string",
+      "value": "string",
+      "min": "string",
+      "max": "string",
+      "name": "string",
+      "disabled": "boolean",
+      "required": "boolean",
+      "readonly": "boolean"
+    },
+    "popover": {
+      "label": "string",
+      "open": "boolean"
+    },
+    "drawer": {
+      "open": "boolean",
+      "title": "string",
+      "side": "string"
+    },
+    "toast": {
+      "text": "string",
+      "tone": "string"
+    },
+    "skeleton": {
+      "variant": "string",
+      "lines": "integer",
+      "animated": "boolean"
+    }
   }
 }

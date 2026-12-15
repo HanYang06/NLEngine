@@ -39,7 +39,7 @@ import { bindEvents, DomHost, Engine, Sdk, basicKinds } from "@hanyang06/nlframe
 **组件契约**（`schema/tree/kinds.json` → 生成）
 
 - 引擎带 18 个核心组件：`app` `column` `row` `grid` `list` `text` `button` `input` `textarea` `checkbox` `select` `image` `link` `radio` `spinner` `modal` `tabs` `tab`
-- `@hanyang06/components-basic` 带 4 个基础组件：`card` `item` `panel` `split`
+- `@hanyang06/components-basic` 带 10 个基础组件：`card` `item` `panel` `split` `table` `date` `popover` `drawer` `toast` `skeleton`
 - 引擎和 SDK 共用同一份字段类型；settings 里出现契约外字段，引擎当场报错
 - 业务组件由应用通过 `EngineOptions.kinds` 提供，样式自己带
 
@@ -157,7 +157,7 @@ packages/engine/        引擎（运行时零依赖）
   src/host-dom.ts       浏览器适配器
   styles/base.css       核心组件的基础样式
   test/                 单测
-packages/components-basic/  4 个基础组件与样式
+packages/components-basic/  10 个基础组件与样式
 packages/theme/         主题控制器、dark/light 与 tokens
 packages/sdk-ts/        SDK（造树 + 8 条消息 + 实验中的高层层）
 packages/nlframework/   聚合安装入口：重导出 + 子路径 + 合并样式

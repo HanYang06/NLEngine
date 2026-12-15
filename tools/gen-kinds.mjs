@@ -18,11 +18,27 @@ const core = raw.core ?? {};
 const basic = raw.basic ?? {};
 const HEADER = "// 本文件由 tools/gen-kinds.mjs 从 " + SRC + " 生成，不要手改。";
 
-const TYPES = new Set(["string", "boolean", "integer", "options"]);
+const TYPES = new Set(["string", "boolean", "integer", "options", "rows"]);
 const tsType = (t) =>
-  t === "integer" ? "number" : t === "options" ? "SelectOption[]" : t === "string" ? "string" : "boolean";
+  t === "integer"
+    ? "number"
+    : t === "options"
+      ? "SelectOption[]"
+      : t === "rows"
+        ? "string[][]"
+        : t === "string"
+          ? "string"
+          : "boolean";
 const settingsType = (t) =>
-  t === "integer" ? '"integer"' : t === "options" ? '"options"' : t === "string" ? '"string"' : '"boolean"';
+  t === "integer"
+    ? '"integer"'
+    : t === "options"
+      ? '"options"'
+      : t === "rows"
+        ? '"rows"'
+        : t === "string"
+          ? '"string"'
+          : '"boolean"';
 /** options 字段的 TS 结构；只有用到 options 的产物里才声明 */
 const OPTION_TYPE = [
   "/** 下拉选项：label 可省，省了就用 value 当显示文字 */",
@@ -95,7 +111,7 @@ engineLines.push("export const KIND_NAMES = [");
 for (const name of coreNames) engineLines.push('  "' + name + '",');
 engineLines.push("] as const;", "");
 engineLines.push("export type KindName = (typeof KIND_NAMES)[number];", "");
-engineLines.push('export type SettingType = "string" | "boolean" | "integer" | "options";', "");
+engineLines.push('export type SettingType = "string" | "boolean" | "integer" | "options" | "rows";', "");
 if (usesOptions(core)) engineLines.push(...OPTION_TYPE);
 settingsMap(engineLines, coreNames, core);
 engineLines.push("export type SettingsOf<K extends KindName> = KindSettingsMap[K];", "");
@@ -120,7 +136,7 @@ sdkLines.push("] as const;", "");
 sdkLines.push("export type KindName = (typeof KIND_NAMES)[number];", "");
 sdkLines.push("export type CoreKindName = (typeof CORE_KIND_NAMES)[number];");
 sdkLines.push("export type BasicKindName = (typeof BASIC_KIND_NAMES)[number];", "");
-sdkLines.push('export type SettingType = "string" | "boolean" | "integer" | "options";', "");
+sdkLines.push('export type SettingType = "string" | "boolean" | "integer" | "options" | "rows";', "");
 if (usesOptions({ ...core, ...basic })) sdkLines.push(...OPTION_TYPE);
 settingsMap(sdkLines, allNames, { ...core, ...basic });
 sdkLines.push("export type SettingsOf<K extends KindName> = KindSettingsMap[K];", "");
@@ -134,7 +150,7 @@ basicLines.push("export const BASIC_KIND_NAMES = [");
 for (const name of basicNames) basicLines.push('  "' + name + '",');
 basicLines.push("] as const;", "");
 basicLines.push("export type BasicKindName = (typeof BASIC_KIND_NAMES)[number];", "");
-basicLines.push('export type SettingType = "string" | "boolean" | "integer" | "options";', "");
+basicLines.push('export type SettingType = "string" | "boolean" | "integer" | "options" | "rows";', "");
 basicLines.push("/** 基础组件的字段契约；defineKind 直接用它，不要另抄一份 */");
 fieldsMap(basicLines, "BASIC_KIND_FIELDS", basicNames, basic);
 

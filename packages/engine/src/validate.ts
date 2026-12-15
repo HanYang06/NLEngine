@@ -26,6 +26,11 @@ export function isOptions(value: unknown): boolean {
 export function settingValueOk(want: SettingType, value: unknown): boolean {
   if (want === "integer") return Number.isInteger(value);
   if (want === "options") return isOptions(value);
+  if (want === "rows")
+    return (
+      Array.isArray(value) &&
+      value.every((row) => Array.isArray(row) && row.every((cell) => typeof cell === "string"))
+    );
   return typeof value === want;
 }
 

@@ -26,7 +26,7 @@ npm i @hanyang06/components-basic @hanyang06/theme   # 用基础组件或主题�
 
 ```ts
 import "@hanyang06/engine/styles.css";
-import "@hanyang06/components-basic/styles.css"; // 用 card / item / panel / split 时
+import "@hanyang06/components-basic/styles.css"; // 用基础组件包（card / item / panel / split / table / date / popover / drawer / toast / skeleton）时
 import "@hanyang06/theme/themes/light.css"; // 不用主题可删
 ```
 
@@ -80,7 +80,7 @@ sdk.onEvent((event) => {
 - `sdk.install(doc)` 装上第一棵树；之后用 `sdk.data` / `sdk.patch` 更新，不要每次重新 `install`。
 - `bindEvents(container, engine, host)` 必须传 `host`；否则输入法合成保护不生效。
 - `observeResize(container, engine)` 让滚动容器把几何回流给外面（窗口化列表需要）；`observeViewport(engine)` 可选。
-- 只有用 `card` / `item` / `panel` / `split` 才需要 `basicKinds` 与 `components-basic`；不用时删掉对应 import、CSS 和 `kinds` 参数。
+- 只有用基础组件包（card / item / panel / split / table / date / popover / drawer / toast / skeleton）才需要 `basicKinds` 与 `components-basic`；不用时删掉对应 import、CSS 和 `kinds` 参数。
 
 ## 树与布局
 

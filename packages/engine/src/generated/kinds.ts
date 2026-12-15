@@ -23,7 +23,7 @@ export const KIND_NAMES = [
 
 export type KindName = (typeof KIND_NAMES)[number];
 
-export type SettingType = "string" | "boolean" | "integer" | "options";
+export type SettingType = "string" | "boolean" | "integer" | "options" | "rows";
 
 /** 下拉选项：label 可省，省了就用 value 当显示文字 */
 export interface SelectOption {

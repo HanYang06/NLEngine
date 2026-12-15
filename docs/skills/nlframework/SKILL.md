@@ -63,7 +63,7 @@ description: "Use when building browser UI or server-side trees with NLFramework
 | `modal`                      | `open`                                                                        |
 | `tab`                        | `label` `selected` `controls`                                                 |
 
-基础组件包 `@hanyang06/components-basic`（4 个）：使用前要在 Engine 里 `kinds: basicKinds` 并引入它的 CSS。`card`（`title` `meta` `text`）、`item`（`title` `meta`）、`panel`、`split`。
+基础组件包 `@hanyang06/components-basic`（10 个）：使用前要在 Engine 里 `kinds: basicKinds` 并引入它的 CSS。`card`（`title` `meta` `text`）、`item`（`title` `meta`）、`panel`、`split`、`table`（`caption` `columns` `rows`）、`date`（`label` `value` `min` `max`）、`popover`（`label` `open`，原生 details/summary）、`drawer`（`open` `title` `side`）、`toast`（`text` `tone`）、`skeleton`（`variant` `lines` `animated`）。细节见 [kinds.md](../../reference/kinds.md)。
 
 **不要发明 kind 或 settings 字段**：未知 settings 会产生 `fault("settings")`，未知 kind 会产生 `fault("kind")`。
 

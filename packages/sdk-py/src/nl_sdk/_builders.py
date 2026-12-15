@@ -8,6 +8,8 @@ BUILDER_NAMES: tuple[str, ...] = (
     "card",
     "checkbox",
     "column",
+    "date",
+    "drawer",
     "grid",
     "image",
     "input",
@@ -16,15 +18,19 @@ BUILDER_NAMES: tuple[str, ...] = (
     "list",
     "modal",
     "panel",
+    "popover",
     "radio",
     "row",
     "select",
+    "skeleton",
     "spinner",
     "split",
     "tab",
+    "table",
     "tabs",
     "text",
     "textarea",
+    "toast",
 )
 
 # 每种 kind 一个方法（含基础组件包）；Sdk 继承它并实现 node()。
@@ -51,6 +57,14 @@ class SdkBuildersMixin:
     def column(self, /, **init: Any) -> dict[str, Any]:
         """造一个 `column` 节点；settings 字段平铺在关键字参数里。"""
         return self.node("column", **init)
+
+    def date(self, /, **init: Any) -> dict[str, Any]:
+        """造一个 `date` 节点；settings 字段平铺在关键字参数里。"""
+        return self.node("date", **init)
+
+    def drawer(self, /, **init: Any) -> dict[str, Any]:
+        """造一个 `drawer` 节点；settings 字段平铺在关键字参数里。"""
+        return self.node("drawer", **init)
 
     def grid(self, /, **init: Any) -> dict[str, Any]:
         """造一个 `grid` 节点；settings 字段平铺在关键字参数里。"""
@@ -84,6 +98,10 @@ class SdkBuildersMixin:
         """造一个 `panel` 节点；settings 字段平铺在关键字参数里。"""
         return self.node("panel", **init)
 
+    def popover(self, /, **init: Any) -> dict[str, Any]:
+        """造一个 `popover` 节点；settings 字段平铺在关键字参数里。"""
+        return self.node("popover", **init)
+
     def radio(self, /, **init: Any) -> dict[str, Any]:
         """造一个 `radio` 节点；settings 字段平铺在关键字参数里。"""
         return self.node("radio", **init)
@@ -95,6 +113,10 @@ class SdkBuildersMixin:
     def select(self, /, **init: Any) -> dict[str, Any]:
         """造一个 `select` 节点；settings 字段平铺在关键字参数里。"""
         return self.node("select", **init)
+
+    def skeleton(self, /, **init: Any) -> dict[str, Any]:
+        """造一个 `skeleton` 节点；settings 字段平铺在关键字参数里。"""
+        return self.node("skeleton", **init)
 
     def spinner(self, /, **init: Any) -> dict[str, Any]:
         """造一个 `spinner` 节点；settings 字段平铺在关键字参数里。"""
@@ -108,6 +130,10 @@ class SdkBuildersMixin:
         """造一个 `tab` 节点；settings 字段平铺在关键字参数里。"""
         return self.node("tab", **init)
 
+    def table(self, /, **init: Any) -> dict[str, Any]:
+        """造一个 `table` 节点；settings 字段平铺在关键字参数里。"""
+        return self.node("table", **init)
+
     def tabs(self, /, **init: Any) -> dict[str, Any]:
         """造一个 `tabs` 节点；settings 字段平铺在关键字参数里。"""
         return self.node("tabs", **init)
@@ -119,4 +145,8 @@ class SdkBuildersMixin:
     def textarea(self, /, **init: Any) -> dict[str, Any]:
         """造一个 `textarea` 节点；settings 字段平铺在关键字参数里。"""
         return self.node("textarea", **init)
+
+    def toast(self, /, **init: Any) -> dict[str, Any]:
+        """造一个 `toast` 节点；settings 字段平铺在关键字参数里。"""
+        return self.node("toast", **init)
 
