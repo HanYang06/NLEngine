@@ -55,6 +55,9 @@ export interface AttachSdkOptions {
 }
 
 // @public
+export function bindDocumentHead(router: Router, target: DocumentHeadTarget): DocumentHeadBinding;
+
+// @public
 export function bindRouterHistory(router: Router, target: HistoryTarget, options?: HistoryOptions): HistoryBinding;
 
 // @public (undocumented)
@@ -151,6 +154,14 @@ export function definePackage(init: {
 
 // @public (undocumented)
 export function definePage(def: PageDefinition): PageDefinition;
+
+// @public (undocumented)
+export interface DocumentHeadBinding {
+    stop(): void;
+}
+
+// @public
+export type DocumentHeadTarget = Pick<Document, "title" | "head" | "createElement">;
 
 // @public (undocumented)
 export type Down = OutboundMessage;
@@ -298,6 +309,7 @@ export const PageDef: ComponentDefinition<unknown, PageHandle>;
 export interface PageDefinition {
     // (undocumented)
     readonly component?: ComponentDefinition;
+    readonly head?: PageHead;
     // (undocumented)
     readonly load?: () => Promise<ComponentDefinition>;
     // (undocumented)
@@ -314,6 +326,20 @@ export interface PageEntry {
     // (undocumented)
     readonly title: string;
 }
+
+// @public
+export interface PageHead {
+    // (undocumented)
+    canonical?: RouteHeadValue;
+    // (undocumented)
+    description?: RouteHeadValue;
+    meta?: Readonly<Record<string, RouteHeadValue>>;
+    // (undocumented)
+    title?: RouteHeadValue;
+}
+
+// @public (undocumented)
+export type RouteHeadValue = string | ((params: Record<string, string>) => string | undefined);
 
 // @public (undocumented)
 export interface RouteMatch {

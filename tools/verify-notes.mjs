@@ -20,6 +20,15 @@ await runScript("notes", async ({ browser, check }) => {
       return Boolean(first);
     });
     check("列表条目已渲染", marked);
+    const initialHead = await page.evaluate(() => ({
+      title: document.title,
+      description: document.querySelector('meta[name="description"]')?.getAttribute("content") ?? null,
+    }));
+    check(
+      "首屏按路由设置 title 与 description",
+      initialHead.title === "收件箱 · NL Notes" && initialHead.description === "查看收件箱里最近的想法。",
+      JSON.stringify(initialHead),
+    );
 
     await page.getByRole("button", { name: "设置" }).click();
     await waitUntil(
@@ -40,6 +49,15 @@ await runScript("notes", async ({ browser, check }) => {
     );
     const settingsHash = await page.evaluate(() => window.location.hash);
     check("go 把设置页写进 hash URL", settingsHash === "#/settings", settingsHash);
+    const settingsHead = await page.evaluate(() => ({
+      title: document.title,
+      description: document.querySelector('meta[name="description"]')?.getAttribute("content") ?? null,
+    }));
+    check(
+      "切设置页同步 title 与 description",
+      settingsHead.title === "设置 · NL Notes" && settingsHead.description === "修改设置中的名字。",
+      JSON.stringify(settingsHead),
+    );
 
     await page.goBack();
     await waitUntil(page, () => document.querySelectorAll(".nl-item").length === 3, "浏览器 Back 回到收件箱");
@@ -49,6 +67,7 @@ await runScript("notes", async ({ browser, check }) => {
         (await page.locator(".nl-item").count()) === 3,
       await page.evaluate(() => window.location.hash),
     );
+    check("Back 后文档头回到收件箱", (await page.evaluate(() => document.title)) === "收件箱 · NL Notes");
 
     await page.goForward();
     await waitUntil(
@@ -60,6 +79,7 @@ await runScript("notes", async ({ browser, check }) => {
       "浏览器 Forward 驱动路由回到设置页",
       (await page.evaluate(() => window.location.hash)) === "#/settings",
     );
+    check("Forward 后文档头回到设置页", (await page.evaluate(() => document.title)) === "设置 · NL Notes");
 
     await page.getByRole("button", { name: "收件箱" }).click();
     await waitUntil(page, () => document.querySelectorAll(".nl-item").length === 3, "切回收件箱");
@@ -102,6 +122,8 @@ await runScript("notes", async ({ browser, check }) => {
       (await page.evaluate(() => window.location.hash)) === "#/settings" &&
         (await page.locator(".nl-text").filter({ hasText: "设置" }).count()) > 0,
     );
+    const reloadTitle = await page.evaluate(() => document.title);
+    check("刷新后路由 title 仍同步", reloadTitle === "设置 · NL Notes", reloadTitle);
     check("全程无 JS 报错", errors.length === 0, errors.join(" | "));
   });
 });

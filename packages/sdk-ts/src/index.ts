@@ -435,8 +435,11 @@ export {
   type RouteMatch,
   type RouteResult,
   type RouteState,
+  type PageHead,
+  type RouteHeadValue,
   type ShellHandle,
 } from "./app.js";
+export { bindDocumentHead, type DocumentHeadBinding, type DocumentHeadTarget } from "./head.js";
 export {
   bindRouterHistory,
   type HistoryBinding,

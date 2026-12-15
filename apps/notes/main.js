@@ -8,6 +8,7 @@ import {
 import { basicKinds } from "../../packages/components-basic/dist/index.js";
 import {
   Sdk,
+  bindDocumentHead,
   bindRouterHistory,
   createApp,
   defineComponent,
@@ -92,8 +93,18 @@ const Shell = defineComponent({
   },
 });
 
-const InboxPage = definePage({ name: "notes/inbox", path: "/", component: Inbox });
-const SettingsPage = definePage({ name: "notes/settings", path: "/settings", component: Settings });
+const InboxPage = definePage({
+  name: "notes/inbox",
+  path: "/",
+  component: Inbox,
+  head: { title: "收件箱 · NL Notes", description: "查看收件箱里最近的想法。" },
+});
+const SettingsPage = definePage({
+  name: "notes/settings",
+  path: "/settings",
+  component: Settings,
+  head: { title: "设置 · NL Notes", description: "修改设置中的名字。" },
+});
 
 const app = createApp({ sdk, shell: Shell, routes: [InboxPage, SettingsPage] });
 
@@ -141,6 +152,7 @@ sdk.data({ notes: { items, name: "还没起名字" } });
 bindEvents(container, engine, host);
 observeResize(container, engine);
 observeViewport(engine);
+bindDocumentHead(app.router, document);
 bindRouterHistory(app.router, window, { mode: "hash" });
 void theme.start();
 render();

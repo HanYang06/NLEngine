@@ -7,12 +7,25 @@ export interface ShellHandle extends Handle {
   outlet: Handle;
 }
 
+export type RouteHeadValue = string | ((params: Record<string, string>) => string | undefined);
+
+/** 路由级文档头元数据；未写的字段回到绑定时的初始标题 / meta。 */
+export interface PageHead {
+  title?: RouteHeadValue;
+  description?: RouteHeadValue;
+  canonical?: RouteHeadValue;
+  /** 其它 `<meta name="..." content="...">`；`description` 也可写在这里。 */
+  meta?: Readonly<Record<string, RouteHeadValue>>;
+}
+
 export interface PageDefinition {
   readonly name: string;
   /** 可选的 URL 模式，例如 /users/:id；没有 path 的页面只能按 name 导航。 */
   readonly path?: string;
   readonly component?: ComponentDefinition;
   readonly load?: () => Promise<ComponentDefinition>;
+  /** 文档头元数据；DOM 侧由 bindDocumentHead 应用到 document。 */
+  readonly head?: PageHead;
 }
 
 export function definePage(def: PageDefinition): PageDefinition {
