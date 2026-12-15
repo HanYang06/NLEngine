@@ -33,7 +33,7 @@ doc = sdk.document(root, data={"ideas": {"feed": []}})
 ```
 
 发消息（每条自动带 `base`）：`install` / `replace` / `insert` / `patch` / `remove` / `move` / `data` / `activate`。
-收消息：`receive(msg)` 之后用 `on_event` / `on_fault` / `on_resync` / `on_geometry` 注册回调。
+收消息：`receive(msg)` 之后用 `on_event` / `on_fault` / `on_resync` / `on_geometry` 注册回调。事件 dict 与 TS 的 `EventMessage` 同形；从集合实例冒出的 `event` 额外带 `collectionId`（集合节点 id）与 `itemKey`（稳定条目 key）。
 
 示例见 `example.py`：
 

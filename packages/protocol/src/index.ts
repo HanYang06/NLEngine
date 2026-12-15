@@ -122,6 +122,10 @@ export interface EventMessage {
   nodeId: Id;
   /** 最初被点中的节点；可能和 nodeId 不同。 */
   targetId?: Id;
+  /** 事件来自集合实例时，最近一层集合节点的 id；target 不在集合实例内时不出现。 */
+  collectionId?: Id;
+  /** 事件来自集合实例时，该实例的稳定条目 key（collection.key 的值，不是下标）。 */
+  itemKey?: string;
   type: string;
   action: string;
   value?: string;
@@ -216,16 +220,7 @@ export type InboundMessage =
 export type OutboundMessage =
   | { t: "version"; v: number }
   | ({ t: "viewport" } & ViewportInfo)
-  | {
-      t: "event";
-      nodeId: Id;
-      targetId?: Id;
-      type: string;
-      action: string;
-      value?: string;
-      prevent?: boolean;
-      payload?: EventPayload;
-    }
+  | ({ t: "event" } & EventMessage)
   | { t: "fault"; code: string; message: string }
   | { t: "resync"; expect: number }
   | { t: "geometry"; nodeId: Id; x: number; y: number; width: number; height: number };

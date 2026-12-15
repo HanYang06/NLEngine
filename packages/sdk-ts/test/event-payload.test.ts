@@ -35,6 +35,22 @@ describe("SDK 事件载荷", () => {
     });
   });
 
+  it("receive(event) 保留集合实例的 collectionId 与 itemKey", () => {
+    const sdk = new Sdk();
+    const seen: unknown[] = [];
+    sdk.onEvent((e) => seen.push(e));
+    sdk.receive({
+      t: "event",
+      nodeId: "a".repeat(16),
+      targetId: "b".repeat(16),
+      collectionId: "c".repeat(16),
+      itemKey: "task-42",
+      type: "click",
+      action: "action.open",
+    });
+    expect(seen[0]).toMatchObject({ collectionId: "c".repeat(16), itemKey: "task-42" });
+  });
+
   it("SdkNode.on 接受 EventType 中的事件名，拒绝未知事件名", () => {
     const sdk = new Sdk();
     const node = sdk.button({

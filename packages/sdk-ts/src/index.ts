@@ -32,6 +32,10 @@ type WithoutBase<T> = T extends unknown ? Omit<T, "base"> : never;
 export interface SdkEvent {
   nodeId: string;
   targetId?: string;
+  /** 事件来自集合实例时的集合节点 id。 */
+  collectionId?: string;
+  /** 事件来自集合实例时的稳定条目 key。 */
+  itemKey?: string;
   type: string;
   action: string;
   value?: string;
@@ -328,6 +332,8 @@ export class Sdk {
           h({
             nodeId: m.nodeId,
             ...(m.targetId !== undefined ? { targetId: m.targetId } : {}),
+            ...(m.collectionId !== undefined ? { collectionId: m.collectionId } : {}),
+            ...(m.itemKey !== undefined ? { itemKey: m.itemKey } : {}),
             type: m.type,
             action: m.action,
             ...(m.value !== undefined ? { value: m.value } : {}),

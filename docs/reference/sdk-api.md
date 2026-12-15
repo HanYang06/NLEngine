@@ -25,6 +25,8 @@ const sdk = new Sdk({ newId? });
 
 收消息：`receive(msg)` 之后用 `onEvent` / `onFault` / `onResync` / `onGeometry` / `onViewport` 注册回调（各自返回退订函数，另有对应的 `offX`）；`version` 是引擎回执的当前版本。节点的 `on` 事件名在 TS 中限定为 `EventType`，拼错事件名编译期报错；运行时仍会记 `fault("event")`。
 
+集合实例内的事件额外带 `collectionId` / `itemKey`；TS 的 `SdkEvent` 和 Python 回调收到的 dict 都会保留这两个字段（见 [events.md](events.md)）。
+
 断点：`BREAKPOINTS` 是 `{ md: 640, lg: 1024 }`，`breakpointOf(width)` 返回 `sm` / `md` / `lg`。CSS 媒体查询里必须写同样的字面量（自定义属性不能进媒体条件），`packages/sdk-ts/test/responsive.test.ts` 会核对两边一致。
 
 ### 自定义 kind

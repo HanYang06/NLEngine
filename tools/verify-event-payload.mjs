@@ -318,6 +318,131 @@ await runScript("event-payload", async ({ browser, check }) => {
       JSON.stringify(synthetic),
     );
 
+    const collectionIdentity = await page.evaluate(async () => {
+      const { Engine, DomHost, bindEvents } = await import("/packages/engine/dist/index.js");
+      const host = new DomHost();
+      const container = document.createElement("div");
+      container.id = "p701-probe";
+      container.style.cssText =
+        "position:fixed;left:320px;top:12px;width:240px;z-index:2147483647;background:#fff;border:1px solid #888;";
+      document.body.appendChild(container);
+      const events = [];
+      const faults = [];
+      let next = 0x700;
+      const engine = new Engine({
+        host,
+        container,
+        onFault: (e) => faults.push(e.name + ":" + e.message),
+        newId: () => (next++).toString(16).padStart(16, "0"),
+      });
+      engine.onOutbound((m) => {
+        if (m.t !== "event") return;
+        events.push({
+          nodeId: m.nodeId,
+          targetId: m.targetId,
+          collectionId: m.collectionId,
+          itemKey: m.itemKey,
+          action: m.action,
+        });
+      });
+      engine.install({
+        schema: "nlframework.tree/1",
+        version: 1,
+        data: {
+          feed: [
+            { id: "a", title: "甲" },
+            { id: "b", title: "乙" },
+          ],
+        },
+        root: {
+          id: "0000000000000c01",
+          kind: "column",
+          order: 0,
+          layout: [
+            {
+              id: "0000000000000c02",
+              kind: "list",
+              order: 10,
+              collection: {
+                source: "feed",
+                key: "id",
+                templates: {
+                  item: {
+                    id: "0000000000000c03",
+                    kind: "button",
+                    order: 0,
+                    settings: { text: "" },
+                    bind: { text: "item.title" },
+                    on: { click: "item.open" },
+                  },
+                },
+              },
+            },
+          ],
+        },
+      });
+      bindEvents(container, engine, host);
+      const list = container.querySelector('[data-nl-id="0000000000000c02"]');
+      const beforeIds = [...list.children].map((el) => el.getAttribute("data-nl-id"));
+      const aButton = list.children[0];
+      const click = () => {
+        aButton.click();
+        return events[events.length - 1];
+      };
+      const first = click();
+      engine.applyData({
+        feed: [
+          { id: "b", title: "乙" },
+          { id: "a", title: "甲" },
+        ],
+      });
+      const afterIds = [...list.children].map((el) => el.getAttribute("data-nl-id"));
+      const aReused = list.children[1] === aButton;
+      const aAgain = click();
+      const bButton = list.children[0];
+      bButton.click();
+      const b = events[events.length - 1];
+      const aLast = click();
+      return {
+        faults,
+        first,
+        aAgain,
+        b,
+        aLast,
+        beforeIds,
+        afterIds,
+        aReused,
+      };
+    });
+    check(
+      "集合实例内 DOM click 的 event 带 collectionId 与 itemKey",
+      collectionIdentity.first.collectionId === "0000000000000c02" &&
+        collectionIdentity.first.itemKey === "a" &&
+        collectionIdentity.first.action === "item.open",
+      JSON.stringify(collectionIdentity.first),
+    );
+    check(
+      "数据重排后同一个条目节点复用，再次 click 的 itemKey 与节点 id 不变",
+      collectionIdentity.aReused &&
+        JSON.stringify(collectionIdentity.afterIds) ===
+          JSON.stringify(collectionIdentity.beforeIds.slice().reverse()) &&
+        collectionIdentity.aAgain.itemKey === "a" &&
+        collectionIdentity.aAgain.nodeId === collectionIdentity.first.nodeId &&
+        collectionIdentity.aLast.itemKey === "a" &&
+        collectionIdentity.aLast.collectionId === "0000000000000c02",
+      JSON.stringify(collectionIdentity),
+    );
+    check(
+      "数据重排后新首条目的 DOM click 带自己的 itemKey",
+      collectionIdentity.b.itemKey === "b" && collectionIdentity.b.nodeId !== collectionIdentity.first.nodeId,
+      JSON.stringify(collectionIdentity),
+    );
+    check(
+      "集合事件身份回归没有 fault",
+      collectionIdentity.faults.length === 0,
+      JSON.stringify(collectionIdentity.faults),
+    );
+
     const faults = await page.evaluate(() => window.__p908.faults);
     check(
       "pointerenter/pointerleave handler 安装与派发没有 fault",

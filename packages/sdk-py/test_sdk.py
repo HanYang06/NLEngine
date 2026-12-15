@@ -141,6 +141,23 @@ class MessageTest(unittest.TestCase):
         self.assertEqual(resyncs, [7])
         self.assertEqual(len(geometry), 1)
 
+    def test_receive_event_preserves_collection_identity(self):
+        events = []
+        self.sdk.on_event(events.append)
+        self.sdk.receive(
+            {
+                "t": "event",
+                "nodeId": "button",
+                "targetId": "button",
+                "collectionId": "list-1",
+                "itemKey": "task-42",
+                "type": "click",
+                "action": "action.open",
+            }
+        )
+        self.assertEqual(events[0]["collectionId"], "list-1")
+        self.assertEqual(events[0]["itemKey"], "task-42")
+
 
 class FocusScrollMessageTest(unittest.TestCase):
     def test_focus_and_scroll_to(self):

@@ -25,6 +25,15 @@
 
 表单控件是受控快照：`settings.value` / `settings.checked` 是应用给的期望值，用户事件里的 `payload.value` / `payload.checked` 是建议的新状态；引擎不私藏表单状态，应用收到事件后再 patch 回去。`radio` 与 `select` 的选项按 value 复用，value/disabled 变化不重建 option/input 元素。
 
+## 集合实例事件的条目身份
+
+集合条目里的节点（实例根及其子孙）触发的事件，在 `EventMessage` 顶层多两个可选字段：
+
+- `collectionId`：拥有这个节点的集合节点 id。
+- `itemKey`：该实例对应数据项的 key（`collection.key` 声明的字段值），不是数组下标。
+
+两个字段只在事件目标位于某个集合实例内时出现，跟的是 target 的身份：事件冒泡到实例外、直到根节点，处理器的 `nodeId` 会变，但这两个字段不变；嵌套集合取最近一层集合实例。集合容器节点本身不属于它自己的任何条目实例。数据重排或更新不会改变同一条目的 `itemKey`，条目节点和实例根保持原有身份。`onEvent` 收到的 `EventMessage`、出站 `event` 消息和 TS 的 `SdkEvent` 都有这两个字段；Python `on_event` 收到的 dict 原样带这两个键。它们不在 `payload` 里。
+
 `Engine.dispatch(nodeId, type, value?, payload?)` 接受同一个结构；`onEvent` 与 `OutboundMessage` 都会带上它。除 enter/leave 类事件外，事件从 target 向根依次交给沿途所有绑定了该事件的节点；`{ action, prevent, stop }` 中 `prevent` 只请求阻止浏览器默认行为，`stop: true` 在当前处理器之后停止向上冒泡。`dispatch` 的返回值表示沿途是否有 `prevent`。
 
 ## 焦点与滚动命令
