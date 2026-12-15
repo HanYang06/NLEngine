@@ -11,3 +11,4 @@ apps/remote/shot*.png
 apps/notes/shot*.png
 coverage/
 test-results/
+api/_temp/

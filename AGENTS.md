@@ -32,7 +32,7 @@ NLFramework (NL for short) is a UI framework; the engine is its runtime core. It
 - Full local gate: `npm run check` (build, typecheck, lint, format, themes, docs, API, packages, coverage). Clean-tree CI reproduction: `npm run check:ci`.
 - Real-browser acceptance: `npm run verify:all` after `npm run build`. It needs local Edge/Chrome or `NL_BROWSER`; `NL_SKIP_PY=1` skips Python. Use the targeted `verify:*` script while iterating.
 - Contracts: `npm run gen` regenerates artifacts from `schema/tree/kinds.json`. `npm run check:generated` passes only when schema and generated files have no uncommitted changes, so run it on a clean tree after committing them.
-- Targeted checks: `npm run check:docs`, `npm run check:api`, `npm run check:packages`, `npm run check:themes`, `npm run check:generated`.
+- Targeted checks: `npm run check:docs`, `npm run check:api`, `npm run check:publint`, `npm run check:knip`, `npm run check:packages`, `npm run check:themes`, `npm run check:generated`.
 
 ## Non-negotiables
 

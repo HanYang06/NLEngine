@@ -1,0 +1,12 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": ["apps/*/*.html"],
+  "project": [
+    "packages/*/src/**/*.ts",
+    "packages/*/test/**/*.ts",
+    "apps/**/*.{js,mjs,html}",
+    "tools/**/*.mjs"
+  ],
+  "ignore": ["tools/vendor/**", "**/generated/**", "packages/create-nlframework/templates/**"],
+  "ignoreExportsUsedInFile": true
+}

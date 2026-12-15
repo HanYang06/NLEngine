@@ -6,3 +6,4 @@ apps/**/*.png
 schema/**/*.json
 tools/vendor/
 **/generated/**
+api/

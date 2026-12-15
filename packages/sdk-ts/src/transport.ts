@@ -7,7 +7,7 @@ export interface SdkSocket {
 }
 
 export interface AttachSdkOptions {
-  /** 引擎要求重来时，用它重发整棵树（一般是 () => sdk.install(doc())） */
+  /** 引擎要求重来时，用它重发整棵树（一般是 `() => sdk.install(doc())`） */
   reinstall?: () => void;
 }
 

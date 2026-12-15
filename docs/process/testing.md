@@ -21,6 +21,7 @@
 - `npm test`：单测；`npm run test:coverage` 带 v8 覆盖率与阈值。
 - `npm run verify:all`：全部端到端脚本顺序跑；`NL_SKIP_PY=1` 跳过 Python。
 - `npm run verify:foundation`：基础契约 fixture（载荷、表单焦点、a11y 名称、slot / grid / 定位），并用 dev-only 的 `tools/vendor/axe.min.js` 检查 0 critical。
+- `npm run check:api`：用 API Extractor 比对 `api/*.api.md` 报告；有意改 API 后运行 `npm run update:api` 并审阅差异。`npm run check:publint`：用 publint 检查六个包的发布导出。`npm run check:knip`：用 knip 查未使用文件和导出（`.knip.json`；脚手架模板由 `verify:scaffold` 覆盖，不在此扫描内）。`npm run check:workflows`：用 `@action-validator/cli` 校验 workflow YAML。
 - 找不到浏览器时以退出码 2 提示设置 `NL_BROWSER`。
 
 ## 覆盖率口径
@@ -51,6 +52,24 @@
 - `e2e`：Windows（Edge）与 Ubuntu（Chrome）；build 后跑 `verify:all`，失败上传截图。
 - 触发：push 到 main、pull_request、手动；PR 上会取消同一分支的旧任务。
 
+## GitHub 原生自动化
+
+- Dependabot：`.github/dependabot.yml` 每周更新 npm 与 github-actions；仓库已启用 Dependabot alerts 与 security updates。
+- `.github/workflows/dependency-review.yml`：PR 依赖变更审查；`high` 阻断，失败时在 PR 留摘要。
+- `.github/workflows/pr-title.yml`：PR 标题必须是 Conventional Commits（Dependabot PR 跳过）；不再等发布时才检查。
+- `.github/workflows/dependabot-auto-merge.yml`：Dependabot 的 patch / minor PR 在所有必需检查通过后自动 squash 合入；major 不自动合并。
+- `.github/workflows/scorecard.yml`：每周 OpenSSF Scorecard 扫描并上传 SARIF 到 code scanning。
+- Actions 固定到 commit SHA，由 Dependabot 的 github-actions 更新跟随升级；`npm run check:workflows` 校验 workflow YAML。
+- 仓库设置：allow auto-merge / update branch / delete branch on merge 已开；Dependabot alerts 与 security updates 已开。`main` 的必需检查已加上 CodeQL（三种语言与汇总）、Dependency review、Validate PR title。
+- PR #48 已验证：CodeQL、Dependency review、Validate PR title 与实际 CI 检查通过；Dependabot auto-merge 在普通 PR 上按预期跳过。
+
+## 安全扫描
+
+- 仓库启用 GitHub 原生 **CodeQL code scanning**（default setup，`security-extended` 查询套件）：覆盖 `actions` / `javascript-typescript` / `python`，在 push 到 `main`、pull request 和每周计划时运行；首轮结果见 [run 49529594729](https://github.com/HanYang06/NLFramework/actions/runs/49529594729)。
+- 告警在 [Security → Code scanning](https://github.com/HanYang06/NLFramework/security/code-scanning) 查看。首轮已经报出 `js/polynomial-redos` 与 `js/prototype-pollution-*` 告警，是否成立仍需人工研判。
+- CodeQL 不是 `npm run check` 的一部分，也不替代单测、真浏览器验收和人工审计：它只找静态可识别的漏洞模式，查不出业务授权和所有运行时输入边界。依赖风险仍由 Dependabot 与 `npm audit --audit-level=critical` 覆盖。
+- 安全报告走 [SECURITY.md](../../SECURITY.md) 的私密入口；公开 issue / PR 不放利用细节。
+
 ## 加一个测试
 
 1. 引擎语义放 `packages/engine/test/`，用 `FakeHost`；不要引入 jsdom。
@@ -62,7 +81,6 @@
 ## 已知缺口
 
 - `host-dom.ts` 没有单测，只有 e2e；axe 只在 `verify:foundation` 跑，真机走查还没有自动化。
-- API 快照只锁导出名，不锁签名；类型级契约仍靠 `tsc`。
 - 没有视觉回归与 Firefox / WebKit 矩阵。
 
 ## 相关

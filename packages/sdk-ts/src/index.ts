@@ -95,7 +95,7 @@ function randomId(): string {
 }
 
 /**
- * 每种 kind 一个便捷方法：sdk.button({ text: "保存" })。
+ * 每种 kind 一个便捷方法：`sdk.button({ text: "保存" })`。
  * 这里故意用「类 + 接口合并」——方法是从 kinds.json 生成的，
  * 手写一遍 11 个方法只会多一份要对齐的契约。
  */

@@ -1,5 +1,4 @@
 import type { SettingType } from "./generated/kinds.js";
-import type { Node } from "./types.js";
 import { EVENT_TYPES } from "@hanyang06/protocol";
 import { unsafePathSegment } from "./store.js";
 
@@ -432,8 +431,4 @@ export function validateTree(
     }
   }
   return issues;
-}
-
-export function isNodeRecord(value: unknown): value is Node {
-  return isRecord(value) && typeof value.id === "string" && typeof value.kind === "string";
 }

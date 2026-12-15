@@ -33,13 +33,13 @@ Before editing, be able to state: what behavior changes, why, how it will be ver
 | Browser behavior: events, focus, IME, geometry, viewport, modal | `packages/engine/src/host-dom.ts` and `packages/engine/src/host.ts` | FakeHost support, core tests, and real-browser coverage under `tools/verify*.mjs`. |
 | A built-in kind | `schema/tree/kinds.json`, then `packages/engine/src/kinds.ts` and `packages/engine/styles/base.css` | Run `npm run gen`; add registry/behavior tests and docs. Follow `docs/reference/kinds.md` as the checklist. |
 | A basic or domain-specific kind | `packages/components-basic/` or the consuming app via `defineKind` | Keep it out of the engine core unless it is a primitive. Do not duplicate a contract already in `kinds.json`. |
-| TypeScript SDK | `packages/sdk-ts/src/` | Tests in `packages/sdk-ts/test/`; public exports affect `api/*.txt` and `docs/reference/api.md`. |
+| TypeScript SDK | `packages/sdk-ts/src/` | Tests in `packages/sdk-ts/test/`; public exports affect `api/*.api.md` and `docs/reference/api.md`. |
 | Python SDK | `packages/sdk-py/` | Keep promised cross-language rules aligned; verify with `npm run test:py` and `npm run verify:py` when relevant. |
 | Demos and examples | `apps/*` | The target `tools/verify*.mjs`; update README if a new `verify:*` script appears. |
 | Tooling and gates | `tools/`, `package.json`, `.github/workflows/ci.yml` | Negative tests under `tools/test/`; do not loosen a gate without a failing fixture and a clear reason. |
 | Internal docs | `docs/` (`reference/`, `design/`, `process/`, `history/`) | Register every new doc in `docs/README.md`. Follow `docs/process/writing.md`. Keep status and backlog in their single homes. |
 
-TypeScript SDK public exports are snapshot-checked. When they change, update `docs/reference/api.md` for every new public value and run `npm run check:api -- --update`, then review the snapshot diff.
+Public API declarations are checked by Microsoft API Extractor reports in `api/*.api.md`. When they change, update `docs/reference/api.md` for every new public value and run `npm run update:api`, then review the report diff. `npm run check:api` fails on unreviewed API changes.
 
 ## Change recipes
 
@@ -51,7 +51,7 @@ Read [references/change-recipes.md](references/change-recipes.md) only for the r
 - Generate contracts: `npm run gen`. Build packages: `npm run build`.
 - Full local gate: `npm run check`. Clean reproduction: `npm run check:ci`.
 - Targeted browser acceptance after building: `npm run verify:notes`, `npm run verify:responsive`, or the script for the changed area; `npm run verify:all` runs the full set.
-- Docs and metadata gates: `npm run check:docs`, `npm run check:api`, `npm run check:packages`, `npm run check:themes`.
+- Docs and metadata gates: `npm run check:docs`, `npm run check:api`, `npm run check:publint`, `npm run check:packages`, `npm run check:themes`.
 
 `npm test` reads package sources through Vitest aliases and does not need `dist/`. `apps/*` and every `verify*` script read built output, so build first. Browser scripts use a real local Edge/Chrome or `NL_BROWSER`; a missing browser exits with code 2.
 
