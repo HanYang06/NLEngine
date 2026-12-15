@@ -9,6 +9,7 @@ import { basicKinds } from "../../packages/components-basic/dist/index.js";
 import {
   Sdk,
   bindDocumentHead,
+  bindRouteTransitions,
   bindRouterHistory,
   createApp,
   defineComponent,
@@ -53,7 +54,7 @@ const Inbox = defineComponent({
   name: "notes/inbox",
   create(ui) {
     const root = ui.column({ class: "page grow", slot: { gap: 10 } });
-    ui.text({ text: "收件箱", kind: "title" }).addTo(root);
+    ui.text({ text: "收件箱", kind: "title", a11y: { role: "heading", level: 1 } }).addTo(root);
     ui.list({
       class: "grow",
       collection: sdk.collection({ source: "notes.items", key: "id", templates: { item: itemTemplate } }),
@@ -67,7 +68,7 @@ const Settings = defineComponent({
   name: "notes/settings",
   create(ui) {
     const root = ui.column({ class: "page grow", slot: { gap: 10 } });
-    ui.text({ text: "设置", kind: "title" }).addTo(root);
+    ui.text({ text: "设置", kind: "title", a11y: { role: "heading", level: 1 } }).addTo(root);
     ui.text({ class: "hint", text: "", bind: { text: "notes.name" } }).addTo(root);
     ui.input({
       placeholder: "你的名字",
@@ -153,6 +154,7 @@ bindEvents(container, engine, host);
 observeResize(container, engine);
 observeViewport(engine);
 bindDocumentHead(app.router, document);
+bindRouteTransitions(app.router, window);
 bindRouterHistory(app.router, window, { mode: "hash" });
 void theme.start();
 render();

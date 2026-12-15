@@ -441,6 +441,12 @@ export {
 } from "./app.js";
 export { bindDocumentHead, type DocumentHeadBinding, type DocumentHeadTarget } from "./head.js";
 export {
+  bindRouteTransitions,
+  type RouteTransitionBinding,
+  type RouteTransitionOptions,
+  type RouteTransitionTarget,
+} from "./transitions.js";
+export {
   bindRouterHistory,
   type HistoryBinding,
   type HistoryMode,

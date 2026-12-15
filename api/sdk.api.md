@@ -60,6 +60,9 @@ export function bindDocumentHead(router: Router, target: DocumentHeadTarget): Do
 // @public
 export function bindRouterHistory(router: Router, target: HistoryTarget, options?: HistoryOptions): HistoryBinding;
 
+// @public
+export function bindRouteTransitions(router: Router, target: RouteTransitionTarget, options?: RouteTransitionOptions): RouteTransitionBinding;
+
 // @public (undocumented)
 export type Breakpoint = "sm" | "md" | "lg";
 
@@ -390,6 +393,23 @@ export interface RouteState {
     // (undocumented)
     readonly params: Record<string, string>;
 }
+
+// @public (undocumented)
+export interface RouteTransitionBinding {
+    stop(): void;
+}
+
+// @public (undocumented)
+export interface RouteTransitionOptions {
+    announce?: false | "polite" | "assertive";
+    announceText?: (state: RouteState) => string;
+    focus?: boolean;
+    focusSelector?: string;
+    scroll?: boolean;
+}
+
+// @public
+export type RouteTransitionTarget = Pick<Window, "document" | "scrollTo">;
 
 // Warning: (ae-forgotten-export) The symbol "SdkBuilders" needs to be exported by the entry point index.d.ts
 //

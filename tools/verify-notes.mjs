@@ -29,6 +29,25 @@ await runScript("notes", async ({ browser, check }) => {
       initialHead.title === "收件箱 · NL Notes" && initialHead.description === "查看收件箱里最近的想法。",
       JSON.stringify(initialHead),
     );
+    const initialA11y = await page.evaluate(() => ({
+      focus: document.activeElement?.tagName ?? "",
+      live: document.querySelector("[data-nl-route-announcer]")?.textContent ?? null,
+    }));
+    check(
+      "初始加载不抢焦点、不播报",
+      initialA11y.focus === "BODY" && initialA11y.live === "",
+      JSON.stringify(initialA11y),
+    );
+    const scrollStart = await page.evaluate(() => {
+      document.body.style.minHeight = "2200px";
+      window.scrollTo(0, 480);
+      return {
+        y: window.scrollY,
+        height: document.documentElement.scrollHeight,
+        viewport: window.innerHeight,
+      };
+    });
+    check("测试前窗口可以滚到非顶部", scrollStart.y > 0, JSON.stringify(scrollStart));
 
     await page.getByRole("button", { name: "设置" }).click();
     await waitUntil(
@@ -49,6 +68,26 @@ await runScript("notes", async ({ browser, check }) => {
     );
     const settingsHash = await page.evaluate(() => window.location.hash);
     check("go 把设置页写进 hash URL", settingsHash === "#/settings", settingsHash);
+    const afterNavA11y = await page.evaluate(() => ({
+      scrollY: window.scrollY,
+      focusText: document.activeElement?.textContent?.trim() ?? "",
+      focusRole: document.activeElement?.getAttribute("role") ?? null,
+      live: document.querySelector("[data-nl-route-announcer]")?.textContent ?? null,
+      liveMode: document.querySelector("[data-nl-route-announcer]")?.getAttribute("aria-live") ?? null,
+    }));
+    check(
+      "切页后窗口回顶，焦点落到新页标题，aria-live 播报新标题",
+      afterNavA11y.scrollY === 0 &&
+        afterNavA11y.focusRole === "heading" &&
+        afterNavA11y.focusText === "设置" &&
+        afterNavA11y.live === "设置 · NL Notes" &&
+        afterNavA11y.liveMode === "polite",
+      JSON.stringify(afterNavA11y),
+    );
+    await page.evaluate(() => {
+      document.body.style.minHeight = "";
+      window.scrollTo(0, 0);
+    });
     const settingsHead = await page.evaluate(() => ({
       title: document.title,
       description: document.querySelector('meta[name="description"]')?.getAttribute("content") ?? null,
@@ -68,6 +107,15 @@ await runScript("notes", async ({ browser, check }) => {
       await page.evaluate(() => window.location.hash),
     );
     check("Back 后文档头回到收件箱", (await page.evaluate(() => document.title)) === "收件箱 · NL Notes");
+    const backA11y = await page.evaluate(() => ({
+      focusText: document.activeElement?.textContent?.trim() ?? "",
+      live: document.querySelector("[data-nl-route-announcer]")?.textContent ?? null,
+    }));
+    check(
+      "Back 后焦点和播报回到收件箱标题",
+      backA11y.focusText === "收件箱" && backA11y.live === "收件箱 · NL Notes",
+      JSON.stringify(backA11y),
+    );
 
     await page.goForward();
     await waitUntil(
@@ -80,6 +128,15 @@ await runScript("notes", async ({ browser, check }) => {
       (await page.evaluate(() => window.location.hash)) === "#/settings",
     );
     check("Forward 后文档头回到设置页", (await page.evaluate(() => document.title)) === "设置 · NL Notes");
+    const forwardA11y = await page.evaluate(() => ({
+      focusText: document.activeElement?.textContent?.trim() ?? "",
+      live: document.querySelector("[data-nl-route-announcer]")?.textContent ?? null,
+    }));
+    check(
+      "Forward 后焦点和播报回到设置标题",
+      forwardA11y.focusText === "设置" && forwardA11y.live === "设置 · NL Notes",
+      JSON.stringify(forwardA11y),
+    );
 
     await page.getByRole("button", { name: "收件箱" }).click();
     await waitUntil(page, () => document.querySelectorAll(".nl-item").length === 3, "切回收件箱");
