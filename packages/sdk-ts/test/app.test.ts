@@ -84,14 +84,97 @@ describe("App / Router / Outlet", () => {
     expect(app.router.current?.handle.node.settings?.text).toBe("shared");
   });
 
-  it("fallback 和 onChange", async () => {
+  it("fallback 和 onChange：goPath 明确返回未匹配并标记用了 fallback", async () => {
     const sdk = new Sdk();
     const app = createApp({ sdk, shell: ShellDef, routes: [HomePage], fallback: NotFoundPage });
     const states: string[] = [];
     app.router.onChange((state) => states.push(state?.page.name ?? "none"));
-    await app.goPath("/does-not-exist");
+    const result = await app.goPath("/does-not-exist");
+    expect(result).toMatchObject({ matched: false, usedFallback: true });
+    expect(result.state?.page.name).toBe("app/404");
+    expect(result.handle).toBe(result.state?.handle);
     expect(app.router.current?.page.name).toBe("app/404");
     expect(states).toEqual(["app/404"]);
+  });
+
+  it("initial 路径在 createApp 返回时已同步得到首屏，ready 给出 matched 结果", async () => {
+    const sdk = new Sdk();
+    const app = createApp({
+      sdk,
+      shell: ShellDef,
+      routes: [HomePage, UserPage],
+      fallback: NotFoundPage,
+      initial: "/users/42",
+    });
+    expect(app.router.current?.page.name).toBe("app/user");
+    expect(app.router.current?.params).toEqual({ id: "42" });
+    expect(app.router.current?.handle.node.settings?.text).toBe("user-42");
+    expect(app.ready).toBeInstanceOf(Promise);
+    const result = await app.ready!;
+    expect(result).toMatchObject({ matched: true, usedFallback: false });
+    expect(result.state).toBe(app.router.current);
+    expect(result.handle).toBe(app.router.current?.handle);
+  });
+
+  it("initial 接受 PageDefinition；没有 initial 时 start() 默认去第一页", async () => {
+    const direct = createApp({
+      sdk: new Sdk(),
+      shell: ShellDef,
+      routes: [HomePage, UserPage],
+      initial: HomePage,
+    });
+    expect(direct.router.current?.page.name).toBe("app/home");
+    await direct.ready;
+
+    const app = createApp({ sdk: new Sdk(), shell: ShellDef, routes: [HomePage, UserPage] });
+    expect(app.router.current).toBeNull();
+    expect(app.ready).toBeNull();
+    const result = await app.start();
+    expect(result).toMatchObject({ matched: true, usedFallback: false });
+    expect(app.router.current?.page.name).toBe("app/home");
+  });
+
+  it("initial 指向懒加载页面时 ready 会等内容出现", async () => {
+    const sdk = new Sdk();
+    let loads = 0;
+    const LazyLanding = definePage({
+      name: "app/lazy",
+      path: "/lazy",
+      load: async () => {
+        loads++;
+        return HomeDef;
+      },
+    });
+    const app = createApp({ sdk, shell: ShellDef, routes: [HomePage, LazyLanding], initial: "/lazy" });
+    expect(app.router.current).toBeNull();
+    const result = await app.ready!;
+    expect(result.matched).toBe(true);
+    expect(loads).toBe(1);
+    expect(app.router.current?.page.name).toBe("app/lazy");
+    expect(app.router.current?.handle.node.settings?.text).toBe("home");
+  });
+
+  it("resolve 只匹配不改当前页；goPath 命中返回 matched 结果与句柄", async () => {
+    const app = createApp({ sdk: new Sdk(), shell: ShellDef, routes: [HomePage, UserPage] });
+    expect(app.router.resolve("/users/42")).toEqual({ page: UserPage, params: { id: "42" } });
+    expect(app.router.resolve("/missing")).toBeNull();
+    expect(app.router.current).toBeNull();
+
+    const result = await app.goPath("/users/42");
+    expect(result).toMatchObject({ matched: true, usedFallback: false });
+    expect(result.state).toBe(app.router.current);
+    expect(result.handle).toBe(app.router.current?.handle);
+    expect(app.router.current?.params).toEqual({ id: "42" });
+  });
+
+  it("goPath 未匹配且没有 fallback 时返回 notFound 结果并保持当前页", async () => {
+    const app = createApp({ sdk: new Sdk(), shell: ShellDef, routes: [HomePage, UserPage] });
+    await app.go("app/home");
+    const current = app.router.current;
+    const result = await app.goPath("/does-not-exist");
+    expect(result).toEqual({ matched: false, usedFallback: false, state: null, handle: null });
+    expect(app.router.current).toBe(current);
+    expect(app.router.current?.page.name).toBe("app/home");
   });
 
   it("lazy load 只执行一次", async () => {

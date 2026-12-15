@@ -28,6 +28,27 @@ export interface RouteState {
   readonly handle: Handle;
 }
 
+export interface RouteMatch {
+  readonly page: PageDefinition;
+  readonly params: Record<string, string>;
+}
+
+/** `goPath` / `start` 的导航结果。`matched` 只看 routes 是否命中，fallback 不算命中。 */
+export type RouteResult =
+  | {
+      readonly matched: true;
+      readonly usedFallback: false;
+      readonly state: RouteState;
+      readonly handle: Handle;
+    }
+  | {
+      readonly matched: false;
+      readonly usedFallback: true;
+      readonly state: RouteState;
+      readonly handle: Handle;
+    }
+  | { readonly matched: false; readonly usedFallback: false; readonly state: null; readonly handle: null };
+
 /**
  * 位置：页面槽常驻在这里，换页只调引擎的 `activate`。
  * 槽和元素都由引擎收着，切回来是同一批元素，焦点与滚动也还在。
@@ -93,7 +114,10 @@ export class Router {
     this.pages = [...pages, ...(fallback && !pages.includes(fallback) ? [fallback] : [])];
   }
 
-  /** 建页面槽、挂到位置，然后一次性 mount。由 App 在构造时调用。 */
+  /**
+   * 建页面槽、挂到位置，然后一次性 mount。`active` 只决定先激活哪个页面槽，
+   * 不会创建页面内容；要内容请接着 go / goPath / start。由 App 在构造时调用。
+   */
   install(active?: PageDefinition): void {
     for (const page of this.pages) {
       const slot = this.ui.page({ title: page.name, route: page.path ?? "/" + page.name });
@@ -138,14 +162,44 @@ export class Router {
     return entry.content;
   }
 
-  async goPath(path: string): Promise<Handle> {
+  /** 只按 path 模式找页面，不导航、不改 current；找不到返回 null。 */
+  resolve(path: string): RouteMatch | null {
     for (const page of this.pages) {
       if (!page.path) continue;
       const params = matchPath(page.path, path);
-      if (params) return this.go(page.name, params);
+      if (params) return { page, params };
     }
-    if (this.fallback) return this.go(this.fallback.name, {});
-    throw new Error("没有匹配的页面：" + path);
+    return null;
+  }
+
+  async goPath(path: string): Promise<RouteResult> {
+    const match = this.resolve(path);
+    if (match) {
+      const handle = await this.go(match.page.name, match.params);
+      return { matched: true, usedFallback: false, state: this.current!, handle };
+    }
+    if (this.fallback) {
+      const handle = await this.go(this.fallback.name, {});
+      return { matched: false, usedFallback: true, state: this.current!, handle };
+    }
+    return { matched: false, usedFallback: false, state: null, handle: null };
+  }
+
+  /**
+   * 启动导航：不传目标时去 routes 的第一页；字符串以 / 开头按 path，
+   * 否则先按页面名找、找不到再按 path；也可以直接传 PageDefinition。
+   */
+  async start(target?: string | PageDefinition): Promise<RouteResult> {
+    let page: PageDefinition | undefined;
+    if (typeof target === "string") {
+      if (!target.startsWith("/")) page = this.pages.find((item) => item.name === target);
+      if (!page) return this.goPath(target);
+    } else {
+      page = target ?? this.pages[0];
+    }
+    if (!page) return { matched: false, usedFallback: false, state: null, handle: null };
+    const handle = await this.go(page.name, {});
+    return { matched: true, usedFallback: false, state: this.current!, handle };
   }
 }
 
@@ -154,12 +208,20 @@ export interface AppOptions {
   shell: ComponentDefinition<unknown, ShellHandle>;
   routes: readonly PageDefinition[];
   fallback?: PageDefinition;
+  /**
+   * 构造时自动开始的首屏路由：字符串以 `/` 开头按 path，否则先按页面名（找不到再按 path）；
+   * 也可以直接传 PageDefinition。不传则保持“先空着，调用 go / goPath / start 才出内容”的行为。
+   */
+  initial?: string | PageDefinition;
 }
 
 export class App {
   readonly ui: Ui;
   readonly shell: ShellHandle;
   readonly router: Router;
+  readonly initial: string | PageDefinition | undefined;
+  /** 构造时按 initial 启动的 Promise；没传 initial 时为 null。懒加载页面要等它。 */
+  readonly ready: Promise<RouteResult> | null;
 
   constructor(opts: AppOptions) {
     this.ui = createUi(opts.sdk);
@@ -171,13 +233,20 @@ export class App {
     this.ui.root.add(shell);
     this.router = new Router(this.ui, new Outlet(outlet), opts.routes, opts.fallback);
     this.router.install();
+    this.initial = opts.initial;
+    this.ready = opts.initial === undefined ? null : this.router.start(opts.initial);
+  }
+
+  /** 没有 initial 时显式启动（默认去 routes 第一页），或换一个初始目标。 */
+  start(initial?: string | PageDefinition): Promise<RouteResult> {
+    return this.router.start(initial ?? this.initial);
   }
 
   go(name: string, params: Record<string, string> = {}): Promise<Handle> {
     return this.router.go(name, params);
   }
 
-  goPath(path: string): Promise<Handle> {
+  goPath(path: string): Promise<RouteResult> {
     return this.router.goPath(path);
   }
 }

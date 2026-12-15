@@ -89,7 +89,7 @@ const Shell = defineComponent({
 const InboxPage = definePage({ name: "notes/inbox", path: "/", component: Inbox });
 const SettingsPage = definePage({ name: "notes/settings", path: "/settings", component: Settings });
 
-const app = createApp({ sdk, shell: Shell, routes: [InboxPage, SettingsPage] });
+const app = createApp({ sdk, shell: Shell, routes: [InboxPage, SettingsPage], initial: InboxPage });
 
 const navInbox = app.ui
   .button({ class: "nav-btn is-active", text: "收件箱", on: { click: "nav.inbox" } })
@@ -135,7 +135,6 @@ sdk.data({ notes: { items, name: "还没起名字" } });
 bindEvents(container, engine, host);
 observeResize(container, engine);
 observeViewport(engine);
-void app.go("notes/inbox");
 void theme.start();
 render();
 

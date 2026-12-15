@@ -20,11 +20,15 @@ export class App {
     // (undocumented)
     go(name: string, params?: Record<string, string>): Promise<Handle>;
     // (undocumented)
-    goPath(path: string): Promise<Handle>;
+    goPath(path: string): Promise<RouteResult>;
+    // (undocumented)
+    readonly initial: string | PageDefinition | undefined;
+    readonly ready: Promise<RouteResult> | null;
     // (undocumented)
     readonly router: Router;
     // (undocumented)
     readonly shell: ShellHandle;
+    start(initial?: string | PageDefinition): Promise<RouteResult>;
     // (undocumented)
     readonly ui: Ui;
 }
@@ -33,6 +37,7 @@ export class App {
 export interface AppOptions {
     // (undocumented)
     fallback?: PageDefinition;
+    initial?: string | PageDefinition;
     // (undocumented)
     routes: readonly PageDefinition[];
     // (undocumented)
@@ -289,6 +294,14 @@ export interface PageEntry {
 }
 
 // @public (undocumented)
+export interface RouteMatch {
+    // (undocumented)
+    readonly page: PageDefinition;
+    // (undocumented)
+    readonly params: Record<string, string>;
+}
+
+// @public (undocumented)
 export class Router {
     constructor(ui: Ui, outlet: Outlet, pages: readonly PageDefinition[], fallback?: PageDefinition | undefined);
     // (undocumented)
@@ -296,11 +309,31 @@ export class Router {
     // (undocumented)
     go(name: string, params?: Record<string, string>): Promise<Handle>;
     // (undocumented)
-    goPath(path: string): Promise<Handle>;
+    goPath(path: string): Promise<RouteResult>;
     install(active?: PageDefinition): void;
     // (undocumented)
     onChange(cb: (state: RouteState | null) => void): void;
+    resolve(path: string): RouteMatch | null;
+    start(target?: string | PageDefinition): Promise<RouteResult>;
 }
+
+// @public
+export type RouteResult = {
+    readonly matched: true;
+    readonly usedFallback: false;
+    readonly state: RouteState;
+    readonly handle: Handle;
+} | {
+    readonly matched: false;
+    readonly usedFallback: true;
+    readonly state: RouteState;
+    readonly handle: Handle;
+} | {
+    readonly matched: false;
+    readonly usedFallback: false;
+    readonly state: null;
+    readonly handle: null;
+};
 
 // @public (undocumented)
 export interface RouteState {

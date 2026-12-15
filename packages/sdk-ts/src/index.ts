@@ -432,6 +432,8 @@ export {
   definePage,
   type AppOptions,
   type PageDefinition,
+  type RouteMatch,
+  type RouteResult,
   type RouteState,
   type ShellHandle,
 } from "./app.js";
