@@ -45,6 +45,7 @@ NLFramework（简称 NL）是一个 UI 框架，引擎（`packages/engine`）是
 
 - 单测跑在假宿主上，不需要浏览器、也不需要先 build：`npm test`（具体条数以输出为准）
 - 端到端脚本跑真浏览器：`verify`、`verify:remote`、`verify:theme`、`verify:notes`、`verify:gallery`、`verify:responsive`、`verify:foundation`、`verify:enter-leave`、`verify:composition`、`verify:image`、`verify:event-payload`、`verify:py`；一次跑完用 `verify:all`
+- 安全扫描走 GitHub 原生 CodeQL（default setup，`security-extended`），告警在 [Security → Code scanning](https://github.com/HanYang06/NLFramework/security/code-scanning) 查看
 - 每项能力的实现状态、验证证据与缺口见 [docs/status.md](docs/status.md)
 
 ## 快速开始

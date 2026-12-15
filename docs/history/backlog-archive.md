@@ -130,3 +130,9 @@
 | P5-03 | schema 反例样本无入口且已过期；覆盖率无门槛；页面非法状态静默接受    | `schema/tree/invalid/`、`packages/sdk-ts/src/ui.ts`                   | 样本由 manifest 驱动；覆盖率有阈值与产物；`mergeData` 有测试；非法 pages/active 记 `fault(page)`    | 完成 |
 | P5-04 | e2e 脚本各写一套启动/重试/收尾；端口写死；Python SDK 无单测          | `tools/verify*.mjs`、`packages/sdk-py/`                               | 抽公共 harness 与失败截图；端口不冲突；`test:py` 全绿；TS/Python 的 order 规则一致                  | 完成 |
 | P5-05 | CI 重复跑测试、无覆盖率/产物/矩阵；依赖有 critical 告警              | `.github/workflows/ci.yml`、`package-lock.json`                       | unit/check/e2e 三类 job 与矩阵；失败有产物；`npm audit --audit-level=critical` 通过；文档与状态同步 | 完成 |
+
+## P10 安全扫描
+
+| 编号   | 问题                                             | 证据                                                                                                                                     | 验收                                                                                                                                      | 状态 |
+| ------ | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| P10-02 | 没有现成的安全扫描工具，手写门禁抓不到漏洞与风险 | GitHub Code scanning default setup（`security-extended`）；[首轮 run](https://github.com/HanYang06/NLFramework/actions/runs/49529594729) | 启用 GitHub CodeQL 并确认 `actions` / `javascript-typescript` / `python` 三种语言分析成功；告警在 Security → Code scanning 可见；文档同步 | 完成 |

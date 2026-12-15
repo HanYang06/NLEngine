@@ -17,6 +17,10 @@
 
 如果私密报告入口不可用，请在本仓库的 Security 页签找维护者联系方式，或先发一个不含细节的 issue 请维护者开私密渠道。
 
+## 自动安全扫描
+
+仓库启用 GitHub 原生 **CodeQL code scanning**（default setup，`security-extended` 查询套件），覆盖 `actions` / `javascript-typescript` / `python`；告警在 [Security → Code scanning](https://github.com/HanYang06/NLFramework/security/code-scanning) 查看。它只覆盖静态可识别的漏洞模式，不替代人工审计和攻击性测试。
+
 ## 范围
 
 - 引擎核心、协议、SDK、主题与脚手架包。

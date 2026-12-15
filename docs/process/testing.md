@@ -51,6 +51,13 @@
 - `e2e`：Windows（Edge）与 Ubuntu（Chrome）；build 后跑 `verify:all`，失败上传截图。
 - 触发：push 到 main、pull_request、手动；PR 上会取消同一分支的旧任务。
 
+## 安全扫描
+
+- 仓库启用 GitHub 原生 **CodeQL code scanning**（default setup，`security-extended` 查询套件）：覆盖 `actions` / `javascript-typescript` / `python`，在 push 到 `main`、pull request 和每周计划时运行；首轮结果见 [run 49529594729](https://github.com/HanYang06/NLFramework/actions/runs/49529594729)。
+- 告警在 [Security → Code scanning](https://github.com/HanYang06/NLFramework/security/code-scanning) 查看。首轮已经报出 `js/polynomial-redos` 与 `js/prototype-pollution-*` 告警，是否成立仍需人工研判。
+- CodeQL 不是 `npm run check` 的一部分，也不替代单测、真浏览器验收和人工审计：它只找静态可识别的漏洞模式，查不出业务授权和所有运行时输入边界。依赖风险仍由 Dependabot 与 `npm audit --audit-level=critical` 覆盖。
+- 安全报告走 [SECURITY.md](../../SECURITY.md) 的私密入口；公开 issue / PR 不放利用细节。
+
 ## 加一个测试
 
 1. 引擎语义放 `packages/engine/test/`，用 `FakeHost`；不要引入 jsdom。
