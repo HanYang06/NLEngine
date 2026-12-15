@@ -93,6 +93,13 @@ describe("suggestProjectName", () => {
     expect(suggestProjectName("My App!")).toBe("my-app");
     expect(suggestProjectName("___")).toBe(DEFAULT_TARGET);
   });
+
+  it("大量连字符不会触发多项式回溯，裁剪结果仍按 214 截断", () => {
+    const result = suggestProjectName("a" + "-".repeat(30000) + "b");
+    expect(result).toHaveLength(214);
+    expect(result.startsWith("a")).toBe(true);
+    expect(result.endsWith("-")).toBe(true);
+  });
 });
 
 describe("scaffold", () => {

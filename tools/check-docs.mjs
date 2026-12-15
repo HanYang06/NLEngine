@@ -174,9 +174,14 @@ export function checkDocs(root) {
   const archiveText = existsSync(archiveFile) ? readFileSync(archiveFile, "utf8") : "";
   const ids = new Set([...(backlogText + "\n" + archiveText).matchAll(/\bP[0-9]-\d\d\b/g)].map((m) => m[0]));
 
+  // 编号可以是 P 编号，也可以是新事项的描述性 slug（见 backlog 使用规则）；只排除表头和分隔行。
   const backlogRows = backlogText
     .split(/\r?\n/)
-    .filter((line) => line.startsWith("| P") && line.split("|").length >= 7);
+    .filter((line) => line.startsWith("|") && line.split("|").length >= 7)
+    .filter((line) => {
+      const id = line.split("|")[1].trim();
+      return id !== "" && id !== "编号" && !/^-+$/.test(id);
+    });
 
   for (const row of backlogRows) {
     const cells = row.split("|").map((c) => c.trim());

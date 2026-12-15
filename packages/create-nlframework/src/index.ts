@@ -135,11 +135,13 @@ export function validateProjectName(name: string): void {
 
 /** 目录名不能当 npm 包名时，给出一个能用的建议（小写、去掉非法字符）。 */
 export function suggestProjectName(dirName: string): string {
-  const cleaned = dirName
-    .toLowerCase()
-    .replace(/[^a-z0-9._-]+/g, "-")
-    .replace(/^[._-]+|[._-]+$/g, "")
-    .slice(0, 214);
+  const lowered = dirName.toLowerCase().replace(/[^a-z0-9._-]+/g, "-");
+  // 不用 ^[...]+|[...]+$ 的未锚定交替：大量连续 "-" 会让它二次回溯（CodeQL js/polynomial-redos）。
+  let start = 0;
+  let end = lowered.length;
+  while (start < end && "._-".includes(lowered[start]!)) start++;
+  while (end > start && "._-".includes(lowered[end - 1]!)) end--;
+  const cleaned = lowered.slice(start, end).slice(0, 214);
   try {
     validateProjectName(cleaned);
     return cleaned;

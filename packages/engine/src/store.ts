@@ -166,34 +166,35 @@ export function getSegs(obj: unknown, segs: string[]): unknown {
   return cur;
 }
 
+/** 安全地写入自有数据属性。显式 defineProperty 既绕过 __proto__ setter，也让静态分析看得见这不是原型链赋值。 */
+function defineOwn(target: Record<string, unknown>, key: string, value: unknown): void {
+  Object.defineProperty(target, key, { value, writable: true, enumerable: true, configurable: true });
+}
+
+/** 取/建一段自有对象子节点；危险的路径段在这里统一拒绝。 */
+function ownRecord(target: Record<string, unknown>, key: string): Record<string, unknown> {
+  if (UNSAFE_SEGMENTS.has(key)) throw UNSAFE_PATH;
+  const current = Object.hasOwn(target, key) ? target[key] : undefined;
+  if (current === null || typeof current !== "object") defineOwn(target, key, {});
+  return target[key] as Record<string, unknown>;
+}
+
 export function setSegs(obj: Record<string, unknown>, segs: string[], value: unknown): void {
   let cur: Record<string, unknown> = obj;
-  for (let i = 0; i < segs.length - 1; i++) {
-    const k = segs[i]!;
-    if (UNSAFE_SEGMENTS.has(k)) throw UNSAFE_PATH;
-    const next = Object.hasOwn(cur, k) ? cur[k] : undefined;
-    if (next === null || typeof next !== "object") cur[k] = {};
-    cur = cur[k] as Record<string, unknown>;
-  }
+  for (let i = 0; i < segs.length - 1; i++) cur = ownRecord(cur, segs[i]!);
   const last = segs[segs.length - 1]!;
   if (UNSAFE_SEGMENTS.has(last)) throw UNSAFE_PATH;
-  cur[last] = value;
+  defineOwn(cur, last, value);
 }
 
 /** 写 "a.b.c"，中间缺的层自动补成对象 */
 export function setPath(obj: Record<string, unknown>, path: string, value: unknown): void {
   const segs = path.split(".");
   let cur: Record<string, unknown> = obj;
-  for (let i = 0; i < segs.length - 1; i++) {
-    const k = segs[i]!;
-    if (UNSAFE_SEGMENTS.has(k)) throw UNSAFE_PATH;
-    const next = Object.hasOwn(cur, k) ? cur[k] : undefined;
-    if (next === null || typeof next !== "object") cur[k] = {};
-    cur = cur[k] as Record<string, unknown>;
-  }
+  for (let i = 0; i < segs.length - 1; i++) cur = ownRecord(cur, segs[i]!);
   const last = segs[segs.length - 1]!;
   if (UNSAFE_SEGMENTS.has(last)) throw UNSAFE_PATH;
-  cur[last] = value;
+  defineOwn(cur, last, value);
 }
 
 /**

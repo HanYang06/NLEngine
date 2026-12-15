@@ -69,12 +69,16 @@
 - `.github/workflows/scorecard.yml`：每周 OpenSSF Scorecard 扫描并上传 SARIF 到 code scanning。
 - Actions 固定到 commit SHA，由 Dependabot 的 github-actions 更新跟随升级；`npm run check:workflows` 校验 workflow YAML。
 - 仓库设置：allow auto-merge / update branch / delete branch on merge 已开；Dependabot alerts 与 security updates 已开。`main` 的必需检查已加上 CodeQL（三种语言与汇总）、Dependency review、Validate PR title。
-- PR #48 已验证：CodeQL、Dependency review、Validate PR title 与实际 CI 检查通过；Dependabot auto-merge 在普通 PR 上按预期跳过。
+- PR #48 / #49 已验证：CodeQL、Dependency review、Validate PR title 与实际 CI 检查通过；Dependabot auto-merge 在普通 PR 上按预期跳过。2026-12-15 复查：PR #2–#10 在 workflow 落地前已合并（#10 时间线无 `auto_merge_enabled`，由维护者合并），Dependabot Updates 上次运行 2026-12-14，还没有真实 Dependabot PR 可验证自动合并路径。
+- Scorecard 首跑（2026-12-15，run 49535376457，v5.7.0）总分 **5.6/10**，已上传 SARIF。0 分项：Code-Review、Maintained（仓库创建不足 90 天）、Token-Permissions（release 需要 contents / packages 写、auto-merge 需要 contents / pull-requests 写）、CII-Best-Practices、Fuzzing、Contributors；SAST 3（9/30 历史提交被覆盖）、CI-Tests 7、Pinned-Dependencies 9（release.yml 的 npm CLI 只钉版本）；Branch-Protection / Packaging / Signed-Releases 为 -1。结论：首跑成功，作为非阻断基线；不把分数设成门禁，写权限与治理项留待后续判断。
 
 ## 安全扫描
 
 - 仓库启用 GitHub 原生 **CodeQL code scanning**（default setup，`security-extended` 查询套件）：覆盖 `actions` / `javascript-typescript` / `python`，在 push 到 `main`、pull request 和每周计划时运行；首轮结果见 [run 49529594729](https://github.com/HanYang06/NLFramework/actions/runs/49529594729)。
-- 告警在 [Security → Code scanning](https://github.com/HanYang06/NLFramework/security/code-scanning) 查看。首轮已经报出 `js/polynomial-redos` 与 `js/prototype-pollution-*` 告警，是否成立仍需人工研判。
+- 告警在 [Security → Code scanning](https://github.com/HanYang06/NLFramework/security/code-scanning) 查看。2026-12-15 人工研判当时 4 个 open CodeQL alert：
+  - `#1` high `js/polynomial-redos`（`create-nlframework` 的 `suggestProjectName`）：成立。未锚定的 trim 正则对大量 `-` 会二次回溯；本分支改成线性下标 trim，补了 30000 个连字符的回归用例。
+  - `#2`–`#4` medium `js/prototype-pollution-*`（`packages/engine/src/store.ts` 的 `setPath`）：路径段在写入前已有 `UNSAFE_SEGMENTS` 守卫，直接赋值是 CodeQL 没识别 `Set.has` 导致的告警；本分支改用 `Object.defineProperty` 加统一自有子节点 helper 加固，`safety.test.ts` 的污染攻击用例继续通过。
+  - 结论：4 个 alert 都已研判；修复在本分支，main 的旧 alert 要等合并后的 CodeQL 重扫，届时以新结果为准。
 - CodeQL 不是 `npm run check` 的一部分，也不替代单测、真浏览器验收和人工审计：它只找静态可识别的漏洞模式，查不出业务授权和所有运行时输入边界。依赖风险仍由 Dependabot 与 `npm audit --audit-level=critical` 覆盖。
 - 安全报告走 [SECURITY.md](../../SECURITY.md) 的私密入口；公开 issue / PR 不放利用细节。
 
