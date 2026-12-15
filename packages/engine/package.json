@@ -1,6 +1,6 @@
 {
   "name": "@hanyang06/engine",
-  "version": "0.1.0-alpha.2",
+  "version": "0.1.0-alpha.3",
   "license": "MIT",
   "description": "NLFramework 的树到 DOM 运行时核心：一棵可序列化的树，四种更新方式，零运行时依赖",
   "type": "module",
@@ -20,7 +20,7 @@
     "LICENSE"
   ],
   "dependencies": {
-    "@hanyang06/protocol": "0.1.0-alpha.2"
+    "@hanyang06/protocol": "0.1.0-alpha.3"
   },
   "repository": {
     "type": "git",

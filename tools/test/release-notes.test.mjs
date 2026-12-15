@@ -26,7 +26,7 @@ const commit = (n, subject, pull = null) => ({
   pr: pull,
 });
 
-function render(commits, { allowUnlinked = false, previousTag = "v0.1.0-alpha" } = {}) {
+function render(commits, { allowUnlinked = false, allowedUnlinked = [], previousTag = "v0.1.0-alpha" } = {}) {
   return renderReleaseNotes({
     tag: "v0.1.0-alpha.2",
     previousTag,
@@ -34,6 +34,7 @@ function render(commits, { allowUnlinked = false, previousTag = "v0.1.0-alpha" }
     repoUrl: REPO,
     commits,
     allowUnlinked,
+    allowedUnlinked,
   });
 }
 
@@ -90,6 +91,17 @@ describe("发布说明生成", () => {
     expect(historical.errors).toEqual([]);
     expect(historical.markdown).toContain("[0000000](" + REPO + "/commit/" + sha(7) + ")，alice");
     expect(historical.markdown).toContain("早期版本当时没有强制 PR");
+  });
+
+  it("已审核的历史提交按 SHA 放行，仍以 commit 链接列出", () => {
+    const history = commit(8, "docs: 历史发布记录");
+    const other = commit(9, "docs: 未审核的提交");
+    const mixed = render([history, other], { allowedUnlinked: [sha(8)] });
+    expect(mixed.errors.join("\n")).toContain("未审核的提交");
+    expect(mixed.errors.join("\n")).not.toContain("历史发布记录");
+    expect(mixed.markdown).toContain("[0000000](" + REPO + "/commit/" + sha(8) + ")，alice");
+    expect(mixed.markdown).toContain("已审核 SHA 豁免");
+    expect(render([history], { allowedUnlinked: [sha(8)] }).errors).toEqual([]);
   });
 
   it("破坏性变更在升级须知里单列", () => {
@@ -156,6 +168,29 @@ describe("发布说明校验", () => {
     expect(validateReleaseNotes({ ...base, allowUnlinked: true })).toEqual([]);
     const missing = committed.markdown.split(REPO + "/commit/" + sha(9)).join("https://example.invalid/none");
     expect(validateReleaseNotes({ ...base, allowUnlinked: true, markdown: missing })).toEqual(
+      expect.arrayContaining([expect.stringContaining("没有覆盖未关联 PR 的提交")]),
+    );
+  });
+
+  it("按 SHA 的历史豁免只放行清单内提交，且仍要求覆盖 commit 链接", () => {
+    const allowedCommit = commit(8, "docs: 历史发布记录");
+    const other = commit(9, "docs: 未审核的提交");
+    const committed = render([allowedCommit, other], { allowedUnlinked: [sha(8)] });
+    const base = {
+      markdown: committed.markdown,
+      tag: "v0.1.0-alpha.2",
+      previousTag: "v0.1.0-alpha",
+      repoUrl: REPO,
+      prs: [],
+      unlinkedCommits: [allowedCommit, other],
+      allowedUnlinked: [sha(8)],
+    };
+    const errors = validateReleaseNotes(base).join("\n");
+    expect(errors).toContain("有 1 个提交没有关联 PR");
+    expect(errors).not.toContain("历史发布记录");
+    expect(validateReleaseNotes({ ...base, unlinkedCommits: [allowedCommit] })).toEqual([]);
+    const missing = committed.markdown.split(REPO + "/commit/" + sha(8)).join("https://example.invalid/none");
+    expect(validateReleaseNotes({ ...base, markdown: missing, unlinkedCommits: [allowedCommit] })).toEqual(
       expect.arrayContaining([expect.stringContaining("没有覆盖未关联 PR 的提交")]),
     );
   });
