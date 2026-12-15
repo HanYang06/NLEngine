@@ -21,7 +21,7 @@ description: "Use when building browser UI or server-side trees with NLFramework
 - **SDK** 只做三件事：造节点、组装文档、收发协议消息。它**不求值**；数据绑定、集合展开和 DOM 更新由浏览器里的 **Engine** 完成。
 - 浏览器端：`new Engine({ host: new DomHost(), container })` 负责渲染；`bindEvents(container, engine, host)` 必须接上，事件和输入法保护才会工作。
 - 同进程：`sdk.connect((m) => engine.receive(m))` 加 `engine.onOutbound((m) => sdk.receive(m))`。跨进程只交换 JSON——Python 属于这一种。
-- 当前 npm 包在 alpha 线（写作时为 `0.1.0-alpha.2`）；高层 `Handle` / `Ui` / `App` / `Router` 是实验层，生产代码优先用低层 `Sdk`。
+- 当前 npm 包在 alpha 线（写作时为 `0.1.0-alpha.3`）；高层 `Handle` / `Ui` / `App` / `Router` 是实验层，生产代码优先用低层 `Sdk`。
 
 ## 树长什么样
 

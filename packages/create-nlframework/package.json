@@ -1,6 +1,6 @@
 {
   "name": "create-nlframework",
-  "version": "0.1.0-alpha.2",
+  "version": "0.1.0-alpha.3",
   "license": "MIT",
   "description": "NLFramework 的 npm 脚手架：用 Vite 新建一个能跑的 NLFramework 工程",
   "type": "module",
