@@ -56,6 +56,8 @@ const card = defineKind({
 
 `.nl-text` / `.nl-button` 等样式类仍挂在根元素上，所以按根元素选择的样式不变。
 
+`card` 的 `settings.text` 有值时写在独立的 `span.nl-card__text` 里，`layout` 子节点挂在 `.nl-card__body` 里；patch 文本只改这个 span，不会清空子节点。正文为空时不挂 span，所以没有正文也没有子节点时 body 仍是空的，`.nl-card__body:empty` 的隐藏规则继续生效。
+
 ## image 的加载与响应式字段
 
 `image` 的 settings 可选 `srcset` / `sizes` / `loading` / `decoding` / `fetch_priority`（都是 string）和 `width` / `height`（integer）。
