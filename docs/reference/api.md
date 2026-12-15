@@ -1,6 +1,6 @@
 # API 参考
 
-这里的 API 按使用者分。具体签名以 `packages/*/src` 的导出和 `api/*.txt` 快照为准；能力状态与缺口见 [status.md](../status.md)，待办见 [backlog.md](../backlog.md)。
+这里的 API 按使用者分。具体签名以 `packages/*/src` 的导出和 `api/*.api.md` 的 API Extractor 报告为准；能力状态与缺口见 [status.md](../status.md)，待办见 [backlog.md](../backlog.md)。
 
 | 文档                                 | 面向                       | 内容                                              |
 | ------------------------------------ | -------------------------- | ------------------------------------------------- |
@@ -13,4 +13,4 @@
 | [accessibility.md](accessibility.md) | 做无障碍的人               | a11y 字段、id 关联、焦点与模态                    |
 | [responsive.md](responsive.md)       | 做响应式的人               | 断点、视口协议、容器查询                          |
 
-`npm run check:api` 检查 `docs/reference/` 是否覆盖了每个包的公共 value 导出；`api/*.txt` 只冻结导出名，不锁签名。
+`npm run check:api` 用 API Extractor 比对 `api/*.api.md` 报告：公共 API 的类型、可选性和函数签名变化都会让它失败；有意修改后运行 `npm run update:api` 并审阅报告差异。

@@ -213,7 +213,7 @@ export class Ui implements HandleHost {
     return factory;
   }
 
-  /** 把 npm 包里的组件定义批量绑定到当前 Ui，并登记 registry；返回 name -> 工厂。 */
+  /** 把 npm 包里的组件定义批量绑定到当前 Ui，并登记 registry；返回 name → 工厂。 */
   installPackage(pkg: ComponentPackage): Record<string, ComponentFactory> {
     const out: Record<string, ComponentFactory> = {};
     for (const def of pkg.components) out[def.name] = this.defineComponent(def);

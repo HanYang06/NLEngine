@@ -121,7 +121,8 @@ npm create nlframework@latest my-app -- --template ts --name my-app
 | `npm run nl`                                                            | 列组件目录：list / find / tree 三个子命令                |
 | `npm run check:themes`                                                  | 主题 CSS 与 tokens 一致性                                |
 | `npm run check:docs`                                                    | 文档防腐：禁用计数、死链、状态表编号                     |
-| `npm run check:api` / `check:packages`                                  | 公共导出快照 / workspace 包清单                          |
+| `npm run check:api` / `check:publint` / `check:knip` / `check:packages` | API Extractor 报告 / publint / knip / workspace 包清单   |
+| `npm run update:api`                                                    | 有意变更公共 API 后更新 API Extractor 报告               |
 
 ## 目录
 

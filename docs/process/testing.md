@@ -21,6 +21,7 @@
 - `npm test`：单测；`npm run test:coverage` 带 v8 覆盖率与阈值。
 - `npm run verify:all`：全部端到端脚本顺序跑；`NL_SKIP_PY=1` 跳过 Python。
 - `npm run verify:foundation`：基础契约 fixture（载荷、表单焦点、a11y 名称、slot / grid / 定位），并用 dev-only 的 `tools/vendor/axe.min.js` 检查 0 critical。
+- `npm run check:api`：用 API Extractor 比对 `api/*.api.md` 报告；有意改 API 后运行 `npm run update:api` 并审阅差异。`npm run check:publint`：用 publint 检查六个包的发布导出。`npm run check:knip`：用 knip 查未使用文件和导出（`.knip.json`；脚手架模板由 `verify:scaffold` 覆盖，不在此扫描内）。
 - 找不到浏览器时以退出码 2 提示设置 `NL_BROWSER`。
 
 ## 覆盖率口径
@@ -69,7 +70,6 @@
 ## 已知缺口
 
 - `host-dom.ts` 没有单测，只有 e2e；axe 只在 `verify:foundation` 跑，真机走查还没有自动化。
-- API 快照只锁导出名，不锁签名；类型级契约仍靠 `tsc`。
 - 没有视觉回归与 Firefox / WebKit 矩阵。
 
 ## 相关

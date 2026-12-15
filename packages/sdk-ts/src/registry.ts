@@ -6,7 +6,7 @@ export interface ComponentRegistryEntry {
   readonly slots: readonly string[];
 }
 
-/** 组件清单：name -> 定义 / slots。 */
+/** 组件清单：name → 定义 / slots。 */
 export class ComponentRegistry {
   private readonly entries = new Map<string, ComponentRegistryEntry>();
 
