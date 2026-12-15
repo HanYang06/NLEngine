@@ -190,7 +190,8 @@
   outline-offset: -1px;
 }
 .nl-button[data-variant="primary"] {
-  background: var(--nl-accent);
+  /* 深色主题的 --nl-accent (#3b82f6) 配白字只有 3.67:1；用更深的蓝保证 4.5:1。 */
+  background: #1d4ed8;
   color: #fff;
 }
 @media (hover: hover) {

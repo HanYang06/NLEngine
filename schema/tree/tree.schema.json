@@ -197,6 +197,9 @@
           "type": "string",
           "minLength": 1
         },
+        "tabIndex": {
+          "type": "integer"
+        },
         "label": {
           "type": "string",
           "minLength": 1

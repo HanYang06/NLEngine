@@ -1,8 +1,8 @@
 import { spawn } from "node:child_process";
-import { mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
-import { join } from "node:path";
-import { chromium } from "playwright-core";
+import { dirname, join } from "node:path";
+import { chromium, firefox, webkit } from "playwright-core";
 import { findBrowser } from "./browser.mjs";
 
 let currentPage = null;
@@ -74,6 +74,64 @@ export async function withServer(script, fn, env = {}) {
   }
 }
 
+const ENGINES = { chromium, firefox, webkit };
+
+/** 用 Playwright 自带的缓存也能跑通：版本号不一致时，在同级 ms-playwright 缓存目录里找兼容版本。 */
+function playwrightExecutable(type, prefix, envName) {
+  const override = process.env[envName];
+  if (override) {
+    if (existsSync(override)) return override;
+    console.error("找不到 " + envName + " 指向的浏览器：" + override);
+    process.exit(2);
+  }
+  const canonical = type.executablePath();
+  if (existsSync(canonical)) return canonical;
+  const prefixPattern = new RegExp("^" + prefix + "-\\d+$");
+  let dir = dirname(canonical);
+  while (dir !== dirname(dir) && !prefixPattern.test(dir.split(/[\\/]/).pop() ?? "")) dir = dirname(dir);
+  if (prefixPattern.test(dir.split(/[\\/]/).pop() ?? "")) {
+    const parent = dirname(dir);
+    const suffix = canonical.slice(dir.length);
+    let entries = [];
+    try {
+      entries = readdirSync(parent, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory() && prefixPattern.test(entry.name))
+        .map((entry) => entry.name)
+        .sort((a, b) => Number(b.split("-")[1]) - Number(a.split("-")[1]));
+    } catch {
+      entries = [];
+    }
+    for (const entry of entries) {
+      const candidate = join(parent, entry) + suffix;
+      if (existsSync(candidate)) return candidate;
+    }
+  }
+  console.error(
+    "找不到 " +
+      prefix +
+      " 浏览器：运行 npx playwright-core install firefox webkit，或设置 NL_" +
+      prefix.toUpperCase(),
+  );
+  process.exit(2);
+}
+
+/** 取指定引擎的可执行文件；供跨浏览器/设备模拟脚本复用。 */
+export function engineExecutable(name = "chromium") {
+  const type = ENGINES[name];
+  if (!type) {
+    console.error("未知 NL_ENGINE：" + name + "（可用 chromium / firefox / webkit）");
+    process.exit(2);
+  }
+  return name === "chromium"
+    ? findBrowser()
+    : playwrightExecutable(type, name, name === "firefox" ? "NL_FIREFOX" : "NL_WEBKIT");
+}
+
+async function launchSelectedBrowser() {
+  const name = process.env.NL_ENGINE ?? "chromium";
+  return ENGINES[name].launch({ executablePath: engineExecutable(name), headless: true });
+}
+
 export async function openPage(browser, viewport = { width: 1000, height: 700 }) {
   const page = await browser.newPage({ viewport });
   const errors = [];
@@ -126,7 +184,9 @@ export async function runScript(name, fn) {
   const results = [];
   const check = createCheck(results);
   let error = null;
-  const browser = await chromium.launch({ executablePath: findBrowser(), headless: true });
+  const engineName = process.env.NL_ENGINE ?? "chromium";
+  if (engineName !== "chromium") console.log("浏览器引擎：" + engineName);
+  const browser = await launchSelectedBrowser();
   try {
     await fn({ browser, check, results });
   } catch (caught) {
@@ -134,7 +194,7 @@ export async function runScript(name, fn) {
     results.push({ name: "脚本异常", ok: false, detail: String(caught?.stack ?? caught) });
   } finally {
     if (results.some((r) => !r.ok) && currentPage) {
-      const dir = join("test-results", name);
+      const dir = join("test-results", engineName === "chromium" ? name : name + "-" + engineName);
       mkdirSync(dir, { recursive: true });
       const file = join(dir, "failure.png");
       try {

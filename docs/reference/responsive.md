@@ -126,6 +126,17 @@ WebSocket 刚建好时还在 CONNECTING，这时发视口会被丢掉。远程�
 - 在 `TreeDocument.root` 上设 `dir` 即可覆盖整棵树；嵌套节点可自己再声明 `dir`。
 - `tools/verify-responsive.mjs` 的 RTL 探针验证属性、继承、计算后的 `direction` 和首项位置。
 
+## 真机走查结论
+
+本轮环境（Windows 11，2026-12-15）没有可用的物理 iPhone / Android 设备，也没有 adb、Android SDK 或设备云凭据，**所以没有执行 iOS Safari / Android Chrome 的真机走查，不能给出真机通过结论**。
+
+可复跑的近似检查是 `npm run verify:mobile`，它用 Playwright 的设备描述符模拟：
+
+- iPhone 13 描述符 + Playwright WebKit 27.2：`pointer: coarse` 命中；390px 视口下 `.nl-page__body` 变成 column、网格 1 列、无横向溢出；demo 的输入字号 16px，可见按钮与输入的最小高度 44px；无 JS 报错。
+- Pixel 5 描述符 + Chromium：393px 视口下同一组检查通过。
+
+设备描述符模拟不等同真机。仍待在物理设备上复核：iOS Safari 的 `100dvh` / safe-area / 虚拟键盘与缩放，Android Chrome 的返回键、触摸滚动惯性与真实触摸延迟。`tools/verify-mobile.mjs` 只覆盖可自动化的媒体查询和移动端基线样式。
+
 ## 验收
 
 ```bash
@@ -133,6 +144,9 @@ npm test                  # 断点 / 盒模型 / 视口 / 新 kind 的单测
 npm run verify:responsive # 390 / 900 / 1180 三档 + 计算样式 + 容器查询
 npm run verify:remote     # Node 里的 SDK 真的收到视口并改树
 npm run verify:foundation # 基础契约 / 计算样式 / accessibility 浏览器门禁
+npm run verify:a11y       # 七个 app 入口的 axe 审计
+npm run verify:mobile     # iPhone 13 WebKit / Pixel 5 Chromium 设备描述符模拟
+npm run verify:browsers   # Firefox / WebKit 关键路径
 npm run check:docs
 ```
 
@@ -142,7 +156,7 @@ npm run check:docs
 
 - 不做树级条件渲染（`slot.responsive`）：结构分叉由服务端按视口决定。
 - table、date、popover、drawer、toast、skeleton 已在基础组件包提供，见 [kinds.md](kinds.md)。
-- 真机走查还没有自动化；`pointer: coarse` 在 headless 里不可靠，移动端规则目前由 CSS 契约测试兜底。
+- 物理真机走查未执行（本轮无设备）；WebKit / Chromium 的设备描述符模拟只能近似覆盖 `pointer: coarse` 和基线样式，结论见上面的「真机走查结论」。
 - 打印样式、`prefers-contrast` / `forced-colors` 未处理。
 
 未完成的工作统一记在 [backlog.md](../backlog.md)。

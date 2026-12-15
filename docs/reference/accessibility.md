@@ -4,18 +4,25 @@
 
 ## a11y 字段到 DOM
 
-| 字段          | 落到                                          |
-| ------------- | --------------------------------------------- |
-| `role`        | `role`                                        |
-| `label`       | `aria-label`                                  |
-| `description` | `aria-description`                            |
-| `labelledBy`  | `aria-labelledby`（填另一个节点的 id）        |
-| `describedBy` | `aria-describedby`（填另一个节点的 id）       |
-| `live`        | `aria-live`（`polite` / `assertive` / `off`） |
-| `level`       | `aria-level`（1–6，配 `role: "heading"`）     |
-| `expanded`    | `aria-expanded`（true/false；undefined 不写） |
+| 字段           | 落到                                                        |
+| -------------- | ----------------------------------------------------------- |
+| `role`         | `role`                                                      |
+| `tabIndex`     | `tabindex`（整数；0 让滚动区进键盘顺序，-1 用于程序化聚焦） |
+| `label`        | `aria-label`                                                |
+| `description`  | `aria-description`                                          |
+| `labelledBy`   | `aria-labelledby`（填另一个节点的 id）                      |
+| `describedBy`  | `aria-describedby`（填另一个节点的 id）                     |
+| `live`         | `aria-live`（`polite` / `assertive` / `off`）               |
+| `level`        | `aria-level`（1–6，配 `role: "heading"`）                   |
+| `expanded`     | `aria-expanded`（true/false；undefined 不写）               |
+| `controls`     | `aria-controls`（填节点 id 列表）                           |
+| `current`      | `aria-current`（page/step/location/date/time/true/false）   |
+| `hasPopup`     | `aria-haspopup`（menu/listbox/tree/grid/dialog）            |
+| `invalid`      | `aria-invalid`（true/false）                                |
+| `required`     | `aria-required`（true/false）                               |
+| `errormessage` | `aria-errormessage`（填另一个节点的 id）                    |
 
-布尔字段 `true` 写 `"true"`、`false` 写 `"false"`；字段缺省或 `undefined` 时移除属性。`level` 只接受 1–6 的整数；`current` / `hasPopup` 只接受上面列出的枚举。`expanded` / `invalid` / `required` 不是受控表单值，不会自动改变应用状态。
+布尔字段 `true` 写 `"true"`、`false` 写 `"false"`；字段缺省或 `undefined` 时移除属性。`level` 只接受 1–6 的整数，`tabIndex` 只接受整数；`current` / `hasPopup` 只接受上面列出的枚举。`expanded` / `invalid` / `required` 不是受控表单值，不会自动改变应用状态。
 
 ```jsonc
 {
@@ -27,14 +34,8 @@
 ```
 
 `text` 仍渲染为 `span`，但 `role=heading` + `aria-level` 给读屏和自动审计一个完整的标题语义。
-| `controls` | `aria-controls`（填节点 id 列表） |
-| `current` | `aria-current`（page/step/location/date/time/true/false） |
-| `hasPopup` | `aria-haspopup`（menu/listbox/tree/grid/dialog） |
-| `invalid` | `aria-invalid`（true/false） |
-| `required` | `aria-required`（true/false） |
-| `errormessage`| `aria-errormessage`（填另一个节点的 id） |
 
-`modal` / `tabs` / `tab` 这类有语义的 kind 会自己补关键角色（`dialog`、`tablist`、`tab`）与状态（`aria-modal`、`aria-selected`）。
+布局的 `Page` 把 `.nl-page__main` 设为 `role="main"` + `tabIndex: 0`：它是纵向滚动区，键盘必须能聚焦它才能滚动；用 `a11y.tabIndex` 可以给任意容器同样的能力。`modal` / `tabs` / `tab` 这类有语义的 kind 会自己补关键角色（`dialog`、`tablist`、`tab`）与状态（`aria-modal`、`aria-selected`）。
 
 ## 节点 id 就是 DOM id
 
@@ -77,7 +78,7 @@ sdk.onEvent((event) => {
 
 焦点在 modal 内时 `keydown` 会沿树冒泡到根上的 handler；应用只需要关掉自己状态里的 `open`。需要限制为只关栈顶模态时，在 handler 里自行判断当前打开的 modal。
 
-- 可访问性审计的 axe 门槛在 `verify:foundation` 中执行；真机走查还没有自动化。
+- 自动化 axe 门槛：`tools/verify-a11y.mjs` 对 foundation / demo / chunked demo / notes / gallery / responsive / remote 七个入口跑 WCAG 2 A/AA，要求 0 违规；`tools/verify-foundation.mjs` 在交互后继续审计 foundation。`tools/verify-cross-browser.mjs` 在 Firefox / WebKit 重跑关键路径，移动设备模拟在 `tools/verify-mobile.mjs`；物理真机结论见 [responsive.md](responsive.md) 的「真机走查结论」。
 
 ## 相关
 

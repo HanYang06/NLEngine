@@ -7,12 +7,15 @@ const scripts = [
   "verify-notes.mjs",
   "verify-gallery.mjs",
   "verify-responsive.mjs",
+  "verify-mobile.mjs",
+  "verify-a11y.mjs",
   "verify-foundation.mjs",
   "verify-enter-leave.mjs",
   "verify-composition.mjs",
   "verify-image.mjs",
   "verify-event-payload.mjs",
   "verify-py.mjs",
+  "verify-cross-browser.mjs",
 ];
 const failed = [];
 for (const script of scripts) {

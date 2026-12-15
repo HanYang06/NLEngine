@@ -91,6 +91,7 @@ const ITEMS_VALUES = ["start", "center", "end", "stretch", "baseline"];
 const SCROLL_VALUES = ["x", "y", "both"];
 const A11Y_KEYS = new Set([
   "role",
+  "tabIndex",
   "label",
   "description",
   "labelledBy",
@@ -205,6 +206,8 @@ export function validateA11y(a11y: unknown, label: string): ValidationIssue[] {
     if (!isAbsent(v) && (typeof v !== "string" || v.length === 0))
       add(issues, "tree", "a11y." + key + " 应为非空字符串（" + label + "）");
   }
+  if (!isAbsent(a11y.tabIndex) && (typeof a11y.tabIndex !== "number" || !Number.isInteger(a11y.tabIndex)))
+    add(issues, "tree", "a11y.tabIndex 应为整数（" + label + "）");
   if (!isAbsent(a11y.live) && !A11Y_LIVE.includes(a11y.live as string))
     add(issues, "tree", "a11y.live 只能是 polite / assertive / off（" + label + "）");
   if (

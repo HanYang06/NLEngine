@@ -23,6 +23,7 @@ export interface A11y {
     required?: boolean;
     // (undocumented)
     role?: string;
+    tabIndex?: number;
 }
 
 // @public (undocumented)

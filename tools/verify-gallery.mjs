@@ -25,8 +25,23 @@ await runScript("gallery", async ({ browser, check }) => {
 
     const modalHidden = await page.locator('.nl-modal[data-open="true"]').count();
     check("modal 默认收起", modalHidden === 0);
-    const tablist = await page.locator('[role="tablist"]').count();
-    check("tabs 渲染出 tablist", tablist === 1);
+    const tabsState = await page.evaluate(() => {
+      const tabsCell = [...document.querySelectorAll(".gallery-cell")].find(
+        (cell) => cell.querySelector(".gallery-name")?.textContent === "tabs",
+      );
+      const tablist = tabsCell?.querySelector('[role="tablist"]');
+      const allTabs = [...document.querySelectorAll('[role="tab"]')];
+      return {
+        role: tablist?.getAttribute("role") ?? "",
+        tabs: tablist?.querySelectorAll('[role="tab"]').length ?? 0,
+        orphanTabs: allTabs.filter((tab) => !tab.closest('[role="tablist"]')).length,
+      };
+    });
+    check(
+      "tabs 是带有 tab 子项的 tablist，没有孤儿 tab",
+      tabsState.role === "tablist" && tabsState.tabs === 2 && tabsState.orphanTabs === 0,
+      JSON.stringify(tabsState),
+    );
 
     const batch2 = await page.evaluate(() => {
       const kinds = ["table", "date", "popover", "drawer", "toast", "skeleton"];
@@ -60,6 +75,172 @@ await runScript("gallery", async ({ browser, check }) => {
       batch2.skeletonLines === 3 && batch2.toastRole === "status",
       JSON.stringify({ skeletonLines: batch2.skeletonLines, toastRole: batch2.toastRole }),
     );
+    const visuals = await page.evaluate(() => {
+      const q = (kind) => document.querySelector(`[data-kind="${kind}"]`);
+      const style = (el, props) =>
+        Object.fromEntries(props.map((prop) => [prop, getComputedStyle(el)[prop]]));
+      return {
+        card: style(q("card"), [
+          "display",
+          "borderTopWidth",
+          "borderTopLeftRadius",
+          "paddingTop",
+          "paddingLeft",
+          "backgroundColor",
+        ]),
+        item: style(q("item"), ["display", "justifyContent", "gap", "paddingTop", "paddingLeft"]),
+        panel: style(q("panel"), [
+          "display",
+          "flexDirection",
+          "gap",
+          "paddingTop",
+          "borderTopWidth",
+          "borderTopLeftRadius",
+        ]),
+        split: style(q("split"), ["display", "gap"]),
+        table: {
+          ...style(q("table"), ["display", "borderCollapse"]),
+          caption: style(q("table").querySelector("caption"), ["textAlign", "fontWeight", "paddingBottom"]),
+          th: style(q("table").querySelector("th"), [
+            "textAlign",
+            "borderBottomWidth",
+            "paddingTop",
+            "color",
+          ]),
+        },
+        date: {
+          ...style(q("date"), ["display", "flexDirection", "gap"]),
+          input: style(q("date").querySelector("input"), [
+            "borderTopWidth",
+            "borderTopLeftRadius",
+            "paddingTop",
+          ]),
+        },
+        popover: {
+          ...style(q("popover"), ["position"]),
+          summary: style(q("popover").querySelector("summary"), ["cursor"]),
+          panel: style(q("popover").querySelector(".nl-popover__panel"), [
+            "position",
+            "zIndex",
+            "borderTopWidth",
+            "borderTopLeftRadius",
+          ]),
+        },
+        drawer: {
+          ...style(q("drawer"), ["display", "position", "zIndex"]),
+          panel: style(q("drawer").querySelector(".nl-drawer__panel"), [
+            "display",
+            "flexDirection",
+            "borderInlineStartWidth",
+          ]),
+        },
+        toast: style(q("toast"), ["display", "borderLeftWidth", "borderLeftColor", "borderTopLeftRadius"]),
+        skeleton: {
+          ...style(q("skeleton"), ["display", "flexDirection"]),
+          line: style(q("skeleton").querySelector(".nl-skeleton__line"), [
+            "display",
+            "height",
+            "borderRadius",
+            "animationName",
+          ]),
+        },
+      };
+    });
+    check(
+      "视觉回归：card / item / panel / split 的边框、圆角、间距不变",
+      JSON.stringify(visuals.card) ===
+        JSON.stringify({
+          display: "block",
+          borderTopWidth: "1px",
+          borderTopLeftRadius: "10px",
+          paddingTop: "10px",
+          paddingLeft: "12px",
+          backgroundColor: "rgb(23, 25, 28)",
+        }) &&
+        JSON.stringify(visuals.item) ===
+          JSON.stringify({
+            display: "flex",
+            justifyContent: "space-between",
+            gap: "10px",
+            paddingTop: "8px",
+            paddingLeft: "10px",
+          }) &&
+        JSON.stringify(visuals.panel) ===
+          JSON.stringify({
+            display: "flex",
+            flexDirection: "column",
+            gap: "12px",
+            paddingTop: "12px",
+            borderTopWidth: "1px",
+            borderTopLeftRadius: "10px",
+          }) &&
+        JSON.stringify(visuals.split) === JSON.stringify({ display: "flex", gap: "12px" }),
+      JSON.stringify({ card: visuals.card, item: visuals.item, panel: visuals.panel, split: visuals.split }),
+    );
+    check(
+      "视觉回归：table / date 的折叠边框、圆角与间距不变",
+      JSON.stringify(visuals.table) ===
+        JSON.stringify({
+          display: "table",
+          borderCollapse: "collapse",
+          caption: { textAlign: "start", fontWeight: "600", paddingBottom: "6px" },
+          th: {
+            textAlign: "start",
+            borderBottomWidth: "1px",
+            paddingTop: "8px",
+            color: "rgb(138, 143, 152)",
+          },
+        }) &&
+        JSON.stringify(visuals.date) ===
+          JSON.stringify({
+            display: "flex",
+            flexDirection: "column",
+            gap: "4px",
+            input: { borderTopWidth: "1px", borderTopLeftRadius: "8px", paddingTop: "8px" },
+          }),
+      JSON.stringify({ table: visuals.table, date: visuals.date }),
+    );
+    check(
+      "视觉回归：popover / drawer / toast / skeleton 的定位、强调色与动画不变",
+      JSON.stringify(visuals.popover) ===
+        JSON.stringify({
+          position: "relative",
+          summary: { cursor: "pointer" },
+          panel: { position: "absolute", zIndex: "20", borderTopWidth: "1px", borderTopLeftRadius: "10px" },
+        }) &&
+        JSON.stringify(visuals.drawer) ===
+          JSON.stringify({
+            display: "none",
+            position: "fixed",
+            zIndex: "55",
+            panel: { display: "flex", flexDirection: "column", borderInlineStartWidth: "1px" },
+          }) &&
+        JSON.stringify(visuals.toast) ===
+          JSON.stringify({
+            display: "flex",
+            borderLeftWidth: "3px",
+            borderLeftColor: "rgb(34, 197, 94)",
+            borderTopLeftRadius: "8px",
+          }) &&
+        JSON.stringify(visuals.skeleton) ===
+          JSON.stringify({
+            display: "flex",
+            flexDirection: "column",
+            line: {
+              display: "block",
+              height: "12px",
+              borderRadius: "8px",
+              animationName: "nl-skeleton-pulse",
+            },
+          }),
+      JSON.stringify({
+        popover: visuals.popover,
+        drawer: visuals.drawer,
+        toast: visuals.toast,
+        skeleton: visuals.skeleton,
+      }),
+    );
+
     const popoverTrigger = page.locator(".nl-popover__trigger");
     const closedBefore = (await page.locator(".nl-popover").getAttribute("open")) === null;
     await popoverTrigger.click();

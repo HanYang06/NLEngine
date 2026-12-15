@@ -60,6 +60,14 @@ describe("树格式", () => {
     expect(validate({ ...base, a11y: { live: "loud" } })).toBe(false);
   });
 
+  it("a11y.tabIndex 受 schema 约束为整数", () => {
+    const base = { id: "a".repeat(16), kind: "column" };
+    expect(validate({ ...base, a11y: { tabIndex: 0 } })).toBe(true);
+    expect(validate({ ...base, a11y: { tabIndex: -1 } })).toBe(true);
+    expect(validate({ ...base, a11y: { tabIndex: 1.5 } })).toBe(false);
+    expect(validate({ ...base, a11y: { tabIndex: "0" } })).toBe(false);
+  });
+
   it("a11y.level 受 schema 约束为 1–6 的整数", () => {
     const base = { id: "a".repeat(16), kind: "text" };
     for (const level of [1, 2, 3, 4, 5, 6]) {

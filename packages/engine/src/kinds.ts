@@ -130,6 +130,9 @@ function applySlot(ctx: KindCtx, h: Handle): void {
   for (const [property, value] of declared) host.setStyle(h.el, property, value);
 }
 
+/** 记录 tabindex 是否由 a11y.tabIndex 写入；避免缺省时清掉 kind 自己的 roving tabindex。 */
+const tabIndexFromA11y = new WeakMap<object, boolean>();
+
 export function applyCommon(ctx: KindCtx, h: Handle, base: string): void {
   const { host, node } = ctx;
   host.setAttr(h.el, "id", node.id);
@@ -142,6 +145,13 @@ export function applyCommon(ctx: KindCtx, h: Handle, base: string): void {
   host.setClass(h.el, [base, node.class].filter(Boolean).join(" ") || null);
   const a = node.a11y;
   host.setAttr(h.el, "role", a?.role ?? null);
+  if (typeof a?.tabIndex === "number") {
+    host.setAttr(h.el, "tabindex", String(a.tabIndex));
+    tabIndexFromA11y.set(h.el as object, true);
+  } else if (tabIndexFromA11y.get(h.el as object)) {
+    host.setAttr(h.el, "tabindex", null);
+    tabIndexFromA11y.delete(h.el as object);
+  }
   host.setAttr(h.el, "aria-label", a?.label ?? null);
   host.setAttr(h.el, "aria-description", a?.description ?? null);
   host.setAttr(h.el, "aria-labelledby", a?.labelledBy ?? null);

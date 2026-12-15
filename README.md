@@ -84,6 +84,9 @@ npm run verify:notes # 高层层示例（createApp + Router）的端到端
 npm run verify:gallery # 组件展台 smoke（空页面必须失败）
 npm run verify:responsive # 三档视口 + 盒模型 + 容器查询
 npm run verify:foundation # 基础契约：载荷、焦点、a11y、slot/grid + axe
+npm run verify:a11y # 七个 app 入口 axe WCAG 2 A/AA 审计（0 违规）
+npm run verify:mobile # iPhone 13 WebKit / Pixel 5 Chromium 设备描述符模拟基线
+npm run verify:browsers # Firefox / WebKit 重跑 demo / foundation / notes / gallery 关键路径
 npm run verify:enter-leave # enter/leave 只触发目标节点的真浏览器回归
 npm run verify:composition # 文本类 kind 与 layout 子节点共存的真浏览器回归
 npm run verify:image # image 的 srcset/sizes/loading/fetch_priority 字段回归
@@ -94,7 +97,7 @@ npm run verify:py  # Python 造树 → JS 引擎渲染；并构建 wheel 在干�
 npm run verify:all # 浏览器验收脚本顺序跑（NL_SKIP_PY=1 可跳过 Python）
 ```
 
-`verify` 系列依赖 `npm run build` 的产物；找不到浏览器时会以退出码 2 提示设置 `NL_BROWSER`。
+`verify` 系列依赖 `npm run build` 的产物；找不到浏览器时会以退出码 2 提示设置 `NL_BROWSER`。`verify:browsers` / `verify:mobile` 需要 Playwright 的 Firefox / WebKit：先跑 `node node_modules/playwright-core/cli.js install firefox webkit`，或设置 `NL_FIREFOX` / `NL_WEBKIT` 指向可执行文件（`NL_ENGINE=firefox|webkit` 也能单独把现有 verify 脚本换引擎跑）。
 
 浏览器 app 的 import map 需要同时映射 `@hanyang06/engine` 与 `@hanyang06/protocol`：引擎运行时从 protocol 读取共享事件表等值导出。
 
@@ -131,6 +134,7 @@ npm create nlframework@latest my-app -- --template ts --name my-app
 | `npm run verify:remote` / `verify:theme` / `verify:notes` / `verify:py` | 远程驱动 / 主题切换 / 高层层示例 / 跨语言与 wheel 安装   |
 | `npm run verify:responsive`                                             | 响应式示例：390 / 900 / 1180 三档 + 盒模型 + 容器查询    |
 | `npm run verify:foundation`                                             | 基础契约真浏览器验收 + axe 0 critical                    |
+| `npm run verify:a11y` / `verify:mobile` / `verify:browsers`             | 七入口 axe 审计 / 设备模拟 / Firefox + WebKit 关键路径   |
 | `npm run verify:pack`                                                   | 发布物验收：tarball 干净安装 + import / 类型 / CSS       |
 | `npm run verify:scaffold`                                               | 脚手架验收：生成 JS+Vite 工程并真浏览器走查              |
 | `npm run verify:all`                                                    | 浏览器验收脚本顺序跑（`NL_SKIP_PY=1` 跳过 Python）       |

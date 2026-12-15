@@ -4,11 +4,13 @@
 
 ## 分层
 
-| 层     | 跑在哪        | 覆盖                                               | 入口                                   |
-| ------ | ------------- | -------------------------------------------------- | -------------------------------------- |
-| 单测   | Node + 假宿主 | 引擎语义、SDK、主题控制器、门禁脚本负例            | `npm test`                             |
-| 跨语言 | Node + Python | Python 造树、消息形状、窗口切片、order 规则        | `npm run test:py`、`npm run verify:py` |
-| e2e    | 真浏览器      | 真实 DOM、焦点、键盘、输入法、滚动、主题、断线重连 | `npm run verify:all`                   |
+| 层       | 跑在哪                           | 覆盖                                               | 入口                                   |
+| -------- | -------------------------------- | -------------------------------------------------- | -------------------------------------- |
+| 单测     | Node + 假宿主                    | 引擎语义、SDK、主题控制器、门禁脚本负例            | `npm test`                             |
+| 跨语言   | Node + Python                    | Python 造树、消息形状、窗口切片、order 规则        | `npm run test:py`、`npm run verify:py` |
+| e2e      | 真浏览器                         | 真实 DOM、焦点、键盘、输入法、滚动、主题、断线重连 | `npm run verify:all`                   |
+| 跨浏览器 | Playwright Firefox / WebKit      | 关键路径在 Firefox / WebKit 的回归                 | `npm run verify:browsers`              |
+| 设备模拟 | Playwright iPhone / Pixel 描述符 | coarse pointer、触控目标、输入字号、手机断点       | `npm run verify:mobile`                |
 
 单测不依赖 `dist/`：`vitest.config.ts` 把 `@hanyang06/*` 指向源码，`tsconfig.test.base.json` 让测试类型检查也走源码。`apps/*` 与 e2e 直接 import 构建产物，所以要先 `npm run build`。
 
@@ -19,8 +21,13 @@
 - `npm run check`：build / typecheck / lint / format / themes / docs / api / packages / 覆盖率。
 - `npm run check:ci`：clean 后从生成物检查开始跑 `check`。
 - `npm test`：单测；`npm run test:coverage` 带 v8 覆盖率与阈值。
-- `npm run verify:all`：全部端到端脚本顺序跑；`NL_SKIP_PY=1` 跳过 Python。
+- `npm run verify:all`：全部端到端脚本顺序跑（含 a11y、设备模拟、跨浏览器）；`NL_SKIP_PY=1` 跳过 Python。
 - `npm run verify:foundation`：基础契约 fixture（载荷、表单焦点、a11y 名称、slot / grid / 定位），并用 dev-only 的 `tools/vendor/axe.min.js` 检查 0 critical。
+- `npm run verify:a11y`：foundation / demo / chunked demo / notes / gallery / responsive / remote 七个 app 入口的 axe WCAG 2 A/AA 审计，要求 0 违规。
+- `npm run verify:gallery`：组件展台 smoke 之外的 10 个基础组件计算样式回归（边框、圆角、间距、定位、toast 对比色、skeleton 动画等）。
+- `npm run verify:browsers`：在 Firefox 与 WebKit 上重跑 `verify.mjs` / `verify-foundation.mjs` / `verify-notes.mjs` / `verify-gallery.mjs` 四条关键路径。可用 `NL_ENGINE=firefox|webkit` 单跑任意 verify 脚本；`NL_FIREFOX` / `NL_WEBKIT` 可指向可执行文件。
+- `npm run verify:mobile`：用 Playwright 的 iPhone 13（WebKit）与 Pixel 5（Chromium）设备描述符验证 coarse pointer、44px 触控目标、16px 输入字号、手机断点和无横向溢出。它是模拟，不是物理真机。
+- Playwright 浏览器默认按 `node_modules/playwright-core` 的版本寻找；缺浏览器时运行 `node node_modules/playwright-core/cli.js install firefox webkit`。
 - `npm run check:api`：用 API Extractor 比对 `api/*.api.md` 报告；有意改 API 后运行 `npm run update:api` 并审阅差异。`npm run check:publint`：用 publint 检查七个包的发布导出。`npm run check:knip`：用 knip 查未使用文件和导出（`.knip.json`；脚手架模板由 `verify:scaffold` 覆盖，不在此扫描内）。`npm run check:workflows`：用 `@action-validator/cli` 校验 workflow YAML。
 - 找不到浏览器时以退出码 2 提示设置 `NL_BROWSER`。
 
@@ -49,7 +56,7 @@
 
 - `unit`：Ubuntu Node 22 / 24 与 Windows Node 22；不 build，跑生成物检查、测试类型检查与单测。
 - `check`：Ubuntu Node 22；跑 `check:ci`、Python 单测、`npm audit --audit-level=critical`，上传覆盖率。
-- `e2e`：Windows（Edge）与 Ubuntu（Chrome）；build 后跑 `verify:all`，失败上传截图。
+- `e2e`：Windows（Edge）与 Ubuntu（Chrome）；安装 uv 与 Playwright 的 Firefox / WebKit，build 后跑 `verify:all`（含 axe、设备模拟与跨浏览器关键路径），失败上传截图。
 - 触发：push 到 main、pull_request、手动；PR 上会取消同一分支的旧任务。
 
 ## GitHub 原生自动化
@@ -80,8 +87,8 @@
 
 ## 已知缺口
 
-- `host-dom.ts` 没有单测，只有 e2e；axe 只在 `verify:foundation` 跑，真机走查还没有自动化。
-- 没有视觉回归与 Firefox / WebKit 矩阵。
+- `host-dom.ts` 没有单测，只有 e2e；物理真机（iOS Safari / Android Chrome）走查仍未执行（本轮没有设备）。`verify:mobile` 只是设备描述符模拟；结论与待复核项见 [responsive.md](../reference/responsive.md) 的「真机走查结论」。
+- 基础组件的视觉回归是计算样式断言，不是像素级截图比对：它锁布局、边框、圆角、定位、关键颜色和动画名，但不捕捉字体渲染差异。
 
 ## 相关
 

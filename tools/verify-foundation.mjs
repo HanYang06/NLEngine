@@ -136,7 +136,9 @@ await runScript("foundation", async ({ browser, check }) => {
       el.__foundationMark = "same";
       return Boolean(el);
     }, ids.taste);
-    await page.locator(sel(ids.taste, " input[value=b]")).click();
+    const radioB = page.locator(sel(ids.taste, " input[value=b]"));
+    await radioB.focus();
+    await page.keyboard.press("Space");
     await page.waitForFunction(
       (id) => document.getElementById(id)?.querySelector('input[value="b"]')?.checked === true,
       ids.taste,

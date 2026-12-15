@@ -31,6 +31,7 @@ const SAMPLES = {
       { value: "a", label: "选项 A" },
       { value: "b", label: "选项 B" },
     ],
+    a11y: { label: "选项示例" },
   },
   modal: { open: false },
   tabs: {},
@@ -72,6 +73,10 @@ const SAMPLES = {
 // 容器类组件塞几个孩子，不然展台上是空的
 const CONTAINER_CHILDREN = new Set(["column", "row", "list", "split", "panel", "modal", "tabs", "popover"]);
 const kids = () => ["第一项", "第二项"].map((text, index) => sdk.text({ order: index * 10, text }));
+const tabKids = () => [
+  sdk.tab({ order: 10, label: "标签页", selected: true }),
+  sdk.tab({ order: 20, label: "另一个", selected: false }),
+];
 
 // 和 demo 一样：树由 SDK 摆出来，没有一行手写 JSON
 function build() {
@@ -82,13 +87,15 @@ function build() {
     const child = sdk.node(kind, {
       order: 10,
       ...sample,
-      layout: CONTAINER_CHILDREN.has(kind) ? kids() : [],
+      layout: kind === "tabs" ? tabKids() : CONTAINER_CHILDREN.has(kind) ? kids() : [],
     });
+    // tab 必须有 tablist 父级：单独展出的 tab 样例也放进一个 tablist 里。
+    const shown = kind === "tab" ? sdk.tabs({ order: 10, layout: [child] }) : child;
     cells.push(
       sdk.column({
         order: cells.length * 10,
         class: "gallery-cell",
-        layout: [sdk.text({ order: 0, class: "gallery-name", text: kind, kind: "label" }), child],
+        layout: [sdk.text({ order: 0, class: "gallery-name", text: kind, kind: "label" }), shown],
       }),
     );
   }

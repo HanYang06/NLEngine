@@ -4,6 +4,8 @@ export type Id = string;
 
 export interface A11y {
   role?: string;
+  /** 对应 tabindex：0 让滚动区进入键盘顺序，-1 用于程序化聚焦。 */
+  tabIndex?: number;
   label?: string;
   description?: string;
   /** 对应 aria-labelledby：填另一个节点的 id */
