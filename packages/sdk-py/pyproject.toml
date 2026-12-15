@@ -3,14 +3,28 @@ name = "nl-sdk"
 version = "0.0.1"
 description = "NLFramework 的 Python SDK：造树、组装文档、发消息、收引擎消息"
 readme = "README.md"
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.10"
 authors = [
     { name = "HanYang06", email = "206431259+HanYang06@users.noreply.github.com" }
 ]
-dependencies = [
-    "rich>=15.0.0",
+keywords = ["nlframework", "ui-tree", "protocol", "sdk"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Typing :: Typed",
 ]
+
+[project.urls]
+Repository = "https://github.com/HanYang06/NLFramework"
+Issues = "https://github.com/HanYang06/NLFramework/issues"
 
 [build-system]
 requires = ["uv_build>=0.12.22,<0.13.0"]

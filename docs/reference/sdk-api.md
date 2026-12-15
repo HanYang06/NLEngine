@@ -129,12 +129,12 @@ theme.destroy();
 
 ## Python
 
-`packages/sdk-py/src/nl_sdk/__init__.py` 是按 src 布局的包，覆盖：`node` / `collection` / `document` / `window_slice` / 全部消息（含 focus、scrollTo）/ `receive` / `on_event` / `on_fault` / `on_resync` / `on_geometry` / `version`。目前没有 `on_viewport`。
+`packages/sdk-py/` 是按 src 布局的可安装包（`nl-sdk` 0.0.1，MIT，安装见 [Python SDK README](../../packages/sdk-py/README.md)）：`__init__.py` 覆盖 `node` / `stack` / `collection` / `document` / `window_slice` / 全部消息（含 focus、scrollTo）/ `receive` / `on_event` / `on_fault` / `on_resync` / `on_geometry` / `version`。`_builders.py` 由 `tools/gen-kinds.mjs` 从 `schema/tree/kinds.json` 生成，为 core + basic 的全部 kind 提供 `sdk.<kind>(**init)` 构建器（名单 `BUILDER_NAMES`）；`stack(children)` 给子节点排 10、20、30… 并返回新列表。目前没有 `on_viewport`。
 
-与 TS 版的差异：
+与 TS 版相比仍有的差异：
 
-- 没有 `stack`，没有 per-kind 构建器（缺口见 [status.md](../status.md) 的「Python 方法覆盖」）。
-- `node(kind, ...)` 的 `kind` 是位置参数专用：`def node(self, _kind, /, **init)`（因为 `text` 有个 settings 字段也叫 `kind`）。
+- 构建器只接受 `**init`，没有 TS 那样逐字段的类型提示；`node(kind, ...)` 的 `kind` 仍是位置参数专用（因为 `text` 有个 settings 字段也叫 `kind`）。
 - 不校验 settings 契约：未知字段会原样进 settings（TS 版会抛错）。
+- 没有 `Handle` / `Ui` / `App` / `Router` 等实验高层。
 
 Python 的接线和跨语言验证见 [remote.md](../design/remote.md)。

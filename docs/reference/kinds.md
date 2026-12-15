@@ -24,7 +24,8 @@ schema/tree/kinds.json
         ├──► packages/engine/src/generated/kinds.ts             core 名单 + 字段 + 校验表
         ├──► packages/sdk-ts/src/generated/kinds.ts             core + basic（SDK 两边都能造）
         ├──► packages/sdk-ts/src/generated/builders.ts          全部 kind 的带类型方法
-        └──► packages/components-basic/src/generated/kinds.ts   basic 的字段契约
+        ├──► packages/components-basic/src/generated/kinds.ts   basic 的字段契约
+        └──► packages/sdk-py/src/nl_sdk/_builders.py             Python 的 per-kind 构建器
 ```
 
 基础组件的 `defineKind` 直接用生成的表，不再手写第二份：
@@ -41,7 +42,7 @@ const card = defineKind({
 });
 ```
 
-所以契约只有一个来源：改字段只改 `kinds.json`，跑 `npm run gen`，四份产物一起更新；
+所以契约只有一个来源：改字段只改 `kinds.json`，跑 `npm run gen`，五份产物一起更新；
 `npm test` 里两条「一一对应」测试会兜住漏实现、漏生成。
 
 ### 节点字段与 settings 同名时

@@ -5,24 +5,22 @@
 """
 
 import json
-import sys
 import os
+import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "src"))
 
-from nl_sdk import Sdk  # noqa: E402
+from nl_sdk import Sdk
 
 
 def build(sdk: Sdk) -> dict:
-    card = sdk.node("item", order=0, bind={"title": "item.title", "meta": "item.meta"})
-    feed = sdk.node(
-        "list",
-        order=30,
+    card = sdk.item(order=0, bind={"title": "item.title", "meta": "item.meta"})
+    feed = sdk.list(
         collection=sdk.collection(source="ideas.feed", key="id", templates={"item": card}),
     )
-    title = sdk.node("text", order=10, text="这棵树是 Python 造的", kind="title")
-    hint = sdk.node("text", order=20, text="引擎只拿到了一段 JSON。", kind="muted")
-    root = sdk.node("app", order=0, layout=[sdk.node("column", order=10, layout=[title, hint, feed])])
+    title = sdk.text(text="这棵树是 Python 造的", kind="title")
+    hint = sdk.text(text="引擎只拿到了一段 JSON。", kind="muted")
+    root = sdk.app(order=0, layout=[sdk.column(layout=sdk.stack([title, hint, feed]))])
     return sdk.document(
         root,
         data={

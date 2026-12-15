@@ -10,6 +10,7 @@ try {
       "--untracked-files=all",
       "--",
       ":(glob)packages/*/src/generated/**",
+      "packages/sdk-py/src/nl_sdk/_builders.py",
       "schema/**",
     ],
     { encoding: "utf8" },

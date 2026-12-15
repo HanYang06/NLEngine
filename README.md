@@ -90,7 +90,7 @@ npm run verify:image # image 的 srcset/sizes/loading/fetch_priority 字段回�
 npm run verify:event-payload # relatedTargetId / pointerenter / pointerleave 回归
 npm run verify:pack # 把运行时包 npm pack 成 tarball，装进干净工程验证 import / 类型 / CSS 导出
 npm run verify:scaffold # 脚手架验收：tarball 装 create 包 → 生成 js/ts 工程 → 安装 → build → 真浏览器点一遍
-npm run verify:py  # Python 造树 → JS 引擎渲染，需要 Python ≥ 3.10（自动找 PATH / DSH 运行时，或用 NL_PYTHON 指定）
+npm run verify:py  # Python 造树 → JS 引擎渲染；并构建 wheel 在干净 venv 安装，需要 Python ≥ 3.10 与 uv（或 NL_PYTHON 指定解释器）
 npm run verify:all # 浏览器验收脚本顺序跑（NL_SKIP_PY=1 可跳过 Python）
 ```
 
@@ -128,7 +128,7 @@ npm create nlframework@latest my-app -- --template ts --name my-app
 | `npm run lint` / `npm run format`                                       | ESLint / Prettier                                        |
 | `npm run demo`                                                          | 静态 demo 服务器（demo 与 gallery）                      |
 | `npm run verify`                                                        | 真浏览器端到端（demo 的功能与窗口化）                    |
-| `npm run verify:remote` / `verify:theme` / `verify:notes` / `verify:py` | 远程驱动 / 主题切换 / 高层层示例 / 跨语言                |
+| `npm run verify:remote` / `verify:theme` / `verify:notes` / `verify:py` | 远程驱动 / 主题切换 / 高层层示例 / 跨语言与 wheel 安装   |
 | `npm run verify:responsive`                                             | 响应式示例：390 / 900 / 1180 三档 + 盒模型 + 容器查询    |
 | `npm run verify:foundation`                                             | 基础契约真浏览器验收 + axe 0 critical                    |
 | `npm run verify:pack`                                                   | 发布物验收：tarball 干净安装 + import / 类型 / CSS       |

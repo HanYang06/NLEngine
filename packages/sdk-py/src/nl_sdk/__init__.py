@@ -8,7 +8,11 @@ from __future__ import annotations
 
 import math
 import secrets
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
+
+from ._builders import BUILDER_NAMES as BUILDER_NAMES
+from ._builders import SdkBuildersMixin
 
 __version__ = "0.0.1"
 
@@ -22,11 +26,12 @@ _NODE_KEYS = {
     "a11y",
     "class",
     "title",
+    "hidden",
     "dir",
 }
 
 
-class Sdk:
+class Sdk(SdkBuildersMixin):
     def __init__(self, new_id: Callable[[], str] | None = None) -> None:
         self._new_id = new_id or (lambda: secrets.token_hex(8))
         self.version = 0
@@ -58,6 +63,10 @@ class Sdk:
         if settings:
             node["settings"] = settings
         return node
+
+    def stack(self, children: list[dict]) -> list[dict]:
+        """把孩子的 order 排成 10、20、30……；返回新列表，不改原节点。"""
+        return [{**child, "order": (i + 1) * 10} for i, child in enumerate(children)]
 
     def collection(
         self,

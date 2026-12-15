@@ -7,6 +7,12 @@
     "apps/**/*.{js,mjs,html}",
     "tools/**/*.mjs"
   ],
-  "ignore": ["tools/vendor/**", "**/generated/**", "packages/create-nlframework/templates/**"],
-  "ignoreExportsUsedInFile": true
+  "ignore": [
+    "tools/vendor/**",
+    "**/generated/**",
+    "packages/create-nlframework/templates/**",
+    "packages/sdk-py/**"
+  ],
+  "ignoreExportsUsedInFile": true,
+  "ignoreBinaries": ["uv"]
 }
