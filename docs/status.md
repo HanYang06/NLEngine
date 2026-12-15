@@ -118,17 +118,17 @@
 
 ## 响应式与多端
 
-| 能力                                             | 状态 | 证据                                                                                                                                            | 缺口                  |
-| ------------------------------------------------ | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| 断点常量与 CSS 同步（sm < 640 / md / lg ≥ 1024） | ✅   | `packages/sdk-ts/test/responsive.test.ts`、`packages/sdk-ts/src/breakpoints.ts`                                                                 | —                     |
-| 视口回传与远程使用                               | ✅   | `packages/engine/test/engine.test.ts`（视口回流）、`tools/verify-remote.mjs`（服务端收到视口）                                                  | —                     |
-| 页面骨架断点（手机上下堆叠）                     | ✅   | `packages/sdk-ts/styles/layout.css`、`tools/verify-responsive.mjs`                                                                              | —                     |
-| 容器查询口径（`.nl-cq` opt-in）                  | ✅   | `packages/engine/styles/base.css`、`tools/verify-responsive.mjs`                                                                                | 需显式加 class        |
-| 移动端基线（hover / coarse / dvh / safe-area）   | ✅   | `packages/engine/styles/base.css`、`packages/sdk-ts/test/responsive.test.ts`（CSS 契约）                                                        | 真机走查未做（P4-09） |
-| 三档视口端到端（390 / 900 / 1180）               | ✅   | `tools/verify-responsive.mjs`                                                                                                                   | —                     |
-| 核心 grid 与定位原语                             | ✅   | `packages/engine/test/grid.test.ts`、`packages/sdk-ts/test/layout.test.ts`、`tools/verify-foundation.mjs`（CSS Grid auto-fill、跨列、定位层叠） | —                     |
-| RTL / 书写方向                                   | ⬜   | —                                                                                                                                               | P4-07                 |
-| 真机走查与 axe 审计                              | ⬜   | —                                                                                                                                               | P4-09                 |
+| 能力                                             | 状态 | 证据                                                                                                                                                                                                                                                | 缺口                  |
+| ------------------------------------------------ | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| 断点常量与 CSS 同步（sm < 640 / md / lg ≥ 1024） | ✅   | `packages/sdk-ts/test/responsive.test.ts`、`packages/sdk-ts/src/breakpoints.ts`                                                                                                                                                                     | —                     |
+| 视口回传与远程使用                               | ✅   | `packages/engine/test/engine.test.ts`（视口回流）、`tools/verify-remote.mjs`（服务端收到视口）                                                                                                                                                      | —                     |
+| 页面骨架断点（手机上下堆叠）                     | ✅   | `packages/sdk-ts/styles/layout.css`、`tools/verify-responsive.mjs`                                                                                                                                                                                  | —                     |
+| 容器查询口径（`.nl-cq` opt-in）                  | ✅   | `packages/engine/styles/base.css`、`tools/verify-responsive.mjs`                                                                                                                                                                                    | 需显式加 class        |
+| 移动端基线（hover / coarse / dvh / safe-area）   | ✅   | `packages/engine/styles/base.css`、`packages/sdk-ts/test/responsive.test.ts`（CSS 契约）                                                                                                                                                            | 真机走查未做（P4-09） |
+| 三档视口端到端（390 / 900 / 1180）               | ✅   | `tools/verify-responsive.mjs`                                                                                                                                                                                                                       | —                     |
+| 核心 grid 与定位原语                             | ✅   | `packages/engine/test/grid.test.ts`、`packages/sdk-ts/test/layout.test.ts`、`tools/verify-foundation.mjs`（CSS Grid auto-fill、跨列、定位层叠）                                                                                                     | —                     |
+| RTL / 书写方向                                   | ✅   | `packages/engine/test/direction.test.ts`（根节点属性、子节点覆盖、patch、非法值）、`packages/engine/test/schema.test.ts`（dir 约束）、`packages/sdk-ts/test/sdk.test.ts`（SDK 节点字段）、`tools/verify-responsive.mjs`（RTL 计算方向与 flex 顺序） | —                     |
+| 真机走查与 axe 审计                              | ⬜   | —                                                                                                                                                                                                                                                   | P4-09                 |
 
 ## 跨语言
 
@@ -179,10 +179,3 @@
 | GitHub 自动化：OpenSSF Scorecard     | 🟡   | `.github/workflows/scorecard.yml`（push main + 每周计划）                                                                                                                                                                                                                       | 尚未在 main 上首跑                                                            |
 | GitHub Actions：SHA 固定与 YAML 校验 | ✅   | `.github/workflows/*.yml` 全部固定 commit SHA；`npm run check:workflows`（`@action-validator/cli`）通过                                                                                                                                                                         | —                                                                             |
 | 依赖卫生                             | ✅   | `vitest` 4.1.11、`.github/dependabot.yml`（alerts / security updates 已开）、`npm audit --audit-level=critical`                                                                                                                                                                 | 仍有 dev 依赖的 moderate 告警                                                 |
-| 工作区卫生                           | ✅   | `.gitignore`、`git status`                                                                                                                                                                                                                                                      | —                                                                             |
-| 跨平台运行端到端                     | ✅   | `tools/browser.mjs`（NL_BROWSER + Win/macOS/Linux 路径）                                                                                                                                                                                                                        | 跨浏览器仅覆盖 Chrome / Edge，无 Firefox / WebKit                             |
-
-## 发布与脚手架
-
-| 能力 | 状态 | 证据 | 缺口 |
-| ---- | ---- | ---- | ---- |

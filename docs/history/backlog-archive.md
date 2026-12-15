@@ -127,6 +127,7 @@
 | P4-05 | 组件面缺内容与表单件：没有 image / link / radio / spinner，控件没有 disabled，input 没有 type           | `schema/tree/kinds.json`、`packages/engine/src/kinds.ts`                   | `packages/engine/test/engine.test.ts` 新增「组件第一批」；`tools/verify-gallery.mjs` 覆盖全部 kind                                                | 完成 |
 | P4-06 | 文档口径过期：kinds.md 还写 P1-01 缺陷、api.md 还说没有 app 用高层层、status 引用已删字段               | `docs/reference/kinds.md`、`docs/reference/api.md`、`docs/status.md`       | `npm run check:docs`；旧句子 grep 为空；新增 `docs/reference/responsive.md` 并登记进索引                                                          | 完成 |
 | P4-10 | Python SDK 只有裸文件：没有 pyproject / README / 包布局，导入靠 sys.path                                | `packages/sdk-py/pyproject.toml`、`packages/sdk-py/src/nl_sdk/__init__.py` | `uv build` 产出 `nl_sdk-0.0.1` wheel；`npm run verify:py` 新增「包按 src 布局可导入」                                                             | 完成 |
+| P4-07 | RTL / 书写方向完全没做                                                                                  | —                                                                          | 根节点 `dir` 落成属性；`tools/verify-responsive.mjs` 增加一条 RTL 断言                                                                            | 完成 |
 
 ## P5 工程基础加固
 

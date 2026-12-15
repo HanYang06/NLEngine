@@ -174,7 +174,7 @@
   background: transparent;
   color: inherit;
   font: inherit;
-  text-align: left;
+  text-align: start;
   padding: var(--nl-pad, 8px 10px);
   border-radius: var(--nl-radius-sm);
   cursor: pointer;

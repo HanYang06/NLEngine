@@ -117,6 +117,15 @@ WebSocket 刚建好时还在 CONNECTING，这时发视口会被丢掉。远程�
 - `.nl-tabs` 允许横向滚动；`.nl-app` 设 `text-size-adjust: 100%`；
 - `prefers-reduced-motion: reduce` 时停掉 spinner 动画。
 
+## 书写方向（RTL）
+
+节点字段 `dir: "ltr" | "rtl" | "auto"` 会写到元素的 `dir` 属性并继承到子树；缺省时不写属性，跟随外层 DOM。`engine.patch(id, { dir: "rtl" })` 可以动态切换，`unset: ["dir"]` 回到继承。
+
+- flex row 与 grid 的自动放置按 `direction` 翻转：RTL 下第一项在右侧；内置按钮的 `text-align` 使用逻辑值 `start`。
+- 布局代码优先写 logical properties（如 `margin-inline-start`、`padding-inline`），不要写死 left / right。`slot.left` / `slot.right` 仍是物理值，需要按方向摆放时用 class CSS 或 `dir` 选择器。
+- 在 `TreeDocument.root` 上设 `dir` 即可覆盖整棵树；嵌套节点可自己再声明 `dir`。
+- `tools/verify-responsive.mjs` 的 RTL 探针验证属性、继承、计算后的 `direction` 和首项位置。
+
 ## 验收
 
 ```bash
@@ -132,7 +141,6 @@ npm run check:docs
 ## 已知边界
 
 - 不做树级条件渲染（`slot.responsive`）：结构分叉由服务端按视口决定。
-- RTL / 书写方向尚未支持。
 - table、date、popover、drawer、toast、skeleton 这些组件还没有；已有的组件见 [kinds.md](kinds.md)。
 - 真机走查还没有自动化；`pointer: coarse` 在 headless 里不可靠，移动端规则目前由 CSS 契约测试兜底。
 - 打印样式、`prefers-contrast` / `forced-colors` 未处理。

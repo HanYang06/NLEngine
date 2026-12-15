@@ -180,6 +180,7 @@ interface Node_2 {
     class?: string;
     // (undocumented)
     collection?: Collection;
+    dir?: "ltr" | "rtl" | "auto";
     hidden?: boolean;
     // (undocumented)
     id: Id;

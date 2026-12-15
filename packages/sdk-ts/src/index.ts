@@ -58,6 +58,8 @@ export interface SdkNode {
   class?: string;
   title?: string;
   hidden?: boolean;
+  /** 书写方向；会继承到整棵子树。 */
+  dir?: "ltr" | "rtl" | "auto";
 }
 
 const NODE_KEYS = new Set([
@@ -71,6 +73,7 @@ const NODE_KEYS = new Set([
   "class",
   "title",
   "hidden",
+  "dir",
   "settings",
 ]);
 

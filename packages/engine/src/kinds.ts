@@ -138,6 +138,7 @@ export function applyCommon(ctx: KindCtx, h: Handle, base: string): void {
   host.setAttr(h.el, "data-kind", node.kind);
   // title 是开发期标签，不是 HTML 的 title（不弹提示）
   host.setAttr(h.el, "data-nl-title", node.title ?? null);
+  host.setAttr(h.el, "dir", node.dir ?? null);
   host.setClass(h.el, [base, node.class].filter(Boolean).join(" ") || null);
   const a = node.a11y;
   host.setAttr(h.el, "role", a?.role ?? null);

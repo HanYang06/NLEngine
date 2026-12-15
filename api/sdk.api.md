@@ -539,6 +539,7 @@ export interface SdkNode {
     class?: string;
     // (undocumented)
     collection?: Collection;
+    dir?: "ltr" | "rtl" | "auto";
     // (undocumented)
     hidden?: boolean;
     // (undocumented)
@@ -665,7 +666,7 @@ export type Up = InboundMessage;
 //
 // dist/components/layout.d.ts:35:5 - (ae-forgotten-export) The symbol "PageHandle" needs to be exported by the entry point index.d.ts
 // dist/components/layout.d.ts:36:5 - (ae-forgotten-export) The symbol "SectionHandle" needs to be exported by the entry point index.d.ts
-// dist/index.d.ts:45:5 - (ae-forgotten-export) The symbol "SettingsOf" needs to be exported by the entry point index.d.ts
+// dist/index.d.ts:47:5 - (ae-forgotten-export) The symbol "SettingsOf" needs to be exported by the entry point index.d.ts
 
 // (No @packageDocumentation comment for this package)
 

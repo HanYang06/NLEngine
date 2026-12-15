@@ -285,6 +285,13 @@
         "hidden": {
           "type": "boolean"
         },
+        "dir": {
+          "enum": [
+            "ltr",
+            "rtl",
+            "auto"
+          ]
+        },
         "order": {
           "type": "integer",
           "minimum": 0,

@@ -184,13 +184,13 @@ sdk.activate(about.id); // 换页；未激活的页面不建 DOM，切回来复�
 
 ## 其它常用更新
 
-| 调用                                                                                             | 作用                                                              |
-| ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
-| `sdk.data(patch)`                                                                                | 改数据，列表按 `key` 复用                                         |
-| `sdk.patch(at, set, unset?)`                                                                     | 改一个节点的 settings / slot / a11y / class / title / hidden / on |
-| `sdk.replace(at, node)`                                                                          | 局部树替换，`node.id` 必须等于 `at`                               |
-| `sdk.insert(parent, node, before?)` / `sdk.move(at, parent, order?, before?)` / `sdk.remove(at)` | 结构变化                                                          |
-| `sdk.activate(pageId)` / `sdk.focus(at)` / `sdk.scrollTo(at, x, y)`                              | 换页 / 聚焦 / 滚动                                                |
+| 调用                                                                                             | 作用                                                                    |
+| ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| `sdk.data(patch)`                                                                                | 改数据，列表按 `key` 复用                                               |
+| `sdk.patch(at, set, unset?)`                                                                     | 改一个节点的 settings / slot / a11y / class / title / hidden / dir / on |
+| `sdk.replace(at, node)`                                                                          | 局部树替换，`node.id` 必须等于 `at`                                     |
+| `sdk.insert(parent, node, before?)` / `sdk.move(at, parent, order?, before?)` / `sdk.remove(at)` | 结构变化                                                                |
+| `sdk.activate(pageId)` / `sdk.focus(at)` / `sdk.scrollTo(at, x, y)`                              | 换页 / 聚焦 / 滚动                                                      |
 
 更新方式的选择与回退规则见 [update-and-fallback.md](../../../design/update-and-fallback.md)。
 

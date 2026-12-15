@@ -29,11 +29,13 @@ class SdkNodeTest(unittest.TestCase):
             slot={"gap": 4},
             a11y={"label": "x"},
             title="root",
+            dir="rtl",
             **{"class": "nl-app"},
         )
         self.assertEqual(node["layout"], [])
         self.assertEqual(node["bind"], {"text": "a.b"})
         self.assertEqual(node["title"], "root")
+        self.assertEqual(node["dir"], "rtl")
         self.assertNotIn("settings", node)
 
     def test_kind_can_be_a_settings_field(self):

@@ -28,18 +28,18 @@ description: "Use when building browser UI or server-side trees with NLFramework
 
 每个节点是一个对象，常用字段：
 
-| 字段                                  | 说明                                                                                        |
-| ------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `id`                                  | 节点身份。SDK 的 `node()` / `document()` 会生成，不要手改已有节点 id。                      |
-| `kind`                                | 组件名，见下表。                                                                            |
-| `settings`                            | 组件字段。在 SDK 调用里**平铺**：`sdk.button({ text: "保存" })`。                           |
-| `layout`                              | 子节点数组。                                                                                |
-| `order`                               | 兄弟排序号；省略时 `document()` 会按 `layout` 位置补 `10 / 20 / 30…`。                      |
-| `bind`                                | 把 settings 字段绑定到数据路径：`bind: { text: "profile.name" }`。                          |
-| `on`                                  | 事件到 action：`on: { click: "action.save" }`，或 `{ action, prevent?, stop? }`。           |
-| `collection`                          | 数据驱动列表：`source`、`key`、`templates`，可选 `select` / `window`。                      |
-| `slot`                                | 节点级布局覆盖：`gap` / `padding` / `size` / `grow` / `flow` / `gridArea` / `position` 等。 |
-| `a11y` / `class` / `title` / `hidden` | 无障碍字段、CSS 类、开发期标题、不销毁的隐藏开关。                                          |
+| 字段                                          | 说明                                                                                        |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `id`                                          | 节点身份。SDK 的 `node()` / `document()` 会生成，不要手改已有节点 id。                      |
+| `kind`                                        | 组件名，见下表。                                                                            |
+| `settings`                                    | 组件字段。在 SDK 调用里**平铺**：`sdk.button({ text: "保存" })`。                           |
+| `layout`                                      | 子节点数组。                                                                                |
+| `order`                                       | 兄弟排序号；省略时 `document()` 会按 `layout` 位置补 `10 / 20 / 30…`。                      |
+| `bind`                                        | 把 settings 字段绑定到数据路径：`bind: { text: "profile.name" }`。                          |
+| `on`                                          | 事件到 action：`on: { click: "action.save" }`，或 `{ action, prevent?, stop? }`。           |
+| `collection`                                  | 数据驱动列表：`source`、`key`、`templates`，可选 `select` / `window`。                      |
+| `slot`                                        | 节点级布局覆盖：`gap` / `padding` / `size` / `grow` / `flow` / `gridArea` / `position` 等。 |
+| `a11y` / `class` / `title` / `hidden` / `dir` | 无障碍字段、CSS 类、开发期标题、不销毁的隐藏开关、书写方向。                                |
 
 ## kind 速查
 

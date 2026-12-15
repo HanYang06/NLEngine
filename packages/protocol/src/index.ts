@@ -97,6 +97,8 @@ export interface Node {
   title?: string;
   /** 不销毁的隐藏开关 */
   hidden?: boolean;
+  /** 书写方向（HTML dir）；会继承到整棵子树。 */
+  dir?: "ltr" | "rtl" | "auto";
 }
 
 /** 事件处理器：写 action 字符串，或写 `{ action, prevent }` 顺手阻止默认行为 */

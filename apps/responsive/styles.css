@@ -63,6 +63,12 @@ body {
   border-radius: var(--nl-radius);
   background: var(--nl-surface);
 }
+.resp-rtl-box {
+  width: 140px;
+  border: 1px solid var(--nl-border);
+  border-radius: var(--nl-radius);
+  background: var(--nl-surface);
+}
 .resp-foot {
   font-size: 12px;
 }

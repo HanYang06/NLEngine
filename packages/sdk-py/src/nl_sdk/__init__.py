@@ -22,6 +22,7 @@ _NODE_KEYS = {
     "a11y",
     "class",
     "title",
+    "dir",
 }
 
 

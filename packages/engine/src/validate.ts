@@ -47,6 +47,7 @@ const NODE_KEYS = new Set([
   "a11y",
   "class",
   "hidden",
+  "dir",
 ]);
 
 const SLOT_KEYS = new Set([
@@ -353,6 +354,8 @@ export function validateNodeShallow(
     add(issues, "tree", "title 必须是字符串（节点 " + id + "）");
   if (!isAbsent(node.hidden) && typeof node.hidden !== "boolean")
     add(issues, "tree", "hidden 必须是 boolean（节点 " + id + "）");
+  if (!isAbsent(node.dir) && node.dir !== "ltr" && node.dir !== "rtl" && node.dir !== "auto")
+    add(issues, "tree", "dir 只能是 ltr / rtl / auto（节点 " + id + "）");
   if (!isAbsent(node.order) && !(Number.isInteger(node.order) && (node.order as number) >= 0))
     add(issues, "tree", "order 必须是非负整数（节点 " + id + "）");
   if (!isAbsent(node.class)) {

@@ -22,6 +22,12 @@ describe("树格式", () => {
     });
   }
 
+  it("dir 受 schema 约束", () => {
+    const base = { id: "a".repeat(16), kind: "column" };
+    for (const dir of ["ltr", "rtl", "auto"]) expect(validate({ ...base, dir }), dir).toBe(true);
+    expect(validate({ ...base, dir: "sideways" })).toBe(false);
+  });
+
   it("带契约外字段的节点会被 schema 拒绝", () => {
     const bad = { id: "0".repeat(16), kind: "column", nope: 1 };
     expect(validate(bad)).toBe(false);
