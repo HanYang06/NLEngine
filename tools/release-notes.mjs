@@ -6,6 +6,8 @@
  * - 发布说明以上一个 tag 到当前 tag 之间合并的 PR 为条目来源；每条带 PR 链接与作者。
  * - 没有关联 PR 的提交在正式版本里会让生成/校验失败；历史版本可用 --allow-unlinked，
  *   这时提交会以 commit 链接列出，不会被悄悄丢掉。
+ * - PR 关联校验启用前已经直接进入 main 的提交，只有按发布版本明确列在
+ *   LEGACY_UNLINKED_BY_TAG 里的完整 SHA 才可放行；它们仍以 commit 链接列出。
  * - docs/history/releases/<tag>.md 是发布说明文件：先由本脚本生成草稿，再人工补亮点 /
  *   升级须知 / 已知问题；自动列出的 PR 与提交不能删。
  *
@@ -31,6 +33,25 @@ export const SECTION_TITLES = {
 
 const ENGINEERING_TYPES = new Set(["refactor", "test", "build", "ci", "chore", "style", "revert"]);
 const REQUIRED_SECTIONS = ["安装", "变更", "升级须知", "验证", "已知问题", "贡献者", "完整变更"];
+
+/**
+ * PR 关联校验启用前已经直接进入 main 的提交。
+ * 只按发布版本放行完整 SHA，且仍以 commit 链接列在发布说明里；新提交不要加到这里。
+ */
+export const LEGACY_UNLINKED_BY_TAG = {
+  "v0.1.0-alpha.3": [
+    "2d92d3c75d5d179405537652a16f11d20b7e33f2",
+    "d8c2f02f96f17f17fa770bc6499912d5bdcdf83c",
+    "c678e158e9644cc3b58d44edd3ff493962f96cf2",
+    "2a3c2c617547acbab5a3cf52a40519b91609f4bb",
+    "7eea4b6d4fd63a5d32e5883a7088adfc4a592352",
+    "ff614db46e48e9f5470fd6383fef078a19ae64f4",
+  ],
+};
+
+export function legacyUnlinkedForTag(tag) {
+  return LEGACY_UNLINKED_BY_TAG[tag] ?? [];
+}
 
 export function parseConventionalTitle(title, body = "") {
   const raw = String(title ?? "").trim();
@@ -117,13 +138,22 @@ function itemLine(entry) {
   );
 }
 
-export function renderReleaseNotes({ tag, previousTag, date, repoUrl, commits, allowUnlinked = false }) {
+export function renderReleaseNotes({
+  tag,
+  previousTag,
+  date,
+  repoUrl,
+  commits,
+  allowUnlinked = false,
+  allowedUnlinked = [],
+}) {
   const errors = [];
   const sections = new Map(SECTION_ORDER.map((key) => [key, []]));
   const breaking = [];
   const contributors = new Map();
   const seenPrs = new Set();
   const unlinkedCommits = [];
+  const allowedShas = new Set(allowedUnlinked);
   const addContributor = (author, isPr) => {
     if (!author) return;
     const key = String(author).replace(/^@/, "").toLowerCase();
@@ -162,12 +192,13 @@ export function renderReleaseNotes({ tag, previousTag, date, repoUrl, commits, a
     }
   }
 
-  if (!allowUnlinked && unlinkedCommits.length > 0) {
+  const blockingUnlinked = unlinkedCommits.filter((commit) => !allowedShas.has(commit.sha));
+  if (!allowUnlinked && blockingUnlinked.length > 0) {
     errors.push(
       "有 " +
-        unlinkedCommits.length +
+        blockingUnlinked.length +
         " 个提交没有关联到已合并的 PR：" +
-        unlinkedCommits.map((c) => c.shortSha + " " + c.subject).join("；"),
+        blockingUnlinked.map((c) => c.shortSha + " " + c.subject).join("；"),
     );
   }
 
@@ -192,6 +223,11 @@ export function renderReleaseNotes({ tag, previousTag, date, repoUrl, commits, a
   ];
   if (allowUnlinked && unlinkedCommits.length > 0) {
     lines.push("> 早期版本当时没有强制 PR，未关联 PR 的提交以提交链接列出。", "");
+  } else if (unlinkedCommits.some((commit) => allowedShas.has(commit.sha))) {
+    lines.push(
+      "> 下面带提交链接的条目是 PR 关联校验启用前已进入 main 的历史提交；本次按已审核 SHA 豁免，新提交仍需关联已合并 PR。",
+      "",
+    );
   }
   for (const key of SECTION_ORDER) {
     const items = sections.get(key);
@@ -234,8 +270,10 @@ export function validateReleaseNotes({
   prs = [],
   unlinkedCommits = [],
   allowUnlinked = false,
+  allowedUnlinked = [],
 }) {
   const errors = [];
+  const allowedShas = new Set(allowedUnlinked);
   if (String(markdown).split(/\r?\n/)[0].trim() !== "# " + tag) {
     errors.push("第一行应为一级标题 # " + tag);
   }
@@ -258,10 +296,11 @@ export function validateReleaseNotes({
     const url = repoUrl + "/commit/" + commit.sha;
     if (!markdown.includes(url)) errors.push("没有覆盖未关联 PR 的提交 " + commit.shortSha + "：" + url);
   }
-  if (!allowUnlinked && unlinkedCommits.length > 0) {
+  const blockingUnlinked = unlinkedCommits.filter((commit) => !allowedShas.has(commit.sha));
+  if (!allowUnlinked && blockingUnlinked.length > 0) {
     errors.push(
       "有 " +
-        unlinkedCommits.length +
+        blockingUnlinked.length +
         " 个提交没有关联 PR；请先开 PR 合入，或仅在回填历史版本时使用 --allow-unlinked",
     );
   }
@@ -454,6 +493,7 @@ async function main() {
     repoUrl: data.repoUrl,
     commits: data.commits,
     allowUnlinked: args.allowUnlinked,
+    allowedUnlinked: legacyUnlinkedForTag(data.tag),
   });
   if (rendered.errors.length > 0) {
     console.error("生成发布说明 FAIL：");

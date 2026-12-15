@@ -9,7 +9,7 @@
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { collectReleaseData, validateReleaseNotes } from "./release-notes.mjs";
+import { collectReleaseData, legacyUnlinkedForTag, validateReleaseNotes } from "./release-notes.mjs";
 
 const args = process.argv.slice(2);
 const allowUnlinked = args.includes("--allow-unlinked");
@@ -22,6 +22,7 @@ if (!/^v\d/.test(tag)) {
 const root = process.cwd();
 const data = await collectReleaseData({ root, tag });
 const file = join(root, "docs", "history", "releases", tag + ".md");
+const allowedUnlinked = legacyUnlinkedForTag(tag);
 let markdown;
 try {
   markdown = readFileSync(file, "utf8");
@@ -37,6 +38,7 @@ const errors = validateReleaseNotes({
   prs: data.prs,
   unlinkedCommits: data.unlinkedCommits,
   allowUnlinked,
+  allowedUnlinked,
 });
 if (errors.length > 0) {
   console.error("发布说明检查 FAIL：" + tag);
@@ -50,5 +52,7 @@ console.log(
     data.prs.length +
     " 个，未关联提交 " +
     data.unlinkedCommits.length +
+    " 个，已审核历史豁免 " +
+    data.unlinkedCommits.filter((commit) => allowedUnlinked.includes(commit.sha)).length +
     " 个）",
 );
