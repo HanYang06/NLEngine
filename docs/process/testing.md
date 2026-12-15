@@ -60,7 +60,7 @@
 - `.github/workflows/dependabot-auto-merge.yml`：Dependabot 的 patch / minor PR 在所有必需检查通过后自动 squash 合入；major 不自动合并。
 - `.github/workflows/scorecard.yml`：每周 OpenSSF Scorecard 扫描并上传 SARIF 到 code scanning。
 - Actions 固定到 commit SHA，由 Dependabot 的 github-actions 更新跟随升级；`npm run check:workflows` 校验 workflow YAML。
-- 仓库设置：allow auto-merge / update branch / delete branch on merge 已开；Dependabot alerts 与 security updates 已开。
+- 仓库设置：allow auto-merge / update branch / delete branch on merge 已开；Dependabot alerts 与 security updates 已开。`main` 的必需检查已加上 CodeQL（三种语言与汇总）、Dependency review、Validate PR title。
 - PR #48 已验证：CodeQL、Dependency review、Validate PR title 与实际 CI 检查通过；Dependabot auto-merge 在普通 PR 上按预期跳过。
 
 ## 安全扫描
