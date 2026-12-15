@@ -94,17 +94,17 @@
 
 ## 高层应用层（实验，`packages/sdk-ts` 的 `handle/ui/app/layout`）
 
-| 能力                                                                       | 状态 | 证据                                                                                                     | 缺口                                                                          |
-| -------------------------------------------------------------------------- | ---- | -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| Handle 结构操作（add / insertBefore / remove / moveTo / clone / set / on） | ✅   | `packages/sdk-ts/test/handle.test.ts`                                                                    | —                                                                             |
-| 挂载后结构变化实时同步到引擎                                               | ✅   | `packages/sdk-ts/test/handle.test.ts`                                                                    | —                                                                             |
-| Ui 挂载与 resync 自动重装                                                  | ✅   | `packages/sdk-ts/test/handle.test.ts`（dispose 后不再响应 resync）                                       | —                                                                             |
-| 组件工厂 / registry / installPackage                                       | ✅   | `packages/sdk-ts/test/layout.test.ts`                                                                    | —                                                                             |
-| App / Router 路由                                                          | ✅   | `packages/sdk-ts/test/app.test.ts`（换页走引擎分页、共享组件连续导航、元素复用与焦点）                   | 不是浏览器路由：不接 URL/history、文档头、切页滚动/焦点（P9-12..P9-15，受阻） |
-| `Handle.set` 语义                                                          | ✅   | `packages/sdk-ts/test/handle.test.ts`（set 展开成点号 patch、非法字段 fault）                            | —                                                                             |
-| 生命周期                                                                   | ✅   | `packages/sdk-ts/test/handle.test.ts`、`packages/sdk-ts/test/sdk.test.ts`（onX 退订、offX、Ui.dispose）  | —                                                                             |
-| 布局组件的 CSS 契约                                                        | ✅   | `packages/sdk-ts/test/layout.test.ts`（类名不撞、走 token）                                              | —                                                                             |
-| 被真实 app 使用                                                            | ✅   | `apps/notes/main.js`、`tools/verify-notes.mjs`；`apps/responsive/main.js`、`tools/verify-responsive.mjs` | —                                                                             |
+| 能力                                                                       | 状态 | 证据                                                                                                     | 缺口                                                                    |
+| -------------------------------------------------------------------------- | ---- | -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Handle 结构操作（add / insertBefore / remove / moveTo / clone / set / on） | ✅   | `packages/sdk-ts/test/handle.test.ts`                                                                    | —                                                                       |
+| 挂载后结构变化实时同步到引擎                                               | ✅   | `packages/sdk-ts/test/handle.test.ts`                                                                    | —                                                                       |
+| Ui 挂载与 resync 自动重装                                                  | ✅   | `packages/sdk-ts/test/handle.test.ts`（dispose 后不再响应 resync）                                       | —                                                                       |
+| 组件工厂 / registry / installPackage                                       | ✅   | `packages/sdk-ts/test/layout.test.ts`                                                                    | —                                                                       |
+| App / Router 路由                                                          | ✅   | `packages/sdk-ts/test/app.test.ts`（换页走引擎分页、共享组件连续导航、元素复用与焦点）                   | 不是浏览器路由：不接 URL/history、文档头、切页滚动/焦点（P9-12..P9-15） |
+| `Handle.set` 语义                                                          | ✅   | `packages/sdk-ts/test/handle.test.ts`（set 展开成点号 patch、非法字段 fault）                            | —                                                                       |
+| 生命周期                                                                   | ✅   | `packages/sdk-ts/test/handle.test.ts`、`packages/sdk-ts/test/sdk.test.ts`（onX 退订、offX、Ui.dispose）  | —                                                                       |
+| 布局组件的 CSS 契约                                                        | ✅   | `packages/sdk-ts/test/layout.test.ts`（类名不撞、走 token）                                              | —                                                                       |
+| 被真实 app 使用                                                            | ✅   | `apps/notes/main.js`、`tools/verify-notes.mjs`；`apps/responsive/main.js`、`tools/verify-responsive.mjs` | —                                                                       |
 
 ## 样式与主题
 
@@ -131,13 +131,13 @@
 
 ## 跨语言
 
-| 能力                      | 状态 | 证据                                                                                                       | 缺口                                                     |
-| ------------------------- | ---- | ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| Python 造树 → JS 引擎渲染 | ✅   | `tools/verify-py.mjs`                                                                                      | —                                                        |
-| 两边窗口切片规则一致      | ✅   | `tools/verify-py.mjs`                                                                                      | —                                                        |
-| Python 方法覆盖           | 🟡   | `packages/sdk-py/src/nl_sdk/__init__.py`                                                                   | 无 `stack`、无 per-kind 构建器；暂缓，等单独的针对性设计 |
-| Python 包结构             | ✅   | `packages/sdk-py/pyproject.toml`、`packages/sdk-py/README.md`、`tools/verify-py.mjs`（包可导入、版本一致） | —                                                        |
-| Python SDK 单测           | ✅   | `packages/sdk-py/test_sdk.py`、`tools/test-py.mjs`                                                         | 仍无 `stack` / per-kind 构建器                           |
+| 能力                      | 状态 | 证据                                                                                                       | 缺口                                         |
+| ------------------------- | ---- | ---------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| Python 造树 → JS 引擎渲染 | ✅   | `tools/verify-py.mjs`                                                                                      | —                                            |
+| 两边窗口切片规则一致      | ✅   | `tools/verify-py.mjs`                                                                                      | —                                            |
+| Python 方法覆盖           | 🟡   | `packages/sdk-py/src/nl_sdk/__init__.py`                                                                   | 无 `stack`、无 per-kind 构建器（并入 P6-07） |
+| Python 包结构             | ✅   | `packages/sdk-py/pyproject.toml`、`packages/sdk-py/README.md`、`tools/verify-py.mjs`（包可导入、版本一致） | —                                            |
+| Python SDK 单测           | ✅   | `packages/sdk-py/test_sdk.py`、`tools/test-py.mjs`                                                         | 仍无 `stack` / per-kind 构建器               |
 
 ## 应用与验收
 
