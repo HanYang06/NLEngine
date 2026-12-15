@@ -21,7 +21,7 @@
 - `npm test`：单测；`npm run test:coverage` 带 v8 覆盖率与阈值。
 - `npm run verify:all`：全部端到端脚本顺序跑；`NL_SKIP_PY=1` 跳过 Python。
 - `npm run verify:foundation`：基础契约 fixture（载荷、表单焦点、a11y 名称、slot / grid / 定位），并用 dev-only 的 `tools/vendor/axe.min.js` 检查 0 critical。
-- `npm run check:api`：用 API Extractor 比对 `api/*.api.md` 报告；有意改 API 后运行 `npm run update:api` 并审阅差异。`npm run check:publint`：用 publint 检查六个包的发布导出。`npm run check:knip`：用 knip 查未使用文件和导出（`.knip.json`；脚手架模板由 `verify:scaffold` 覆盖，不在此扫描内）。
+- `npm run check:api`：用 API Extractor 比对 `api/*.api.md` 报告；有意改 API 后运行 `npm run update:api` 并审阅差异。`npm run check:publint`：用 publint 检查六个包的发布导出。`npm run check:knip`：用 knip 查未使用文件和导出（`.knip.json`；脚手架模板由 `verify:scaffold` 覆盖，不在此扫描内）。`npm run check:workflows`：用 `@action-validator/cli` 校验 workflow YAML。
 - 找不到浏览器时以退出码 2 提示设置 `NL_BROWSER`。
 
 ## 覆盖率口径
@@ -51,6 +51,17 @@
 - `check`：Ubuntu Node 22；跑 `check:ci`、Python 单测、`npm audit --audit-level=critical`，上传覆盖率。
 - `e2e`：Windows（Edge）与 Ubuntu（Chrome）；build 后跑 `verify:all`，失败上传截图。
 - 触发：push 到 main、pull_request、手动；PR 上会取消同一分支的旧任务。
+
+## GitHub 原生自动化
+
+- Dependabot：`.github/dependabot.yml` 每周更新 npm 与 github-actions；仓库已启用 Dependabot alerts 与 security updates。
+- `.github/workflows/dependency-review.yml`：PR 依赖变更审查；`high` 阻断，失败时在 PR 留摘要。
+- `.github/workflows/pr-title.yml`：PR 标题必须是 Conventional Commits（Dependabot PR 跳过）；不再等发布时才检查。
+- `.github/workflows/dependabot-auto-merge.yml`：Dependabot 的 patch / minor PR 在所有必需检查通过后自动 squash 合入；major 不自动合并。
+- `.github/workflows/scorecard.yml`：每周 OpenSSF Scorecard 扫描并上传 SARIF 到 code scanning。
+- Actions 固定到 commit SHA，由 Dependabot 的 github-actions 更新跟随升级；`npm run check:workflows` 校验 workflow YAML。
+- 仓库设置：allow auto-merge / update branch / delete branch on merge 已开；Dependabot alerts 与 security updates 已开。
+- PR #48 已验证：CodeQL、Dependency review、Validate PR title 与实际 CI 检查通过；Dependabot auto-merge 在普通 PR 上按预期跳过。
 
 ## 安全扫描
 

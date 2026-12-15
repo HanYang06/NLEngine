@@ -23,6 +23,7 @@
     "check:packages": "node tools/check-packages.mjs",
     "check:publint": "publint packages/protocol && publint packages/engine && publint packages/components-basic && publint packages/theme && publint packages/sdk-ts && publint packages/create-nlframework",
     "check:knip": "knip --reporter compact",
+    "check:workflows": "action-validator .github/workflows/ci.yml && action-validator .github/workflows/release.yml && action-validator .github/workflows/dependency-review.yml && action-validator .github/workflows/pr-title.yml && action-validator .github/workflows/dependabot-auto-merge.yml && action-validator .github/workflows/scorecard.yml",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:unit": "vitest run",
@@ -51,7 +52,7 @@
     "verify:image": "node tools/verify-image.mjs",
     "verify:event-payload": "node tools/verify-event-payload.mjs",
     "check:generated": "node tools/check-generated.mjs",
-    "check": "npm run build && npm run typecheck && npm run lint && npm run format:check && npm run check:themes && npm run check:docs && npm run check:api && npm run check:packages && npm run check:publint && npm run check:knip && npm run test:coverage",
+    "check": "npm run build && npm run typecheck && npm run lint && npm run format:check && npm run check:workflows && npm run check:themes && npm run check:docs && npm run check:api && npm run check:packages && npm run check:publint && npm run check:knip && npm run test:coverage",
     "check:ci": "npm run clean && npm run gen && npm run check:generated && npm run check",
     "verify:pack": "node tools/verify-pack.mjs",
     "verify:scaffold": "node tools/verify-scaffold.mjs",
@@ -61,6 +62,7 @@
     "publish:release": "node tools/publish-release.mjs"
   },
   "devDependencies": {
+    "@action-validator/cli": "^0.6.0",
     "@eslint/js": "^9.39.5",
     "@microsoft/api-extractor": "^7.61.0",
     "@types/node": "^24.3.0",

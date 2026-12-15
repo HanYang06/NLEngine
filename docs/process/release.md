@@ -33,7 +33,7 @@ npm run verify:scaffold                   # 脚手架：js / ts 双模板生成 
 发布说明存放在 `docs/history/releases/<tag>.md`，会原样作为 GitHub Release 正文。它由 PR 自动生成，不再手写一份摘要。
 
 - **PR 是条目单位**：生成器取上一个 tag 到当前 tag 之间合并的 PR，按 Conventional Commits 类型分组（`feat` 新功能、`fix` 修复、`perf` 性能、`docs` 文档、其余工程与维护），每条带 PR 链接和作者。
-- **PR 标题必须是 Conventional Commits**，例如 `feat(scaffold): 交互式提问`、`fix(engine): 修复焦点`；`!` 或正文里的 `BREAKING CHANGE:` 会进入“升级须知”。
+- **PR 标题必须是 Conventional Commits**，例如 `feat(scaffold): 交互式提问`、`fix(engine): 修复焦点`；PR 上由 `.github/workflows/pr-title.yml` 自动校验；`!` 或正文里的 `BREAKING CHANGE:` 会进入“升级须知”。
 - **没有关联 PR 的提交不能发布**：`check-release-notes` 会失败，请先通过 PR 合入。只有两种情况例外：回填历史版本时显式使用 `--allow-unlinked`；或在 PR 关联校验启用前已经进入 main、并被列在 `tools/release-notes.mjs` 的 `LEGACY_UNLINKED_BY_TAG` 指定版本里的完整 SHA。后一种只按版本和 SHA 放行，未关联提交仍会以 commit 链接列出，新提交不得加入该清单。
 - **可以人工补，不能删**：可以在自动生成的文件里补 `## 亮点`、升级说明、已知问题或验证细节，但不能删掉自动列出的 PR / 提交条目和标准章节；改完仍要跑校验。
 

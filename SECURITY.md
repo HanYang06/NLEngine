@@ -19,7 +19,7 @@
 
 ## 自动安全扫描
 
-仓库启用 GitHub 原生 **CodeQL code scanning**（default setup，`security-extended` 查询套件），覆盖 `actions` / `javascript-typescript` / `python`；告警在 [Security → Code scanning](https://github.com/HanYang06/NLFramework/security/code-scanning) 查看。它只覆盖静态可识别的漏洞模式，不替代人工审计和攻击性测试。
+仓库启用 GitHub 原生 **CodeQL code scanning**（default setup，`security-extended` 查询套件），覆盖 `actions` / `javascript-typescript` / `python`；告警在 [Security → Code scanning](https://github.com/HanYang06/NLFramework/security/code-scanning) 查看。依赖方面启用了 Dependabot alerts / security updates、PR dependency review 与每周 OpenSSF Scorecard。它们只覆盖静态或依赖层面的可识别问题，不替代人工审计和攻击性测试。
 
 ## 范围
 
