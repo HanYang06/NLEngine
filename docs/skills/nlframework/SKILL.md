@@ -17,7 +17,7 @@ description: "Use when building browser UI or server-side trees with NLFramework
 
 ## 先用 30 秒建立正确心智
 
-- 输入是一棵**可序列化的树**（JSON），输出是浏览器里的 **DOM**。没有 HTML 字符串、JSX、vnode、render 函数，也不要写 `innerHTML`。
+- 输入是一棵**可序列化的树**（JSON），输出是浏览器里的 **DOM**。没有 HTML 模板、JSX、vnode、render 函数，也不要写 `innerHTML`；唯一例外是可选 SSR 适配器在响应边界把 Engine 已渲染的结构序列化（见 [design/ssr.md](../../design/ssr.md)）。
 - **SDK** 只做三件事：造节点、组装文档、收发协议消息。它**不求值**；数据绑定、集合展开和 DOM 更新由浏览器里的 **Engine** 完成。
 - 浏览器端：`new Engine({ host: new DomHost(), container })` 负责渲染；`bindEvents(container, engine, host)` 必须接上，事件和输入法保护才会工作。
 - 同进程：`sdk.connect((m) => engine.receive(m))` 加 `engine.onOutbound((m) => sdk.receive(m))`。跨进程只交换 JSON——Python 属于这一种。
@@ -69,7 +69,7 @@ description: "Use when building browser UI or server-side trees with NLFramework
 
 ## 最容易踩的 6 个坑
 
-1. **不要拼 HTML**，也不要写 `document.createElement` / `innerHTML`；DOM 由 Engine 管。
+1. **不要拼 HTML**，也不要写 `document.createElement` / `innerHTML`；DOM 由 Engine 管（SSR 适配器只能序列化 Engine 已经渲染出的结构）。
 2. **样式**：单独安装时先引 `@hanyang06/engine/styles.css`，用基础组件再引 `@hanyang06/components-basic/styles.css`；用聚合入口就引 `@hanyang06/nlframework/styles.css` 与 `@hanyang06/nlframework/themes/light.css`。自定义样式写到 `class` 加自己的 CSS；没有 `style` 字段。
 3. **受控输入**：`input` / `checkbox` 的显示值由 `settings.value` / `settings.checked` 决定。用户事件的 `event.value` / `event.payload.checked` 是建议值，收到后要 `patch` 回 `settings`。
 4. **动态数据别重建树**：用 `sdk.data({ ... })` 更新数据，单字段用 `sdk.patch(id, { "settings.text": "..." })`。列表的 `collection.key` 必须存在且唯一。

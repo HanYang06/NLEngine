@@ -23,7 +23,7 @@ import "@hanyang06/nlframework/themes/light.css";
 import { bindEvents, DomHost, Engine, Sdk, basicKinds } from "@hanyang06/nlframework";
 ```
 
-每个原包仍可单独安装，依赖方向不变。完整子路径（engine / sdk / protocol / theme / components-basic）、样式和打包验收见 [聚合包 README](packages/nlframework/README.md)。
+每个原包仍可单独安装，依赖方向不变。完整子路径（engine / sdk / protocol / theme / components-basic / ssr）、样式和打包验收见 [聚合包 README](packages/nlframework/README.md)。
 
 ## 现在有什么
 
@@ -94,6 +94,8 @@ npm run verify:event-payload # relatedTargetId / pointerenter / pointerleave 回
 npm run verify:pack # 把运行时包 npm pack 成 tarball，装进干净工程验证 import / 类型 / CSS 导出
 npm run verify:scaffold # 脚手架验收：tarball 装 create 包 → 生成 js/ts 工程 → 安装 → build → 真浏览器点一遍
 npm run verify:py  # Python 造树 → JS 引擎渲染；并构建 wheel 在干净 venv 安装，需要 Python ≥ 3.10 与 uv（或 NL_PYTHON 指定解释器）
+npm run verify:ssr # SSR 示例：禁用 JS 读正文 + 启用 JS 普通 install 重建
+npm run ssr:build  # 生成 apps/ssr/dist/index.html（可配合 npm run demo 查看）
 npm run verify:all # 浏览器验收脚本顺序跑（NL_SKIP_PY=1 可跳过 Python）
 ```
 
@@ -135,6 +137,7 @@ npm create nlframework@latest my-app -- --template ts --name my-app
 | `npm run verify:responsive`                                             | 响应式示例：390 / 900 / 1180 三档 + 盒模型 + 容器查询    |
 | `npm run verify:foundation`                                             | 基础契约真浏览器验收 + axe 0 critical                    |
 | `npm run verify:a11y` / `verify:mobile` / `verify:browsers`             | 七入口 axe 审计 / 设备模拟 / Firefox + WebKit 关键路径   |
+| `npm run verify:ssr` / `ssr:build`                                      | SSR 首屏 no-JS/JS 验收 / 生成静态示例页                  |
 | `npm run verify:pack`                                                   | 发布物验收：tarball 干净安装 + import / 类型 / CSS       |
 | `npm run verify:scaffold`                                               | 脚手架验收：生成 JS+Vite 工程并真浏览器走查              |
 | `npm run verify:all`                                                    | 浏览器验收脚本顺序跑（`NL_SKIP_PY=1` 跳过 Python）       |

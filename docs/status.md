@@ -142,6 +142,12 @@
 | Python 包结构             | ✅   | `packages/sdk-py/pyproject.toml`、`packages/sdk-py/README.md`、`packages/sdk-py/LICENSE`、`tools/verify-py.mjs`（`uv build` → 临时 venv 装 wheel → 版本 / MIT / 零依赖 / site-packages 导入） | —    |
 | Python SDK 单测           | ✅   | `packages/sdk-py/test_sdk.py`、`tools/test-py.mjs`                                                                                                                                            | —    |
 
+## SSR / SEO
+
+| 能力                   | 状态 | 证据                                                                                                                                                                                     | 缺口                                                    |
+| ---------------------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| SSR 首屏（可选适配器） | ✅   | `packages/nlframework/src/ssr.ts`、`packages/nlframework/test/ssr.test.ts`、`apps/ssr/`（可执行示例）、`tools/verify-ssr.mjs`（禁用 JS 仍有正文；启用 JS 后普通 install 替换服务端节点） | 不做 hydration；`value` / `checked` 等活状态不写进 HTML |
+
 ## 应用与验收
 
 | 能力                                                      | 状态 | 证据                                                                              | 缺口                           |

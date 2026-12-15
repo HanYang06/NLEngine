@@ -1,0 +1,23 @@
+html,
+body {
+  margin: 0;
+  background: var(--nl-bg);
+  color: var(--nl-text);
+  font: var(--nl-font);
+}
+body {
+  padding: 24px;
+}
+#app {
+  max-width: 960px;
+  margin: 0 auto;
+}
+.ssr-lead {
+  max-width: 72ch;
+  color: var(--nl-text-dim);
+  font-size: 16px;
+}
+.ssr-cards > * {
+  flex: 1 1 220px;
+  cursor: default;
+}

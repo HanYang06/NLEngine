@@ -211,5 +211,5 @@ sdk.activate(about.id); // 换页；未激活的页面不建 DOM，切回来复�
 - [ ] 调用了 `bindEvents(container, engine, host)` 与 `observeResize(container, engine)`。
 - [ ] 第一棵树用 `sdk.install(sdk.document(root, { data? }))`；后续用 `data` / `patch`，没有反复 install。
 - [ ] 接上了 `sdk.onFault`；事件 action 对得上。
-- [ ] 没有 `innerHTML`、HTML 字符串或对 DOM 的直接操作（宿主适配器除外）。
+- [ ] 没有 `innerHTML`、HTML 字符串或对 DOM 的直接操作（宿主与 SSR 适配器除外；SSR 只序列化 Engine 已渲染的结构）。
 - [ ] 未知 kind / 字段没有凭感觉写；用到的字段在 [SKILL.md](../SKILL.md) 的 kind 表或契约里。

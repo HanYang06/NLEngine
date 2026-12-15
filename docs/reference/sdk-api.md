@@ -2,7 +2,7 @@
 
 `Sdk` 在 TypeScript 中造树、发消息、收消息；高层 `Handle / Ui / App / Router` 是实验层。主题控制器在同仓库的 `@hanyang06/theme`；Python SDK 是同一套消息协议的另一种实现。相关：[protocol.md](protocol.md)、[kinds.md](kinds.md)、[responsive.md](responsive.md)、[remote.md](../design/remote.md)。
 
-`npm i @hanyang06/nlframework` 是聚合安装入口：一次安装带上五个运行时包，根入口重导出 engine、基础组件、主题与 `Sdk`，`/engine` 等五个子路径镜像原包 API；详见 [nlframework 包 README](../../packages/nlframework/README.md)。原有单包导入方式继续有效。
+`npm i @hanyang06/nlframework` 是聚合安装入口：一次安装带上五个运行时包，根入口重导出 engine、基础组件、主题与 `Sdk`，`/engine` 等五个原包子路径镜像原包 API，另有 `/ssr` 做服务端预渲染；详见 [nlframework 包 README](../../packages/nlframework/README.md)。原有单包导入方式继续有效。
 
 入口：[api.md](api.md)。
 

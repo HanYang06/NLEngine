@@ -74,7 +74,7 @@
 | [design/remote.md](design/remote.md)                           | 服务端 SDK 加浏览器引擎的远程驱动。      |
 | [design/tech-stack.md](design/tech-stack.md)                   | 依赖边界：借什么、写什么、为什么。       |
 | [design/first-paint.md](design/first-paint.md)                 | 首屏优化的设计稿，未实现。               |
-| [design/ssr.md](design/ssr.md)                                 | SSR 与单一表示的边界，设计稿，未落地。   |
+| [design/ssr.md](design/ssr.md)                                 | SSR 与单一表示的边界，第一阶段已落地。   |
 
 ### process/ — 流程与约定
 

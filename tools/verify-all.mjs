@@ -8,6 +8,7 @@ const scripts = [
   "verify-gallery.mjs",
   "verify-responsive.mjs",
   "verify-mobile.mjs",
+  "verify-ssr.mjs",
   "verify-a11y.mjs",
   "verify-foundation.mjs",
   "verify-enter-leave.mjs",

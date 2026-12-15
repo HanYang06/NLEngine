@@ -15,7 +15,7 @@
 | `create-nlframework`          | `packages/create-nlframework` | `npm create nlframework` 脚手架                                                  |
 
 - 全部包版本 lockstep；内部依赖写精确的同版本号，改版本时一起改。`npm run check:packages` 校验内部版本。
-- 面向使用者的默认入口是 `@hanyang06/nlframework`：它把五个运行时包声明为依赖，根入口与五个子路径分别重导出它们的 API，并带合并样式入口。原来的五个包仍可以单独安装，依赖方向不变。
+- 面向使用者的默认入口是 `@hanyang06/nlframework`：它把五个运行时包声明为依赖，根入口与五个原包子路径分别重导出它们的 API，并带合并样式入口；另有可选的 `/ssr` 子路径做服务端预渲染。原来的五个包仍可以单独安装，依赖方向不变。
 - scope 是 `@hanyang06`。`@nl` 已被 npm 上其他用户占用，不能再用。
 - 0.1.0 稳定版之前 `latest` 指向最新 alpha；npm 发布 prerelease 必须显式带 `--tag latest`。`alpha` 这个 tag 只在首版由 npm 自动带上，不作为安装入口。
 - 脚手架两个模板（js / ts）只声明聚合入口 `@hanyang06/nlframework`，版本跟其余包 lockstep；`create-nlframework` 的 `VERSION` 也一致。`npm run check:release -- v<version>` 核对 tag、七个包、模板依赖和 VERSION。

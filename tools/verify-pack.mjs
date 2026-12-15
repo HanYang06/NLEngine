@@ -158,6 +158,7 @@ try {
       'import type { TreeDocument } from "@hanyang06/protocol";',
       'import { Engine as AggregateEngine, Sdk as AggregateSdk, basicKinds as aggregateKinds } from "@hanyang06/nlframework";',
       'import type { TreeDocument as AggregateTreeDocument } from "@hanyang06/nlframework/protocol";',
+      'import { renderToHtml } from "@hanyang06/nlframework/ssr";',
       "const sdk = new Sdk();",
       'const doc: TreeDocument = sdk.document(sdk.app({ layout: [sdk.text({ text: "hi" })] }));',
       "const host = new DomHost();",
@@ -168,6 +169,7 @@ try {
       'const aggregateDoc: AggregateTreeDocument = aggregateSdk.document(aggregateSdk.app({ layout: [aggregateSdk.text({ text: "hi" })] }));',
       "new AggregateEngine({ host, container: ({} as HTMLElement), kinds: aggregateKinds });",
       "export const aggregateId: string = aggregateDoc.root.id;",
+      "export const aggregateHtml: string = renderToHtml(aggregateDoc);",
       "",
     ].join("\n"),
   );
@@ -256,6 +258,7 @@ try {
       'import * as protocol from "@hanyang06/nlframework/protocol";',
       'import * as theme from "@hanyang06/nlframework/theme";',
       'import * as basic from "@hanyang06/nlframework/components-basic";',
+      'import { renderToHtml } from "@hanyang06/nlframework/ssr";',
       "const fail = (m) => { console.error(m); process.exit(1); };",
       'if (nl.Engine !== engine.Engine) fail("根入口 Engine 与 engine 子路径不一致");',
       'if (nl.Sdk !== sdk.Sdk) fail("根入口 Sdk 与 sdk 子路径不一致");',
@@ -263,6 +266,9 @@ try {
       'if (nl.protocol.EVENT_TYPES !== protocol.EVENT_TYPES) fail("protocol 命名空间不完整");',
       'if (nl.createThemeController !== theme.createThemeController) fail("根入口 theme 导出缺失");',
       'if (nl.basicKinds !== basic.basicKinds) fail("根入口 basicKinds 缺失");',
+      "const ssrSdk = new sdk.Sdk();",
+      'const ssrDoc = ssrSdk.document(ssrSdk.app({ layout: [ssrSdk.text({ text: "SSR_SMOKE" })] }));',
+      'if (!renderToHtml(ssrDoc).includes("SSR_SMOKE")) fail("SSR 子路径渲染缺失");',
       'for (const spec of ["@hanyang06/nlframework/styles.css", "@hanyang06/nlframework/themes/light.css", "@hanyang06/nlframework/themes/dark.css"]) {',
       "  if (!existsSync(fileURLToPath(import.meta.resolve(spec)))) fail('聚合样式导出不存在：' + spec);",
       "}",
@@ -271,7 +277,7 @@ try {
   );
   const aggregateRun = spawnSync(process.execPath, [aggregateSmoke], { cwd: single, encoding: "utf8" });
   check(
-    "只装聚合入口时根入口、五个子路径与样式导出都可用",
+    "只装聚合入口时根入口、六个子路径（含 SSR）与样式导出都可用",
     aggregateRun.status === 0 && aggregateRun.stdout.includes("AGGREGATE_SMOKE_OK"),
     (aggregateRun.stderr || aggregateRun.stdout).trim().slice(0, 400),
   );

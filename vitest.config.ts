@@ -12,6 +12,9 @@ export default defineConfig({
       "@hanyang06/components-basic": source("components-basic"),
       "@hanyang06/theme": source("theme"),
       "@hanyang06/sdk": source("sdk-ts"),
+      "@hanyang06/nlframework/ssr": fileURLToPath(
+        new URL("./packages/nlframework/src/ssr.ts", import.meta.url),
+      ),
       "@hanyang06/nlframework": source("nlframework"),
     },
   },
