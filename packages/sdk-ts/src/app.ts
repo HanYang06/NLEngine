@@ -129,8 +129,13 @@ export class Router {
     this.ui.mount(slot ? { active: slot } : {});
   }
 
-  onChange(cb: (state: RouteState | null) => void): void {
+  /** 订阅路由变化；返回退订函数。 */
+  onChange(cb: (state: RouteState | null) => void): () => void {
     this.listeners.push(cb);
+    return () => {
+      const index = this.listeners.indexOf(cb);
+      if (index >= 0) this.listeners.splice(index, 1);
+    };
   }
 
   async go(name: string, params: Record<string, string> = {}): Promise<Handle> {

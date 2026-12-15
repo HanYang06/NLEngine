@@ -6,7 +6,13 @@ import {
   observeViewport,
 } from "../../packages/engine/dist/index.js";
 import { basicKinds } from "../../packages/components-basic/dist/index.js";
-import { Sdk, createApp, defineComponent, definePage } from "../../packages/sdk-ts/dist/index.js";
+import {
+  Sdk,
+  bindRouterHistory,
+  createApp,
+  defineComponent,
+  definePage,
+} from "../../packages/sdk-ts/dist/index.js";
 import { createThemeController, defineTheme } from "../../packages/theme/dist/index.js";
 
 /**
@@ -89,7 +95,7 @@ const Shell = defineComponent({
 const InboxPage = definePage({ name: "notes/inbox", path: "/", component: Inbox });
 const SettingsPage = definePage({ name: "notes/settings", path: "/settings", component: Settings });
 
-const app = createApp({ sdk, shell: Shell, routes: [InboxPage, SettingsPage], initial: InboxPage });
+const app = createApp({ sdk, shell: Shell, routes: [InboxPage, SettingsPage] });
 
 const navInbox = app.ui
   .button({ class: "nav-btn is-active", text: "收件箱", on: { click: "nav.inbox" } })
@@ -135,6 +141,7 @@ sdk.data({ notes: { items, name: "还没起名字" } });
 bindEvents(container, engine, host);
 observeResize(container, engine);
 observeViewport(engine);
+bindRouterHistory(app.router, window, { mode: "hash" });
 void theme.start();
 render();
 

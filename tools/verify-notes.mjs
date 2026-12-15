@@ -38,6 +38,28 @@ await runScript("notes", async ({ browser, check }) => {
       parked === 0 && settingsTitle === "设置",
       "items=" + parked + " title=" + settingsTitle,
     );
+    const settingsHash = await page.evaluate(() => window.location.hash);
+    check("go 把设置页写进 hash URL", settingsHash === "#/settings", settingsHash);
+
+    await page.goBack();
+    await waitUntil(page, () => document.querySelectorAll(".nl-item").length === 3, "浏览器 Back 回到收件箱");
+    check(
+      "浏览器 Back 驱动路由回到收件箱",
+      (await page.evaluate(() => window.location.hash)) !== "#/settings" &&
+        (await page.locator(".nl-item").count()) === 3,
+      await page.evaluate(() => window.location.hash),
+    );
+
+    await page.goForward();
+    await waitUntil(
+      page,
+      () => document.querySelector('.nl-text[data-variant="title"]')?.textContent?.trim() === "设置",
+      "浏览器 Forward 回到设置页",
+    );
+    check(
+      "浏览器 Forward 驱动路由回到设置页",
+      (await page.evaluate(() => window.location.hash)) === "#/settings",
+    );
 
     await page.getByRole("button", { name: "收件箱" }).click();
     await waitUntil(page, () => document.querySelectorAll(".nl-item").length === 3, "切回收件箱");
@@ -67,6 +89,19 @@ await runScript("notes", async ({ browser, check }) => {
     check("输入通过 data 更新到绑定节点", bound);
     await page.screenshot({ path: "apps/notes/shot.png" });
 
+    check("刷新前无 JS 报错", errors.length === 0, errors.join(" | "));
+    await page.reload({ waitUntil: "load" });
+    await page.waitForSelector(".nl-app", { timeout: 8000 });
+    await waitUntil(
+      page,
+      () => document.querySelector('.nl-text[data-variant="title"]')?.textContent?.trim() === "设置",
+      "刷新后恢复设置页",
+    );
+    check(
+      "刷新后 URL 和页面都回到设置页",
+      (await page.evaluate(() => window.location.hash)) === "#/settings" &&
+        (await page.locator(".nl-text").filter({ hasText: "设置" }).count()) > 0,
+    );
     check("全程无 JS 报错", errors.length === 0, errors.join(" | "));
   });
 });

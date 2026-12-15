@@ -46,13 +46,13 @@ const player = sdk.customNode<VideoSettings>("video", { settings: { src: "movie.
 
 从 `@hanyang06/sdk` 一并导出，**没有稳定性承诺**：`apps/notes` 与 `apps/responsive` 在用，但仍按实验层对待。
 
-| 导出                                                                                                              | 作用                                                                                                                         | 已知问题                                                                                      |
-| ----------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `Handle`                                                                                                          | 可变子树：`add` / `insertBefore` / `remove` / `moveTo` / `set` / `on` / `bind` / `find` / `clone` / `toNode`                 | `bind` 挂载后禁用；构造器收到 `layout` 会直接报错（用 `add()`）。                             |
-| `Ui` / `createUi(sdk)`                                                                                            | 句柄树 + 组件工厂 + 一次性 `mount()`；`ui.make(kind, init)` 是覆盖全部已知 kind 的通用工厂；`dispose()` 解绑 resync 并停用。 | —                                                                                             |
-| `defineComponent` / `ComponentRegistry` / `definePackage`                                                         | 组件定义、登记、打包。                                                                                                       | 同名重复登记会抛错。                                                                          |
-| `App` / `createApp` / `Router` / `Outlet` / `definePage`                                                          | 壳 + 路由 + 页面加载；页面槽常驻，换页只走引擎 `activate`；`apps/notes` 是 dogfood 示例。                                    | 仍只是内存页面切换：不接 URL/history、不改文档头、不管切页滚动/焦点；其余路由能力见 backlog。 |
-| `layoutComponents` / `layoutPackage`（`PageDef` / `SectionDef` / `CardDef` / `StackDef` / `GridDef` / `FormDef`） | 预置布局组件；样式在 `@hanyang06/sdk/styles.css`（layout.css），类名统一 `nl-layout-*` / `nl-page*` / `nl-section*`。        | —                                                                                             |
+| 导出                                                                                                              | 作用                                                                                                                         | 已知问题                                                              |
+| ----------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `Handle`                                                                                                          | 可变子树：`add` / `insertBefore` / `remove` / `moveTo` / `set` / `on` / `bind` / `find` / `clone` / `toNode`                 | `bind` 挂载后禁用；构造器收到 `layout` 会直接报错（用 `add()`）。     |
+| `Ui` / `createUi(sdk)`                                                                                            | 句柄树 + 组件工厂 + 一次性 `mount()`；`ui.make(kind, init)` 是覆盖全部已知 kind 的通用工厂；`dispose()` 解绑 resync 并停用。 | —                                                                     |
+| `defineComponent` / `ComponentRegistry` / `definePackage`                                                         | 组件定义、登记、打包。                                                                                                       | 同名重复登记会抛错。                                                  |
+| `App` / `createApp` / `Router` / `Outlet` / `definePage`                                                          | 壳 + 路由 + 页面加载；页面槽常驻，换页只走引擎 `activate`；`apps/notes` 是 dogfood 示例。                                    | 已可选接浏览器 history；文档头、切页滚动/焦点仍未内置（见 backlog）。 |
+| `layoutComponents` / `layoutPackage`（`PageDef` / `SectionDef` / `CardDef` / `StackDef` / `GridDef` / `FormDef`） | 预置布局组件；样式在 `@hanyang06/sdk/styles.css`（layout.css），类名统一 `nl-layout-*` / `nl-page*` / `nl-section*`。        | —                                                                     |
 
 ### App / Router 的初始路由与未匹配
 
@@ -61,6 +61,23 @@ const player = sdk.customNode<VideoSettings>("video", { settings: { src: "movie.
 没有 `initial` 时行为不变（页面槽为空）；可以 `await app.start()` 去 routes 第一页，或 `await app.start(pathOrPage)` 指定目标。`Router.install(active?)` 只建页面槽并 mount：`active` 只决定先激活哪个槽，不创建页面内容；内容由 `go` / `goPath` / `start` 创建。
 
 `Router.resolve(path)` 只匹配、不导航，返回 `{ page, params } | null`。`await app.goPath(path)` 返回 `RouteResult`：`matched` 表示路由是否命中（fallback 不算命中），`usedFallback` 表示未命中后是否激活了 fallback；`state` / `handle` 是这次激活的状态与内容句柄，未命中且没有 fallback 时都是 `null`，当前页保持不变。`onChange` 只在确实激活页面时回调。
+
+### 浏览器 history（可选）
+
+`bindRouterHistory(app.router, window, options?)` 是可选适配器，从 `@hanyang06/sdk` 导出。SDK 不读取全局 `window`；传入目标只用到 `location`、`history` 和事件监听（类型 `HistoryTarget`），测试或其它宿主可以传自己的实现。绑定后立即按当前 URL 的 path 导航一次，并且 `popstate`（hash 模式还有 `hashchange`）驱动切换；`go` / `goPath` 切换成功会用 `pushState` 写入 URL，由 URL 触发的切换不会多写一条历史。`ready` 是首次导航的 `Promise<RouteResult>`，`stop()` 移除监听；事件导航失败调用 `onError`，不传则 `console.error`。
+
+- `mode: "hash"`（默认）：读写 `location.hash`，URL 形如 `#/users/42`；会接管 hash，不要和页内锚点混用。
+- `mode: "path"` + `base?`：读写 `location.pathname`，部署前缀可用 `base: "/app"`；服务端要把未命中的路径回退到入口 HTML，刷新深链才能工作。
+- 没有 `path` 的页面不能从 URL 定位；`go(name)` 还能切到它，但不会写入地址。`:param` 段的参数会做 URL 编码。
+
+```ts
+const app = createApp({ sdk, shell, routes });
+const history = bindRouterHistory(app.router, window, { mode: "hash" });
+await history.ready;
+// 离开页面或卸载时：history.stop();
+```
+
+使用 history 时 URL 是首屏来源，不需要同时传 `initial`。`apps/notes` 是 hash 模式的真浏览器示例：`verify:notes` 覆盖 URL 写入、Back/Forward、刷新与深链。
 
 ## 主题（`@hanyang06/theme`）
 

@@ -54,6 +54,9 @@ export interface AttachSdkOptions {
     reinstall?: () => void;
 }
 
+// @public
+export function bindRouterHistory(router: Router, target: HistoryTarget, options?: HistoryOptions): HistoryBinding;
+
 // @public (undocumented)
 export type Breakpoint = "sm" | "md" | "lg";
 
@@ -228,6 +231,25 @@ export interface HandleHost {
 }
 
 // @public (undocumented)
+export interface HistoryBinding {
+    readonly ready: Promise<RouteResult>;
+    stop(): void;
+}
+
+// @public (undocumented)
+export type HistoryMode = "hash" | "path";
+
+// @public (undocumented)
+export interface HistoryOptions {
+    base?: string;
+    mode?: HistoryMode;
+    onError?: (error: unknown) => void;
+}
+
+// @public
+export type HistoryTarget = Pick<Window, "location" | "history" | "addEventListener" | "removeEventListener">;
+
+// @public (undocumented)
 export const layoutComponents: {
     Page: ComponentDefinition<unknown, PageHandle>;
     Section: ComponentDefinition<unknown, SectionHandle>;
@@ -311,8 +333,7 @@ export class Router {
     // (undocumented)
     goPath(path: string): Promise<RouteResult>;
     install(active?: PageDefinition): void;
-    // (undocumented)
-    onChange(cb: (state: RouteState | null) => void): void;
+    onChange(cb: (state: RouteState | null) => void): () => void;
     resolve(path: string): RouteMatch | null;
     start(target?: string | PageDefinition): Promise<RouteResult>;
 }

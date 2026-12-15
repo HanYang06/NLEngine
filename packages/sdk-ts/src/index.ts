@@ -438,6 +438,13 @@ export {
   type ShellHandle,
 } from "./app.js";
 export {
+  bindRouterHistory,
+  type HistoryBinding,
+  type HistoryMode,
+  type HistoryOptions,
+  type HistoryTarget,
+} from "./history.js";
+export {
   PageDef,
   SectionDef,
   CardDef,
