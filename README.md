@@ -7,6 +7,24 @@
 
 NLFramework（简称 NL）是一个 UI 框架，引擎（`packages/engine`）是它的运行时核心。一棵树 + 四种更新方式：输入是可序列化的树，输出是 DOM。
 
+## 安装
+
+日常使用只装聚合入口：
+
+```bash
+npm i @hanyang06/nlframework
+```
+
+它会一并安装 `@hanyang06/protocol`、`@hanyang06/engine`、`@hanyang06/components-basic`、`@hanyang06/theme` 和 `@hanyang06/sdk`。根入口重导出 engine、基础组件、主题和 `Sdk`，并带 `sdk` / `protocol` 命名空间：
+
+```ts
+import "@hanyang06/nlframework/styles.css";
+import "@hanyang06/nlframework/themes/light.css";
+import { bindEvents, DomHost, Engine, Sdk, basicKinds } from "@hanyang06/nlframework";
+```
+
+每个原包仍可单独安装，依赖方向不变。完整子路径（engine / sdk / protocol / theme / components-basic）、样式和打包验收见 [聚合包 README](packages/nlframework/README.md)。
+
 ## 现在有什么
 
 **引擎**（`packages/engine`，运行时零依赖）
@@ -70,7 +88,7 @@ npm run verify:enter-leave # enter/leave 只触发目标节点的真浏览器回
 npm run verify:composition # 文本类 kind 与 layout 子节点共存的真浏览器回归
 npm run verify:image # image 的 srcset/sizes/loading/fetch_priority 字段回归
 npm run verify:event-payload # relatedTargetId / pointerenter / pointerleave 回归
-npm run verify:pack # 把五个 TS 包 npm pack 成 tarball，装进干净工程验证 import / 类型 / CSS 导出
+npm run verify:pack # 把运行时包 npm pack 成 tarball，装进干净工程验证 import / 类型 / CSS 导出
 npm run verify:scaffold # 脚手架验收：tarball 装 create 包 → 生成 js/ts 工程 → 安装 → build → 真浏览器点一遍
 npm run verify:py  # Python 造树 → JS 引擎渲染，需要 Python ≥ 3.10（自动找 PATH / DSH 运行时，或用 NL_PYTHON 指定）
 npm run verify:all # 浏览器验收脚本顺序跑（NL_SKIP_PY=1 可跳过 Python）
@@ -142,6 +160,7 @@ packages/engine/        引擎（运行时零依赖）
 packages/components-basic/  4 个基础组件与样式
 packages/theme/         主题控制器、dark/light 与 tokens
 packages/sdk-ts/        SDK（造树 + 8 条消息 + 实验中的高层层）
+packages/nlframework/   聚合安装入口：重导出 + 子路径 + 合并样式
 packages/create-nlframework/  npm 脚手架（create 包 + 模板）
 packages/sdk-py/        Python 版 SDK
 apps/demo/              功能 demo
@@ -184,7 +203,7 @@ tools/                  gen-kinds / serve / verify* / shot / bench / nl / check-
 
 MIT，见 [LICENSE](LICENSE)：使用、修改、分发与二次开发都免费，保留版权与许可声明即可。
 
-发布与 npm 脚手架的当前进度见 [docs/status.md](docs/status.md)，待办与验收见 [docs/backlog.md](docs/backlog.md)，发布流程见 [docs/process/release.md](docs/process/release.md)，发布记录见 [GitHub Releases](https://github.com/HanYang06/NLFramework/releases)。五个运行时包也镜像在 GitHub Packages（需要 GitHub token），安装方式见 [docs/process/release.md](docs/process/release.md)。
+发布与 npm 脚手架的当前进度见 [docs/status.md](docs/status.md)，待办与验收见 [docs/backlog.md](docs/backlog.md)，发布流程见 [docs/process/release.md](docs/process/release.md)，发布记录见 [GitHub Releases](https://github.com/HanYang06/NLFramework/releases)。六个运行时包也镜像在 GitHub Packages（需要 GitHub token），安装方式见 [docs/process/release.md](docs/process/release.md)。
 
 ## 参与
 

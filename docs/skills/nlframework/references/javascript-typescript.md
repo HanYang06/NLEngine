@@ -15,6 +15,8 @@ npm run dev
 
 ## 加进已有项目
 
+不想逐包挑的话，直接装聚合入口：`npm i @hanyang06/nlframework`。它一次带上五个运行时包，子路径 `@hanyang06/nlframework/engine` 等镜像原包完整 API。下面的示例仍按原包路径写，两种安装方式都可用。
+
 ```bash
 npm i @hanyang06/engine @hanyang06/sdk @hanyang06/protocol
 npm i @hanyang06/components-basic @hanyang06/theme   # 用基础组件或主题时

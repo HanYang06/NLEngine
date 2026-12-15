@@ -16,7 +16,7 @@ import { npmCliPath } from "./npm-cli.mjs";
 
 const ROOT = process.cwd();
 const VERSION = "0.1.0-alpha.3";
-const RUNTIME = ["protocol", "engine", "components-basic", "theme", "sdk-ts"];
+const RUNTIME = ["protocol", "engine", "components-basic", "theme", "sdk-ts", "nlframework"];
 const ALL = [...RUNTIME, "create-nlframework"];
 const TEMPLATES = ["js", "ts"];
 
@@ -100,14 +100,32 @@ await runScript("verify-scaffold", async ({ browser, check }) => {
       JSON.stringify(generatedPkg.dependencies),
     );
 
-    // 还没发 registry：把五个 @hanyang06 依赖换成本地 tarball，其余（vite / typescript）从 registry 装。
+    // 模板只声明聚合入口；还没发 registry，用 overrides 把它的五个传递依赖换成本地 tarball。
+    const scopedDeps = Object.keys(generatedPkg.dependencies ?? {}).filter((name) =>
+      name.startsWith("@hanyang06/"),
+    );
+    expect(
+      tag + "模板只声明聚合依赖 @hanyang06/nlframework",
+      scopedDeps.length === 1 && scopedDeps[0] === "@hanyang06/nlframework",
+      JSON.stringify(generatedPkg.dependencies),
+    );
+    const aggregate = packed["nlframework"];
+    generatedPkg.dependencies["@hanyang06/nlframework"] =
+      "file:" + join(tarballs, aggregate.filename).replace(/\\/g, "/");
+    generatedPkg.overrides = {};
     for (const dir of RUNTIME) {
+      if (dir === "nlframework") continue;
       const info = packed[dir];
-      generatedPkg.dependencies[info.name] = "file:" + join(tarballs, info.filename).replace(/\\/g, "/");
+      generatedPkg.overrides[info.name] = "file:" + join(tarballs, info.filename).replace(/\\/g, "/");
     }
     writeFileSync(join(app, "package.json"), JSON.stringify(generatedPkg, null, 2));
     runNpm(["install", "--no-audit", "--no-fund"], app);
     expect(tag + "生成工程安装成功", existsSync(join(app, "node_modules", "vite", "package.json")));
+    expect(
+      tag + "聚合依赖带上了五个运行时子包",
+      RUNTIME.every((dir) => existsSync(join(app, "node_modules", packed[dir].name, "package.json"))),
+      JSON.stringify(RUNTIME.map((dir) => packed[dir].name)),
+    );
 
     runNpm(["run", "build"], app);
     expect(tag + "npm run build 成功并产出 dist/index.html", existsSync(join(app, "dist", "index.html")));

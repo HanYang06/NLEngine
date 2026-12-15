@@ -12,6 +12,7 @@ export default defineConfig({
       "@hanyang06/components-basic": source("components-basic"),
       "@hanyang06/theme": source("theme"),
       "@hanyang06/sdk": source("sdk-ts"),
+      "@hanyang06/nlframework": source("nlframework"),
     },
   },
   test: {

@@ -1,6 +1,6 @@
 ---
 name: nlframework
-description: "Use when building browser UI or server-side trees with NLFramework (NL): @hanyang06/engine, @hanyang06/sdk, @hanyang06/protocol, create-nlframework, or the Python nl_sdk. Covers installation, tree documents, data binding, collections, events, pages, styling, JS/TS usage, and Python usage."
+description: "Use when building browser UI or server-side trees with NLFramework (NL): @hanyang06/nlframework (aggregate install), @hanyang06/engine, @hanyang06/sdk, @hanyang06/protocol, create-nlframework, or the Python nl_sdk. Covers installation, tree documents, data binding, collections, events, pages, styling, JS/TS usage, and Python usage."
 ---
 
 # NLFramework 使用 Skill
@@ -22,6 +22,7 @@ description: "Use when building browser UI or server-side trees with NLFramework
 - 浏览器端：`new Engine({ host: new DomHost(), container })` 负责渲染；`bindEvents(container, engine, host)` 必须接上，事件和输入法保护才会工作。
 - 同进程：`sdk.connect((m) => engine.receive(m))` 加 `engine.onOutbound((m) => sdk.receive(m))`。跨进程只交换 JSON——Python 属于这一种。
 - 当前 npm 包在 alpha 线（写作时为 `0.1.0-alpha.3`）；高层 `Handle` / `Ui` / `App` / `Router` 是实验层，生产代码优先用低层 `Sdk`。
+- 默认安装入口是聚合包 `@hanyang06/nlframework`：`npm i @hanyang06/nlframework` 一次装全五个运行时包，根入口重导出 engine、基础组件、主题与 `Sdk`。下文示例沿用原包路径；使用聚合入口时也可从 `/engine` 等子路径导入。
 
 ## 树长什么样
 
@@ -69,7 +70,7 @@ description: "Use when building browser UI or server-side trees with NLFramework
 ## 最容易踩的 6 个坑
 
 1. **不要拼 HTML**，也不要写 `document.createElement` / `innerHTML`；DOM 由 Engine 管。
-2. **样式**：先引 `@hanyang06/engine/styles.css`；用基础组件再引 `@hanyang06/components-basic/styles.css`。自定义样式写到 `class` 加自己的 CSS；没有 `style` 字段。
+2. **样式**：单独安装时先引 `@hanyang06/engine/styles.css`，用基础组件再引 `@hanyang06/components-basic/styles.css`；用聚合入口就引 `@hanyang06/nlframework/styles.css` 与 `@hanyang06/nlframework/themes/light.css`。自定义样式写到 `class` 加自己的 CSS；没有 `style` 字段。
 3. **受控输入**：`input` / `checkbox` 的显示值由 `settings.value` / `settings.checked` 决定。用户事件的 `event.value` / `event.payload.checked` 是建议值，收到后要 `patch` 回 `settings`。
 4. **动态数据别重建树**：用 `sdk.data({ ... })` 更新数据，单字段用 `sdk.patch(id, { "settings.text": "..." })`。列表的 `collection.key` 必须存在且唯一。
 5. **`sdk.onFault` 要接上**：`fault` 说明树或消息被拒；不要忽略后继续发下一步。

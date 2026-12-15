@@ -21,4 +21,4 @@ npm run dev
 - `src/main.js`：搭树、连接 SDK 与引擎、处理事件
 - `src/style.css`：页面自己的样式
 
-这页用到的包都在 `package.json` 里：`@hanyang06/engine`（运行时）、`@hanyang06/sdk`（造树与消息）、`@hanyang06/components-basic`（基础组件）、`@hanyang06/theme`（主题 token）。
+这页只装了一个聚合包 `@hanyang06/nlframework`（`package.json`）：它带上 engine（运行时）、sdk（造树与消息）、components-basic（基础组件）、theme（主题 token）和 protocol。入口从 `@hanyang06/nlframework` 导入，样式走聚合包的 `styles.css` 与主题子路径。
