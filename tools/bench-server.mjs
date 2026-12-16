@@ -1,4 +1,5 @@
 import { execFileSync, spawn } from "node:child_process";
+import { writeFileSync } from "node:fs";
 import { arch, cpus, platform, release, totalmem } from "node:os";
 import { performance } from "node:perf_hooks";
 
@@ -235,18 +236,33 @@ function commitInfo() {
   }
 }
 
-async function run() {
+async function saveThroughChild(file, extraArgs) {
+  const stdout = execFileSync(process.execPath, [process.argv[1], ...extraArgs, "--json-only"], {
+    encoding: "utf8",
+    cwd: process.cwd(),
+    env: process.env,
+    maxBuffer: 16 * 1024 * 1024,
+  });
+  const parsed = JSON.parse(stdout);
+  const { format } = await import("prettier");
+  writeFileSync(file, await format(JSON.stringify(parsed), { parser: "json" }));
+  console.log("wrote " + file);
+}
+
+async function run(overrides = {}) {
+  const scenario = { ...SCENARIO, ...overrides };
+  const sessions = scenario.sessions;
+  const eventsPerSession = scenario.eventsPerSession;
+  const warmupPerSession = scenario.warmupPerSession;
   const server = await startServer();
   let clients = [];
   try {
     const before = await stats(server.base, true);
-    clients = await Promise.all(
-      Array.from({ length: SCENARIO.sessions }, () => new SseClient(server.base).connect()),
-    );
+    clients = await Promise.all(Array.from({ length: sessions }, () => new SseClient(server.base).connect()));
     const afterConnect = await stats(server.base, true);
     const inputIds = clients.map((client) => findInput(client.doc.root));
     if (inputIds.some((id) => !id)) throw new Error("install 树里没有 input 节点");
-    for (let i = 0; i < SCENARIO.warmupPerSession; i++) {
+    for (let i = 0; i < warmupPerSession; i++) {
       await Promise.all(clients.map((client, index) => client.roundtrip(inputIds[index])));
     }
     const latencies = [];
@@ -255,8 +271,7 @@ async function run() {
     await Promise.all(
       clients.map(async (client, index) => {
         try {
-          for (let i = 0; i < SCENARIO.eventsPerSession; i++)
-            latencies.push(await client.roundtrip(inputIds[index]));
+          for (let i = 0; i < eventsPerSession; i++) latencies.push(await client.roundtrip(inputIds[index]));
         } catch {
           errors++;
         }
@@ -272,14 +287,14 @@ async function run() {
       if (afterClose.sessions === 0) break;
     }
     const sorted = [...latencies].sort((a, b) => a - b);
-    const rssPerSession = Math.max(0, Math.round((afterConnect.rss - before.rss) / SCENARIO.sessions));
+    const rssPerSession = Math.max(0, Math.round((afterConnect.rss - before.rss) / sessions));
     const result = {
-      scenario: SCENARIO,
+      scenario,
       capturedAt: new Date().toISOString(),
       commit: commitInfo(),
       machine: { ...machineInfo(), key: "" },
       summary: {
-        sessions: SCENARIO.sessions,
+        sessions: sessions,
         events: latencies.length,
         errors,
         resyncs: clients.reduce((n, c) => n + c.resyncs, 0),
@@ -303,7 +318,7 @@ async function run() {
           releasedRssBytes: Math.max(0, afterRun.rss - afterClose.rss),
           releasedHeapBytes: Math.max(0, afterRun.heapUsed - afterClose.heapUsed),
         },
-        meetsSlo: errors === 0 && percentile(sorted, 95) <= SCENARIO.slo.p95Ms,
+        meetsSlo: errors === 0 && percentile(sorted, 95) <= scenario.slo.p95Ms,
       },
     };
     result.machine.key = [
@@ -358,14 +373,137 @@ function printSummary(result) {
   console.log("SLO：p95≤" + result.scenario.slo.p95Ms + "ms 且 errors=0 → " + s.meetsSlo);
 }
 
-const result = await run();
-printSummary(result);
-if (args.has("--save")) {
-  const { writeFileSync } = await import("node:fs");
-  writeFileSync(BASELINE, JSON.stringify(result, null, 2) + "\n");
-  console.log("wrote " + BASELINE);
+async function runSweep() {
+  const quiet = args.has("--json-only");
+  const raw = process.env.NL_BENCH_LEVELS ?? "1,2,4,8,16";
+  const levels = [
+    ...new Set(
+      raw
+        .split(",")
+        .map((part) => Number(part.trim()))
+        .filter((n) => Number.isInteger(n) && n > 0),
+    ),
+  ].sort((a, b) => a - b);
+  if (levels.length === 0) throw new Error("NL_BENCH_LEVELS 没有正整数级别");
+  const results = [];
+  let maxConcurrency = 0;
+  let firstFailing = null;
+  let machine = null;
+  for (const sessions of levels) {
+    let result;
+    try {
+      result = await run({ sessions });
+    } catch (error) {
+      firstFailing = sessions;
+      const message = error instanceof Error ? error.message : String(error);
+      results.push({ sessions, error: message });
+      if (!quiet) console.log("level " + sessions + ": FAILED（" + message + "）");
+      break;
+    }
+    machine = result.machine;
+    results.push({ sessions, summary: result.summary });
+    const s = result.summary;
+    if (!quiet)
+      console.log(
+        "level " +
+          sessions +
+          ": p50=" +
+          s.p50Ms +
+          "ms p95=" +
+          s.p95Ms +
+          "ms p99=" +
+          s.p99Ms +
+          "ms throughput=" +
+          s.throughputEventsPerSec +
+          "/s errors=" +
+          s.errors +
+          " sessionsAfterClose=" +
+          s.sessionsAfterClose +
+          " meetsSlo=" +
+          s.meetsSlo,
+      );
+    if (s.meetsSlo) maxConcurrency = sessions;
+    else {
+      firstFailing = sessions;
+      break;
+    }
+  }
+  const capacity = {
+    scenario: { ...SCENARIO, levels },
+    capturedAt: new Date().toISOString(),
+    commit: commitInfo(),
+    machine,
+    results,
+    maxConcurrency,
+    firstFailing,
+    constrained: firstFailing !== null,
+    failureReason: firstFailing !== null ? (results.at(-1)?.error ?? "SLO 未满足") : null,
+    note:
+      firstFailing !== null
+        ? "maxConcurrency 是首个不满足 SLO 的级别之前、满足 SLO 的最高测试级别。"
+        : "所有测试级别都满足 SLO：maxConcurrency 只是本次扫描的下限，不是上限；可提高 NL_BENCH_LEVELS 继续扫描。",
+  };
+  if (!quiet)
+    console.log(
+      "最大并发（SLO p95≤" +
+        SCENARIO.slo.p95Ms +
+        "ms & errors=0）：" +
+        maxConcurrency +
+        (capacity.constrained
+          ? "（首个失败级别 " + firstFailing + "）"
+          : "（仅本次扫描下限，未找到失败级别）"),
+    );
+  if (args.has("--json") || quiet) console.log(JSON.stringify(capacity));
+  return capacity;
 }
-if (args.has("--check") && !args.has("--save")) {
+
+if (args.has("--save")) {
+  await saveThroughChild(BASELINE, []);
+  process.exit(0);
+}
+if (args.has("--save-capacity")) {
+  await saveThroughChild("bench/capacity-baseline.json", ["--sweep"]);
+  process.exit(0);
+}
+
+if (args.has("--sweep")) {
+  await runSweep();
+  process.exit(0);
+}
+
+function ciQuickFailures(result) {
+  const failures = [];
+  if (result.summary.errors !== 0) failures.push("errors=" + result.summary.errors);
+  if (result.summary.sessionsAfterClose !== 0)
+    failures.push("断连后 sessions=" + result.summary.sessionsAfterClose);
+  if (result.summary.p95Ms > result.scenario.slo.p95Ms)
+    failures.push("p95 " + result.summary.p95Ms + "ms > SLO " + result.scenario.slo.p95Ms + "ms");
+  const minThroughput = Number(process.env.NL_BENCH_MIN_THROUGHPUT ?? 100);
+  if (result.summary.throughputEventsPerSec < minThroughput)
+    failures.push("throughput " + result.summary.throughputEventsPerSec + "/s < " + minThroughput + "/s");
+  return failures;
+}
+
+const result = await run();
+const quietJson = args.has("--json-only");
+if (!quietJson) printSummary(result);
+let ciChecked = false;
+if (!quietJson && args.has("--ci-check") && !args.has("--save")) {
+  ciChecked = true;
+  let failures = ciQuickFailures(result);
+  if (failures.length > 0) {
+    console.log("CI 性能首次超限（" + failures.join("；") + "），复跑确认…");
+    const second = await run();
+    printSummary(second);
+    failures = ciQuickFailures(second);
+  }
+  if (failures.length > 0) {
+    console.error("CI 服务端性能守卫 FAIL：" + failures.join("；"));
+    process.exit(1);
+  }
+  console.log("CI 服务端性能守卫 PASS（p95 SLO + 吞吐下限 + errors/断连 sessions）");
+}
+if (!quietJson && args.has("--check") && !ciChecked) {
   const { readFileSync, existsSync } = await import("node:fs");
   if (!existsSync(BASELINE)) {
     console.error("缺少服务端性能基线：" + BASELINE);
@@ -412,5 +550,5 @@ if (args.has("--check") && !args.has("--save")) {
   }
   console.log("服务端基准对比 PASS（同机容差）");
 }
-if (args.has("--json")) console.log(JSON.stringify(result));
-if (result.summary.errors !== 0) process.exit(1);
+if (args.has("--json") || quietJson) console.log(JSON.stringify(result));
+if (!ciChecked && result.summary.errors !== 0) process.exit(1);

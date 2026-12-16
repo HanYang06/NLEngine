@@ -1,6 +1,6 @@
 # 服务端并发基准与性能守卫
 
-> 状态：基础已落地（GitHub #43）；最大并发扫描与 Linux CI 时间基线仍待补。入口：`tools/check-perf.mjs`、`tools/bench-server.mjs`。
+> 状态：基础已落地（GitHub #43）。入口：`tools/check-perf.mjs`、`tools/bench-server.mjs`。Linux runner 专属固定时间基线尚未采集；CI 用 SLO 快速时间门禁，同机 `--check` 为手动基线比较。
 
 ## 确定性守卫（CI，`npm run check` 的一部分）
 
@@ -32,7 +32,11 @@ node tools/bench-server.mjs --check          # 同机按容差比较基线
 
 摘要字段：`p50Ms / p95Ms / p99Ms / maxMs`（单事件从 POST 发起到对应 SSE data 到达）、`throughputEventsPerSec`（测量窗口内事件/秒）、`errors/faults/resyncs`、`sessionsAfterClose`、`memory.rssBefore/rssAfterConnect/rssAfterRun/rssAfterClose`、`rssPerSessionBytes`、`releasedRssBytes`、`releasedHeapBytes`。机器信息（Node、OS、arch、CPU 型号与核数、总内存）和 git commit 一起入库。
 
-内存说明：示例场景下断连后 sessions 归零，但 Node/Windows 的 RSS 与 heap 不保证立即回落到连接前（GC/分配器保留），因此当前只把 sessions 归零作为硬条件，内存数字为观测值，不作泄漏断言。SLO 预设在场景 `slo.p95Ms`（默认 250ms）与 `errorRate=0`；`summary.meetsSlo` 表示本固定会话数是否满足，不代表已找到最大并发。**自动搜索满足 SLO 的最大并发、Linux CI 的固定时间基线对比尚未接入**；`--check` 只在机器指纹相同时比较（`p95Factor=3`、`throughputFactor=0.4`、`perSessionRssFactor=4` 等容差，机器不同提示重建基线，不放宽阈值）。CI 的确定性守卫不依赖墙钟时间。
+`--sweep` 默认 1,2,4,8,16 级别（可用 `NL_BENCH_LEVELS` 覆盖），逐级启动新服务跑同一场景，若某级不满足 SLO 或启动/连接失败就停止；`maxConcurrency` 是成功级别中的最高者，`firstFailing`/`failureReason` 记录首个失败。本机 2026-12-16 实测 1→512 会话均满足 p95≤250ms（512 时 p95≈98.5ms、errors=0），1024 级别连接失败，因此记录 maxConcurrency=512、firstFailing=1024，容量基线在 `bench/capacity-baseline.json`。
+
+`--ci-check` 是给共享 runner 的快速门禁：p95≤场景 SLO（默认 250ms）、吞吐≥100/s（可用 `NL_BENCH_MIN_THROUGHPUT`）、errors=0、断连 sessions=0；首次超限自动重跑一次再判定，CI `check` job 已执行 `npm run bench:server:ci`。它不是同机基线精确对比；`--check` 用 `bench/server-baseline.json` 的机器指纹与容差做手动回归。
+
+内存说明：示例场景下断连后 sessions 归零，但 Node/Windows 的 RSS 与 heap 不保证立即回落到连接前（GC/分配器保留），因此当前只把 sessions 归零作为硬条件，内存数字为观测值，不作泄漏断言。SLO 预设在场景 `slo.p95Ms`（默认 250ms）与 `errorRate=0`；`summary.meetsSlo` 表示本固定会话数是否满足，不代表已找到最大并发。最大并发扫描（`--sweep` → `bench/capacity-baseline.json`）与 CI 快速时间门禁（`--ci-check`，含首次超限复跑）已接入；**Linux runner 专属固定时间基线尚未采集**，CI 门禁使用 SLO 绝对阈值而不是基线精确对比。`--check` 只在机器指纹相同时比较（`p95Factor=3`、`throughputFactor=0.4`、`perSessionRssFactor=4` 等容差，机器不同提示重建基线，不放宽阈值）。CI 的确定性守卫不依赖墙钟时间。
 
 ## 边界与后续
 
