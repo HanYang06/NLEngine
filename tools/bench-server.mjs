@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { arch, cpus, platform, release, totalmem } from "node:os";
-import { performance } from "node:perf_hooks";
+import { monitorEventLoopDelay, performance } from "node:perf_hooks";
 
 /**
  * 协议级（无浏览器）SSE + POST 并发基准。
@@ -129,13 +130,29 @@ class SseClient {
     await this.post({ t: "version", v: version });
   }
 
-  async roundtrip(nodeId) {
+  async sendEventData({ nodeId, type, action, value }) {
     const waiting = this.waitFor((m) => m.t === "data", 5000);
     const start = performance.now();
-    await this.post({ t: "event", nodeId, type: "input", action: "action.filter", value: "" });
-    await waiting;
+    await this.post({
+      t: "event",
+      nodeId,
+      type,
+      action,
+      ...(value === undefined ? {} : { value }),
+    });
+    const data = await waiting;
     const latency = performance.now() - start;
     await this.ackVersion(this.version + 1);
+    return { data, latency };
+  }
+
+  async roundtrip(nodeId) {
+    const { latency } = await this.sendEventData({
+      nodeId,
+      type: "input",
+      action: "action.filter",
+      value: "",
+    });
     return latency;
   }
 
@@ -267,6 +284,9 @@ async function run(overrides = {}) {
     }
     const latencies = [];
     let errors = 0;
+    const cpuBefore = process.cpuUsage();
+    const loopDelay = monitorEventLoopDelay({ resolution: 10 });
+    loopDelay.enable();
     const started = performance.now();
     await Promise.all(
       clients.map(async (client, index) => {
@@ -278,6 +298,8 @@ async function run(overrides = {}) {
       }),
     );
     const elapsedMs = performance.now() - started;
+    loopDelay.disable();
+    const cpuClient = process.cpuUsage(cpuBefore);
     const afterRun = await stats(server.base, true);
     for (const client of clients) client.close();
     let afterClose = afterRun;
@@ -305,6 +327,17 @@ async function run(overrides = {}) {
         p95Ms: Math.round(percentile(sorted, 95) * 100) / 100,
         p99Ms: Math.round(percentile(sorted, 99) * 100) / 100,
         maxMs: Math.round(Math.max(0, ...latencies) * 100) / 100,
+        eventLoopDelayMs: {
+          p50Ms: Math.round((loopDelay.percentile(50) / 1e6) * 100) / 100,
+          p99Ms: Math.round((loopDelay.percentile(99) / 1e6) * 100) / 100,
+          maxMs: Math.round((loopDelay.max / 1e6) * 100) / 100,
+        },
+        cpuMs: {
+          clientUser: Math.round((cpuClient.user / 1000) * 100) / 100,
+          clientSystem: Math.round((cpuClient.system / 1000) * 100) / 100,
+          serverUser: Math.round(((afterRun.cpu.user - before.cpu.user) / 1000) * 100) / 100,
+          serverSystem: Math.round(((afterRun.cpu.system - before.cpu.system) / 1000) * 100) / 100,
+        },
         sessionsAfterClose: afterClose.sessions,
         memory: {
           rssBefore: before.rss,
@@ -369,6 +402,20 @@ function printSummary(result) {
       " · releasedRss=" +
       s.memory.releasedRssBytes +
       " B",
+  );
+  console.log(
+    "事件循环延迟 p50/p99/max ms：" +
+      [s.eventLoopDelayMs.p50Ms, s.eventLoopDelayMs.p99Ms, s.eventLoopDelayMs.maxMs].join(" / "),
+  );
+  console.log(
+    "CPU ms：client user/system " +
+      s.cpuMs.clientUser +
+      "/" +
+      s.cpuMs.clientSystem +
+      " · server user/system " +
+      s.cpuMs.serverUser +
+      "/" +
+      s.cpuMs.serverSystem,
   );
   console.log("SLO：p95≤" + result.scenario.slo.p95Ms + "ms 且 errors=0 → " + s.meetsSlo);
 }
@@ -455,6 +502,159 @@ async function runSweep() {
     );
   if (args.has("--json") || quiet) console.log(JSON.stringify(capacity));
   return capacity;
+}
+
+const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+
+function findNode(node, pred) {
+  if (!node) return null;
+  if (pred(node)) return node;
+  for (const child of node.layout ?? []) {
+    const found = findNode(child, pred);
+    if (found) return found;
+  }
+  return null;
+}
+
+function nodeIds(client) {
+  const input = findNode(client.doc.root, (node) => node.kind === "input");
+  const add = findNode(client.doc.root, (node) => node.on?.click === "action.add");
+  const clear = findNode(client.doc.root, (node) => node.on?.click === "action.clear");
+  if (!input || !add || !clear) throw new Error("install 树缺少 input/add/clear 节点");
+  return { input: input.id, add: add.id, clear: clear.id };
+}
+
+function feed(data) {
+  const feedValue = data?.patch?.ideas?.feed;
+  if (!Array.isArray(feedValue)) throw new Error("data 没有 ideas.feed 数组");
+  return feedValue;
+}
+
+async function waitForSessions(base, expected, timeoutMs = 4000) {
+  const until = performance.now() + timeoutMs;
+  let last;
+  while (performance.now() < until) {
+    last = await stats(base, true);
+    if (last.sessions === expected) return last;
+    await pause(30);
+  }
+  throw new Error("sessions 等待超时：期望 " + expected + "，最后 " + JSON.stringify(last?.sessions));
+}
+
+async function runSessionsCheck() {
+  const server = await startServer();
+  let clients = [];
+  try {
+    const [a, b, c] = await Promise.all([
+      new SseClient(server.base).connect(),
+      new SseClient(server.base).connect(),
+      new SseClient(server.base).connect(),
+    ]);
+    clients = [a, b, c];
+    const ids = [a, b, c].map(nodeIds);
+
+    await pause(80);
+    assert.equal(
+      [a, b, c].reduce((n, client) => n + client.queue.filter((m) => m.t === "data").length, 0),
+      0,
+    );
+    console.log("PASS 三个独立 SSE 会话都收到 install 且未串入 data");
+
+    const added = await a.sendEventData({
+      nodeId: ids[0].add,
+      type: "click",
+      action: "action.add",
+    });
+    assert.equal(feed(added.data).length, 6);
+    assert.match(feed(added.data)[0].title, /^新的一条 #\d+$/);
+    await pause(100);
+    assert.equal(b.queue.filter((m) => m.t === "data").length, 0);
+    assert.equal(c.queue.filter((m) => m.t === "data").length, 0);
+    console.log("PASS 会话 A 加一条只影响 A，B/C 未收到 data");
+
+    const bFiltered = await b.sendEventData({
+      nodeId: ids[1].input,
+      type: "input",
+      action: "action.filter",
+      value: "",
+    });
+    assert.equal(feed(bFiltered.data).length, 5);
+    const cleared = await a.sendEventData({
+      nodeId: ids[0].clear,
+      type: "click",
+      action: "action.clear",
+    });
+    assert.equal(feed(cleared.data).length, 0);
+    const bStill = await b.sendEventData({
+      nodeId: ids[1].input,
+      type: "input",
+      action: "action.filter",
+      value: "",
+    });
+    assert.equal(feed(bStill.data).length, 5);
+    console.log("PASS A 清空后 B 仍是自己的 5 条数据（会话隔离）");
+
+    const oldCookie = a.cookie;
+    a.close();
+    clients = clients.filter((client) => client !== a);
+    await waitForSessions(server.base, 2);
+    const oldPost = await fetch(server.base + "/messages", {
+      method: "POST",
+      headers: { "content-type": "application/json", cookie: oldCookie },
+      body: "{}",
+    });
+    assert.equal(oldPost.status, 410);
+    const cAfterDisconnect = await c.sendEventData({
+      nodeId: ids[2].input,
+      type: "input",
+      action: "action.filter",
+      value: "",
+    });
+    assert.equal(feed(cAfterDisconnect.data).length, 5);
+    console.log("PASS 关闭 A 后 sessions 减一、旧 cookie POST=410、C 仍可继续事件/data");
+
+    const d = await new SseClient(server.base).connect();
+    clients.push(d);
+    const dFiltered = await d.sendEventData({
+      nodeId: nodeIds(d).input,
+      type: "input",
+      action: "action.filter",
+      value: "",
+    });
+    assert.equal(feed(dFiltered.data).length, 5);
+    console.log("PASS 重连的新 SSE 会话拿到新的 install 并可继续事件/data");
+
+    const reinstall = b.waitFor((m) => m.t === "install", 4000);
+    await b.post({ t: "resync", expect: 0 });
+    const installedAgain = await reinstall;
+    assert.ok(installedAgain.doc?.root);
+    b.version = 0;
+    await b.ackVersion(1);
+    const bAfterResync = await b.sendEventData({
+      nodeId: ids[1].input,
+      type: "input",
+      action: "action.filter",
+      value: "",
+    });
+    assert.equal(feed(bAfterResync.data).length, 5);
+    console.log("PASS 会话 B 发 resync 后收到 reinstall 的 install，并继续事件/data");
+
+    for (const client of clients) client.close();
+    clients = [];
+    const closed = await waitForSessions(server.base, 0);
+    assert.equal(closed.sessions, 0);
+    console.log("PASS 所有合成客户端断开后 sessions 归零");
+
+    console.log("\nSSE 多会话隔离 / 断连 / 重连 / resync 专项 ALL PASS");
+  } finally {
+    for (const client of clients) client.close();
+    await server.stop();
+  }
+}
+
+if (args.has("--sessions-check")) {
+  await runSessionsCheck();
+  process.exit(0);
 }
 
 if (args.has("--save")) {
