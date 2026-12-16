@@ -84,14 +84,14 @@
 
 ## SDK 低层（`packages/sdk-ts`）
 
-| 能力                                                | 状态 | 证据                                                                                                                       | 缺口 |
-| --------------------------------------------------- | ---- | -------------------------------------------------------------------------------------------------------------------------- | ---- |
-| 造节点 / 契约字段平铺 / 越界报错                    | ✅   | `packages/sdk-ts/test/sdk.test.ts`                                                                                         | —    |
-| `document` / `windowSlice`                          | ✅   | `packages/sdk-ts/test/sdk.test.ts`                                                                                         | —    |
-| 消息发送（带 base、move 带 before、focus/scrollTo） | ✅   | `packages/sdk-ts/test/sdk.test.ts`、`packages/sdk-ts/test/message-commands.test.ts`                                        | —    |
-| 收 event / fault / resync / geometry                | ✅   | `packages/sdk-ts/test/sdk.test.ts`、`packages/sdk-ts/test/handle.test.ts`                                                  | —    |
-| 视口订阅 `onViewport` / 断点常量                    | ✅   | `packages/sdk-ts/test/viewport.test.ts`、`packages/sdk-ts/test/responsive.test.ts`                                         | —    |
-| 独立传输通道                                        | ✅   | `packages/engine/test/transport.test.ts`、`packages/sdk-ts/test/transport.test.ts`（attachEngine / attachSdk / reconnect） | —    |
+| 能力                                                | 状态 | 证据                                                                                                                                                                                                                                              | 缺口 |
+| --------------------------------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| 造节点 / 契约字段平铺 / 越界报错                    | ✅   | `packages/sdk-ts/test/sdk.test.ts`                                                                                                                                                                                                                | —    |
+| `document` / `windowSlice`                          | ✅   | `packages/sdk-ts/test/sdk.test.ts`                                                                                                                                                                                                                | —    |
+| 消息发送（带 base、move 带 before、focus/scrollTo） | ✅   | `packages/sdk-ts/test/sdk.test.ts`、`packages/sdk-ts/test/message-commands.test.ts`                                                                                                                                                               | —    |
+| 收 event / fault / resync / geometry                | ✅   | `packages/sdk-ts/test/sdk.test.ts`、`packages/sdk-ts/test/handle.test.ts`                                                                                                                                                                         | —    |
+| 视口订阅 `onViewport` / 断点常量                    | ✅   | `packages/sdk-ts/test/viewport.test.ts`、`packages/sdk-ts/test/responsive.test.ts`                                                                                                                                                                | —    |
+| 独立传输通道                                        | ✅   | `packages/engine/src/transport.ts`（`attachEngine` / `reconnect`，`TransportSocket` 可选 `close()`）、`packages/sdk-ts/src/transport.ts`（`attachSdk`）、`packages/engine/test/transport.test.ts`；分层契约与职责见 `docs/reference/transport.md` | —    |
 
 ## 高层应用层（实验，`packages/sdk-ts` 的 `handle/ui/app/layout`）
 
@@ -156,14 +156,15 @@
 
 ## 应用与验收
 
-| 能力                                                      | 状态 | 证据                                                                              | 缺口                           |
-| --------------------------------------------------------- | ---- | --------------------------------------------------------------------------------- | ------------------------------ |
-| e2e 稳定性（条件等待，不靠固定 sleep）                    | ✅   | `tools/e2e.mjs`（统一 harness）、`npm run verify:all`、连跑 5 次全绿              | —                              |
-| demo（四种更新、换页、数据、窗口化、replace/remove/move） | ✅   | `tools/verify.mjs`                                                                | —                              |
-| 远程驱动（Node SDK ↔ 浏览器引擎）                         | ✅   | `tools/verify-remote.mjs`（含断线重连）                                           | —                              |
-| 组件展台 gallery                                          | ✅   | `apps/gallery/main.js`（走 SDK 构建）、`tools/verify-gallery.mjs`（空页面会失败） | —                              |
-| 响应式示例（三档视口 / 容器查询 / 盒模型）                | ✅   | `apps/responsive/main.js`、`tools/verify-responsive.mjs`                          | —                              |
-| 性能基准                                                  | ✅   | `tools/bench.mjs`（热身 + 7 次中位数 + 机器信息；出现 fault 直接失败）            | 数字随机器变化，只作数量级参考 |
+| 能力                                                      | 状态 | 证据                                                                                                                                                                                                                     | 缺口                                                   |
+| --------------------------------------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------ |
+| e2e 稳定性（条件等待，不靠固定 sleep）                    | ✅   | `tools/e2e.mjs`（统一 harness）、`npm run verify:all`、连跑 5 次全绿                                                                                                                                                     | —                                                      |
+| demo（四种更新、换页、数据、窗口化、replace/remove/move） | ✅   | `tools/verify.mjs`                                                                                                                                                                                                       | —                                                      |
+| 远程驱动（WebSocket）                                     | ✅   | `apps/remote/`、`tools/verify-remote.mjs`（含断线重连与 resync）                                                                                                                                                         | WebSocket 只是适配器之一                               |
+| 远程驱动（SSE + POST）                                    | ✅   | `apps/remote-sse/`（EventSource + fetch POST、随机 session cookie、发送队列）、`tools/verify-remote-sse.mjs`（install / data / event / geometry / viewport + resize / 断线重连 / resync）、`docs/reference/transport.md` | 参考适配器未做鉴权、请求大小限制、心跳与多实例会话存储 |
+| 组件展台 gallery                                          | ✅   | `apps/gallery/main.js`（走 SDK 构建）、`tools/verify-gallery.mjs`（空页面会失败）                                                                                                                                        | —                                                      |
+| 响应式示例（三档视口 / 容器查询 / 盒模型）                | ✅   | `apps/responsive/main.js`、`tools/verify-responsive.mjs`                                                                                                                                                                 | —                                                      |
+| 性能基准                                                  | ✅   | `tools/bench.mjs`（热身 + 7 次中位数 + 机器信息；出现 fault 直接失败）                                                                                                                                                   | 数字随机器变化，只作数量级参考                         |
 
 ## 工具链与工程
 

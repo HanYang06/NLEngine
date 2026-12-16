@@ -74,7 +74,7 @@ sdk.onViewport((v) => {
 
 ### 重连时的顺序
 
-WebSocket 刚建好时还在 CONNECTING，这时发视口会被丢掉。远程示例的做法是：
+传输连接刚建立、尚不能发送时（WebSocket 在 CONNECTING、SSE 的 EventSource 连接建立前），这时发视口会被丢掉。远程示例（WebSocket 与 SSE+POST）的做法是：
 
 1. `observeViewport(engine, { immediate: false })` 只接 resize；
 2. 收到引擎的第一条 `version` 回执后，再 `engine.reportViewport(readViewport())`；

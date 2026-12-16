@@ -50,9 +50,16 @@ reconnect({
           reported = true;
           engine.reportViewport(readViewport());
         }
-      } else if (m.t === "event" && m.action === "log.geometry") {
+      } else if (m.t === "geometry") {
         status.textContent =
-          "v" + engine.version + " · 几何 " + m.value + " · 节点 " + engine.store.nodes.size;
+          "v" +
+          engine.version +
+          " · 几何 " +
+          Math.round(m.y) +
+          "@" +
+          Math.round(m.height) +
+          " · 节点 " +
+          engine.store.nodes.size;
       }
     });
     return () => {

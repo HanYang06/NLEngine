@@ -47,6 +47,7 @@ export default tseslint.config(
     languageOptions: {
       globals: {
         process: "readonly",
+        Buffer: "readonly",
         console: "readonly",
         URL: "readonly",
         document: "readonly",

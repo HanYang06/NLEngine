@@ -446,6 +446,7 @@ export { Slot }
 
 // @public
 export interface TransportSocket {
+    close?(): void;
     // (undocumented)
     onClose(cb: () => void): void;
     // (undocumented)
