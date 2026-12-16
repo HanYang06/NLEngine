@@ -30,7 +30,22 @@ const card = defineKind({
   update({ host, node }, h) {
     host.setText(h.parts.title, String(node.settings?.title ?? ""));
     host.setText(h.parts.meta, String(node.settings?.meta ?? ""));
-    host.setText(h.parts.body, String(node.settings?.text ?? ""));
+    const body = h.parts.body!;
+    const value = String(node.settings?.text ?? "");
+    // 正文单独放 span：settings.text 只写这里，body 还要接收 layout 子节点。
+    // 正文为空时不挂 span，没有子节点的 body 仍是 :empty，可以继续隐藏。
+    let text = h.parts.text;
+    if (value === "") {
+      if (text && host.first(body) === text) host.remove(body, text);
+      return;
+    }
+    if (!text) {
+      text = host.create("span");
+      host.setClass(text, "nl-card__text");
+      h.parts.text = text;
+    }
+    host.setText(text, value);
+    if (host.first(body) !== text) host.insert(body, text, host.first(body));
   },
 });
 

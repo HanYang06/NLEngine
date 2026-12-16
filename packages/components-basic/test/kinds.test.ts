@@ -65,7 +65,8 @@ describe("基础组件包", () => {
     expect(head.tag).toBe("header");
     expect(head.children[0]!.text).toBe("标题");
     expect(head.children[1]!.text).toBe("12:30");
-    expect(card.children[1]!.text).toBe("正文");
+    expect(card.children[1]!.children[0]!.className).toBe("nl-card__text");
+    expect(card.children[1]!.children[0]!.text).toBe("正文");
   });
 
   it("item / panel / split：标签与类名符合约定", () => {
@@ -88,5 +89,68 @@ describe("基础组件包", () => {
     (d.root.layout[0]!.settings as Record<string, unknown>).nope = 1;
     engine.install(d as never);
     expect(faults.join("|")).toContain("不在契约里");
+  });
+
+  it("card：text 与 layout 子节点共存，patch 文本后子节点仍在且身份不变", () => {
+    const { container, engine, faults } = setup();
+    const d = doc();
+    const original = d.root.layout[0]!;
+    const kids = [
+      { id: id(10), kind: "text", order: 10, settings: { text: "甲" } },
+      { id: id(11), kind: "text", order: 20, settings: { text: "乙" } },
+    ];
+    engine.install({
+      ...d,
+      root: { ...d.root, layout: [{ ...original, layout: kids }, ...d.root.layout.slice(1)] },
+    } as never);
+    expect(faults).toEqual([]);
+
+    const card = byId(container, id(2))!;
+    const body = card.children[1]!;
+    const textPart = body.children[0]!;
+    expect(textPart.className).toBe("nl-card__text");
+    expect(textPart.text).toBe("正文");
+    const childEls = body.children.slice(1);
+    expect(childEls.map((el) => el.attrs.get("data-nl-id"))).toEqual([id(10), id(11)]);
+
+    engine.patch(id(2), { "settings.text": "新正文" });
+    expect(faults).toEqual([]);
+    expect(byId(container, id(2))).toBe(card);
+    expect(body.children[0]).toBe(textPart);
+    expect(textPart.text).toBe("新正文");
+    expect(body.children.slice(1)).toEqual(childEls);
+
+    engine.patch(id(2), { "settings.text": "" });
+    expect(body.children).toEqual(childEls);
+    expect(body.children.some((el) => el.className === "nl-card__text")).toBe(false);
+
+    engine.patch(id(2), { "settings.text": "写回" });
+    expect(body.children[0]).toBe(textPart);
+    expect(body.children[0]!.className).toBe("nl-card__text");
+    expect(body.children[0]!.text).toBe("写回");
+    expect(body.children.slice(1)).toEqual(childEls);
+  });
+
+  it("card：没正文也没子节点时 body 保持为空，写回正文再挂文字", () => {
+    const { container, engine, faults } = setup();
+    const d = doc();
+    const original = d.root.layout[0]!;
+    engine.install({
+      ...d,
+      root: {
+        ...d.root,
+        layout: [{ ...original, settings: { title: "标题" } }, ...d.root.layout.slice(1)],
+      },
+    } as never);
+    expect(faults).toEqual([]);
+    const body = byId(container, id(2))!.children[1]!;
+    expect(body.children).toEqual([]);
+
+    engine.patch(id(2), { "settings.text": "有正文了" });
+    expect(body.children.map((el) => el.className)).toEqual(["nl-card__text"]);
+    expect(body.children[0]!.text).toBe("有正文了");
+
+    engine.patch(id(2), { "settings.text": "" });
+    expect(body.children).toEqual([]);
   });
 });
