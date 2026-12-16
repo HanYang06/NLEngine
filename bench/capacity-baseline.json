@@ -1,0 +1,344 @@
+{
+  "scenario": {
+    "name": "remote-sse-concurrency-v1",
+    "sessions": 4,
+    "eventsPerSession": 20,
+    "warmupPerSession": 3,
+    "event": "input event action.filter value='' -> sdk.data",
+    "slo": {
+      "p95Ms": 250,
+      "errorRate": 0
+    },
+    "tolerance": {
+      "p95Factor": 3,
+      "p95AddMs": 5,
+      "throughputFactor": 0.4,
+      "perSessionRssFactor": 4,
+      "perSessionRssAddBytes": 8388608
+    },
+    "levels": [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024]
+  },
+  "capturedAt": "2026-12-16T15:18:12.744Z",
+  "commit": "8144b7be781e9ff6866d5c53de6ff5a6b3c98e5f",
+  "machine": {
+    "node": "v26.10.0",
+    "platform": "win32",
+    "release": "10.0.26300",
+    "arch": "x64",
+    "cpu": "11th Gen Intel(R) Core(TM) i7-11800H @ 2.30GHz",
+    "cpuCount": 16,
+    "totalMemGB": 31.6,
+    "key": "win32|x64|10.0.26300|11th Gen Intel(R) Core(TM) i7-11800H @ 2.30GHz|16|31.6"
+  },
+  "results": [
+    {
+      "sessions": 1,
+      "summary": {
+        "sessions": 1,
+        "events": 20,
+        "errors": 0,
+        "resyncs": 0,
+        "faults": 0,
+        "elapsedMs": 24.08,
+        "throughputEventsPerSec": 830.5,
+        "p50Ms": 0.54,
+        "p95Ms": 1.4,
+        "p99Ms": 1.63,
+        "maxMs": 1.63,
+        "sessionsAfterClose": 0,
+        "memory": {
+          "rssBefore": 75718656,
+          "rssAfterConnect": 76296192,
+          "rssAfterRun": 77348864,
+          "rssAfterClose": 77393920,
+          "heapUsedAfterConnect": 8468336,
+          "heapUsedAfterRun": 8818104,
+          "heapUsedAfterClose": 8870320,
+          "rssPerSessionBytes": 577536,
+          "releasedRssBytes": 0,
+          "releasedHeapBytes": 0
+        },
+        "meetsSlo": true
+      }
+    },
+    {
+      "sessions": 2,
+      "summary": {
+        "sessions": 2,
+        "events": 40,
+        "errors": 0,
+        "resyncs": 0,
+        "faults": 0,
+        "elapsedMs": 26.84,
+        "throughputEventsPerSec": 1490.5,
+        "p50Ms": 0.63,
+        "p95Ms": 1.08,
+        "p99Ms": 1.63,
+        "maxMs": 1.63,
+        "sessionsAfterClose": 0,
+        "memory": {
+          "rssBefore": 76234752,
+          "rssAfterConnect": 77062144,
+          "rssAfterRun": 79015936,
+          "rssAfterClose": 79093760,
+          "heapUsedAfterConnect": 8512048,
+          "heapUsedAfterRun": 8898904,
+          "heapUsedAfterClose": 8957064,
+          "rssPerSessionBytes": 413696,
+          "releasedRssBytes": 0,
+          "releasedHeapBytes": 0
+        },
+        "meetsSlo": true
+      }
+    },
+    {
+      "sessions": 4,
+      "summary": {
+        "sessions": 4,
+        "events": 80,
+        "errors": 0,
+        "resyncs": 0,
+        "faults": 0,
+        "elapsedMs": 44.78,
+        "throughputEventsPerSec": 1786.7,
+        "p50Ms": 1.07,
+        "p95Ms": 1.93,
+        "p99Ms": 2.46,
+        "maxMs": 2.46,
+        "sessionsAfterClose": 0,
+        "memory": {
+          "rssBefore": 76189696,
+          "rssAfterConnect": 77357056,
+          "rssAfterRun": 79368192,
+          "rssAfterClose": 79536128,
+          "heapUsedAfterConnect": 8670240,
+          "heapUsedAfterRun": 9040336,
+          "heapUsedAfterClose": 9054912,
+          "rssPerSessionBytes": 291840,
+          "releasedRssBytes": 0,
+          "releasedHeapBytes": 0
+        },
+        "meetsSlo": true
+      }
+    },
+    {
+      "sessions": 8,
+      "summary": {
+        "sessions": 8,
+        "events": 160,
+        "errors": 0,
+        "resyncs": 0,
+        "faults": 0,
+        "elapsedMs": 68.34,
+        "throughputEventsPerSec": 2341.3,
+        "p50Ms": 1.6,
+        "p95Ms": 2.98,
+        "p99Ms": 3.37,
+        "maxMs": 4.33,
+        "sessionsAfterClose": 0,
+        "memory": {
+          "rssBefore": 76103680,
+          "rssAfterConnect": 77627392,
+          "rssAfterRun": 79380480,
+          "rssAfterClose": 79536128,
+          "heapUsedAfterConnect": 8835016,
+          "heapUsedAfterRun": 9178080,
+          "heapUsedAfterClose": 9164304,
+          "rssPerSessionBytes": 190464,
+          "releasedRssBytes": 0,
+          "releasedHeapBytes": 13776
+        },
+        "meetsSlo": true
+      }
+    },
+    {
+      "sessions": 16,
+      "summary": {
+        "sessions": 16,
+        "events": 320,
+        "errors": 0,
+        "resyncs": 0,
+        "faults": 0,
+        "elapsedMs": 111.35,
+        "throughputEventsPerSec": 2873.8,
+        "p50Ms": 2.53,
+        "p95Ms": 4.46,
+        "p99Ms": 6.27,
+        "maxMs": 6.39,
+        "sessionsAfterClose": 0,
+        "memory": {
+          "rssBefore": 76378112,
+          "rssAfterConnect": 78094336,
+          "rssAfterRun": 83828736,
+          "rssAfterClose": 84090880,
+          "heapUsedAfterConnect": 9061328,
+          "heapUsedAfterRun": 9683712,
+          "heapUsedAfterClose": 9521288,
+          "rssPerSessionBytes": 107264,
+          "releasedRssBytes": 0,
+          "releasedHeapBytes": 162424
+        },
+        "meetsSlo": true
+      }
+    },
+    {
+      "sessions": 32,
+      "summary": {
+        "sessions": 32,
+        "events": 640,
+        "errors": 0,
+        "resyncs": 0,
+        "faults": 0,
+        "elapsedMs": 189.03,
+        "throughputEventsPerSec": 3385.6,
+        "p50Ms": 4.53,
+        "p95Ms": 8.56,
+        "p99Ms": 9.45,
+        "maxMs": 12.21,
+        "sessionsAfterClose": 0,
+        "memory": {
+          "rssBefore": 76460032,
+          "rssAfterConnect": 78675968,
+          "rssAfterRun": 85405696,
+          "rssAfterClose": 85749760,
+          "heapUsedAfterConnect": 9245096,
+          "heapUsedAfterRun": 9920120,
+          "heapUsedAfterClose": 9665656,
+          "rssPerSessionBytes": 69248,
+          "releasedRssBytes": 0,
+          "releasedHeapBytes": 254464
+        },
+        "meetsSlo": true
+      }
+    },
+    {
+      "sessions": 64,
+      "summary": {
+        "sessions": 64,
+        "events": 1280,
+        "errors": 0,
+        "resyncs": 0,
+        "faults": 0,
+        "elapsedMs": 372.41,
+        "throughputEventsPerSec": 3437.1,
+        "p50Ms": 9.61,
+        "p95Ms": 14,
+        "p99Ms": 15.76,
+        "maxMs": 16.09,
+        "sessionsAfterClose": 0,
+        "memory": {
+          "rssBefore": 76582912,
+          "rssAfterConnect": 82657280,
+          "rssAfterRun": 87506944,
+          "rssAfterClose": 87846912,
+          "heapUsedAfterConnect": 9658752,
+          "heapUsedAfterRun": 10353536,
+          "heapUsedAfterClose": 9947776,
+          "rssPerSessionBytes": 94912,
+          "releasedRssBytes": 0,
+          "releasedHeapBytes": 405760
+        },
+        "meetsSlo": true
+      }
+    },
+    {
+      "sessions": 128,
+      "summary": {
+        "sessions": 128,
+        "events": 2560,
+        "errors": 0,
+        "resyncs": 0,
+        "faults": 0,
+        "elapsedMs": 821.78,
+        "throughputEventsPerSec": 3115.2,
+        "p50Ms": 20.66,
+        "p95Ms": 32.55,
+        "p99Ms": 35.68,
+        "maxMs": 36.55,
+        "sessionsAfterClose": 0,
+        "memory": {
+          "rssBefore": 76840960,
+          "rssAfterConnect": 86761472,
+          "rssAfterRun": 90333184,
+          "rssAfterClose": 90746880,
+          "heapUsedAfterConnect": 10370512,
+          "heapUsedAfterRun": 11213040,
+          "heapUsedAfterClose": 10478712,
+          "rssPerSessionBytes": 77504,
+          "releasedRssBytes": 0,
+          "releasedHeapBytes": 734328
+        },
+        "meetsSlo": true
+      }
+    },
+    {
+      "sessions": 256,
+      "summary": {
+        "sessions": 256,
+        "events": 5120,
+        "errors": 0,
+        "resyncs": 0,
+        "faults": 0,
+        "elapsedMs": 1532.1,
+        "throughputEventsPerSec": 3341.8,
+        "p50Ms": 37.1,
+        "p95Ms": 56.04,
+        "p99Ms": 71.97,
+        "maxMs": 80.24,
+        "sessionsAfterClose": 0,
+        "memory": {
+          "rssBefore": 76505088,
+          "rssAfterConnect": 90656768,
+          "rssAfterRun": 103673856,
+          "rssAfterClose": 103137280,
+          "heapUsedAfterConnect": 11904688,
+          "heapUsedAfterRun": 12705240,
+          "heapUsedAfterClose": 11305832,
+          "rssPerSessionBytes": 55280,
+          "releasedRssBytes": 536576,
+          "releasedHeapBytes": 1399408
+        },
+        "meetsSlo": true
+      }
+    },
+    {
+      "sessions": 512,
+      "summary": {
+        "sessions": 512,
+        "events": 10240,
+        "errors": 0,
+        "resyncs": 0,
+        "faults": 0,
+        "elapsedMs": 3331.28,
+        "throughputEventsPerSec": 3073.9,
+        "p50Ms": 83.21,
+        "p95Ms": 98.52,
+        "p99Ms": 110.61,
+        "maxMs": 167.17,
+        "sessionsAfterClose": 0,
+        "memory": {
+          "rssBefore": 76677120,
+          "rssAfterConnect": 106545152,
+          "rssAfterRun": 177508352,
+          "rssAfterClose": 177438720,
+          "heapUsedAfterConnect": 14840752,
+          "heapUsedAfterRun": 15508792,
+          "heapUsedAfterClose": 12349856,
+          "rssPerSessionBytes": 58336,
+          "releasedRssBytes": 69632,
+          "releasedHeapBytes": 3158936
+        },
+        "meetsSlo": true
+      }
+    },
+    {
+      "sessions": 1024,
+      "error": "fetch failed"
+    }
+  ],
+  "maxConcurrency": 512,
+  "firstFailing": 1024,
+  "constrained": true,
+  "failureReason": "fetch failed",
+  "note": "maxConcurrency 是首个不满足 SLO 的级别之前、满足 SLO 的最高测试级别。"
+}
