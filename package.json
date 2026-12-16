@@ -61,14 +61,17 @@
     "verify:image": "node tools/verify-image.mjs",
     "verify:event-payload": "node tools/verify-event-payload.mjs",
     "check:generated": "node tools/check-generated.mjs",
-    "check": "npm run build && npm run typecheck && npm run lint && npm run format:check && npm run check:workflows && npm run check:themes && npm run check:docs && npm run check:api && npm run check:packages && npm run check:publint && npm run check:knip && npm run test:coverage",
+    "check": "npm run build && npm run typecheck && npm run lint && npm run format:check && npm run check:workflows && npm run check:themes && npm run check:docs && npm run check:api && npm run check:packages && npm run check:publint && npm run check:knip && npm run test:coverage && npm run check:perf",
     "check:ci": "npm run clean && npm run gen && npm run check:generated && npm run check",
     "verify:pack": "node tools/verify-pack.mjs",
     "verify:scaffold": "node tools/verify-scaffold.mjs",
     "check:release": "node tools/check-release.mjs",
     "check:release-notes": "node tools/check-release-notes.mjs",
     "release:notes": "node tools/release-notes.mjs",
-    "publish:release": "node tools/publish-release.mjs"
+    "publish:release": "node tools/publish-release.mjs",
+    "check:perf": "node tools/check-perf.mjs",
+    "bench:server": "node tools/bench-server.mjs",
+    "bench:server:baseline": "node tools/bench-server.mjs --save"
   },
   "devDependencies": {
     "@action-validator/cli": "^0.6.0",

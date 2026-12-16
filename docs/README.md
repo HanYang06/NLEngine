@@ -10,6 +10,7 @@
 | 认领下一件事、看验收标准                          | [backlog.md](backlog.md)                                                                                       |
 | 按规矩写或改文档                                  | [process/writing.md](process/writing.md)                                                                       |
 | 跑测试、加测试                                    | [process/testing.md](process/testing.md)                                                                       |
+| [process/performance.md](process/performance.md)  | 服务端并发基准、确定性性能守卫与基线。                                                                         |
 | 发一个版本                                        | [process/release.md](process/release.md)                                                                       |
 | 查公开 API、Engine、Host、kind、SDK、协议、错误码 | [reference/api.md](reference/api.md)                                                                           |
 | 加或改一个组件，查组件分层                        | [reference/kinds.md](reference/kinds.md)                                                                       |

@@ -77,6 +77,8 @@ npm ci
 npm run build      # 生成组件契约 + 编译全部 workspace 包（apps 与 e2e 需要；单测不需要）
 npm test           # 单测（假宿主，不需要浏览器，也不需要 dist）
 npm run check      # 一条命令跑完 CI 的静态检查 + 覆盖率
+npm run check:perf # 确定性协议负载守卫（renderer counts / 消息数 / 字节数）
+npm run bench:server # Node 协议级 SSE+POST 并发基准（无浏览器；手动/同机基线）
 npm run demo       # http://127.0.0.1:5180/apps/demo/ 和 /apps/gallery/
 npm run verify     # 真浏览器端到端（需要本机 Edge / Chrome，或用 NL_BROWSER 指定）
 npm run remote     # 远程驱动样例（SDK 在 Node，引擎在浏览器）→ http://127.0.0.1:5182/

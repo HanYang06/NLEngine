@@ -1,0 +1,416 @@
+import { execFileSync, spawn } from "node:child_process";
+import { arch, cpus, platform, release, totalmem } from "node:os";
+import { performance } from "node:perf_hooks";
+
+/**
+ * 协议级（无浏览器）SSE + POST 并发基准。
+ * 合成客户端用 Node 原生 fetch 读 EventSource 的 SSE 流、POST /messages 发引擎消息，
+ * 每收到一问一答的 data 后按协议回 version ack。默认是固定 4 会话的小场景；
+ * --save 在本机写入 bench/server-baseline.json，--check 在同机按实测容差比较。
+ */
+
+const BASELINE = "bench/server-baseline.json";
+const SCENARIO = {
+  name: "remote-sse-concurrency-v1",
+  sessions: Number(process.env.NL_BENCH_SESSIONS ?? 4),
+  eventsPerSession: Number(process.env.NL_BENCH_EVENTS ?? 20),
+  warmupPerSession: Number(process.env.NL_BENCH_WARMUP ?? 3),
+  event: "input event action.filter value='' -> sdk.data",
+  slo: { p95Ms: Number(process.env.NL_BENCH_P95_MS ?? 250), errorRate: 0 },
+  tolerance: {
+    p95Factor: 3,
+    p95AddMs: 5,
+    throughputFactor: 0.4,
+    perSessionRssFactor: 4,
+    perSessionRssAddBytes: 8 * 1024 * 1024,
+  },
+};
+
+const args = new Set(process.argv.slice(2));
+
+class SseClient {
+  constructor(base) {
+    this.base = base;
+    this.queue = [];
+    this.waiters = [];
+    this.cookie = "";
+    this.controller = null;
+    this.reader = null;
+    this.version = 0;
+    this.faults = 0;
+    this.resyncs = 0;
+  }
+
+  async connect(timeout = 8000) {
+    this.controller = new AbortController();
+    const response = await fetch(this.base + "/events", { signal: this.controller.signal });
+    if (!response.ok || !response.body) throw new Error("SSE GET 失败：" + response.status);
+    this.cookie = (response.headers.get("set-cookie") ?? "").split(";")[0];
+    if (!this.cookie) throw new Error("SSE 响应没有 session cookie");
+    this.reader = response.body.getReader();
+    this.reading = this.readLoop(this.reader);
+    const install = await this.waitFor((m) => m.t === "install", timeout);
+    this.doc = install.doc;
+    await this.ackVersion(1);
+    return this;
+  }
+
+  async readLoop(reader) {
+    const decoder = new TextDecoder();
+    let buffer = "";
+    try {
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        let cut;
+        while ((cut = buffer.indexOf("\n\n")) >= 0) {
+          const block = buffer.slice(0, cut);
+          buffer = buffer.slice(cut + 2);
+          const lines = [];
+          for (const line of block.split("\n")) {
+            if (line.startsWith("data:")) lines.push(line.slice(5).trimStart());
+          }
+          if (lines.length === 0) continue;
+          let message;
+          try {
+            message = JSON.parse(lines.join("\n"));
+          } catch {
+            continue;
+          }
+          if (message.t === "fault") this.faults++;
+          if (message.t === "resync") this.resyncs++;
+          this.deliver(message);
+        }
+      }
+    } catch {
+      // abort 是正常关闭；读流结束时下面的 waiter 会各自超时或由调用方处理。
+    }
+  }
+
+  deliver(message) {
+    const index = this.waiters.findIndex((waiter) => waiter.pred(message));
+    if (index >= 0) {
+      const [waiter] = this.waiters.splice(index, 1);
+      clearTimeout(waiter.timer);
+      waiter.resolve(message);
+    } else this.queue.push(message);
+  }
+
+  waitFor(pred, timeout) {
+    const index = this.queue.findIndex(pred);
+    if (index >= 0) return Promise.resolve(this.queue.splice(index, 1)[0]);
+    return new Promise((resolve, reject) => {
+      const waiter = {
+        pred,
+        resolve,
+        timer: setTimeout(() => {
+          const at = this.waiters.indexOf(waiter);
+          if (at >= 0) this.waiters.splice(at, 1);
+          reject(new Error("等待 SSE 消息超时"));
+        }, timeout),
+      };
+      this.waiters.push(waiter);
+    });
+  }
+
+  async post(message) {
+    const response = await fetch(this.base + "/messages", {
+      method: "POST",
+      headers: { "content-type": "application/json", cookie: this.cookie },
+      body: JSON.stringify(message),
+    });
+    if (!response.ok) throw new Error("POST /messages 失败：" + response.status);
+  }
+
+  async ackVersion(version) {
+    this.version = version;
+    await this.post({ t: "version", v: version });
+  }
+
+  async roundtrip(nodeId) {
+    const waiting = this.waitFor((m) => m.t === "data", 5000);
+    const start = performance.now();
+    await this.post({ t: "event", nodeId, type: "input", action: "action.filter", value: "" });
+    await waiting;
+    const latency = performance.now() - start;
+    await this.ackVersion(this.version + 1);
+    return latency;
+  }
+
+  close() {
+    this.controller?.abort();
+  }
+}
+
+function findInput(node) {
+  if (node?.kind === "input") return node.id;
+  for (const child of node?.layout ?? []) {
+    const found = findInput(child);
+    if (found) return found;
+  }
+  return null;
+}
+
+function startServer() {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, ["--expose-gc", "apps/remote-sse/server.mjs"], {
+      cwd: process.cwd(),
+      env: { ...process.env, PORT: "0", NL_BENCH_STATS: "1" },
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    let out = "";
+    let err = "";
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      child.kill();
+      reject(new Error("基准服务启动超时" + (err ? "：" + err : "")));
+    }, 8000);
+    child.stderr.setEncoding("utf8");
+    child.stderr.on("data", (chunk) => (err += chunk));
+    child.stdout.setEncoding("utf8");
+    child.stdout.on("data", (chunk) => {
+      out += chunk;
+      const match = /READY (http:\/\/127\.0\.0\.1:(\d+)\S*)/.exec(out);
+      if (!match || settled) return;
+      settled = true;
+      clearTimeout(timer);
+      const base = match[1].replace(/\/$/, "");
+      resolve({
+        base,
+        port: Number(match[2]),
+        child,
+        stop: () =>
+          new Promise((done) => {
+            if (child.exitCode !== null) return done();
+            const wait = setTimeout(done, 3000);
+            child.once("exit", () => {
+              clearTimeout(wait);
+              done();
+            });
+            child.kill();
+          }),
+      });
+    });
+    child.on("exit", (code) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      reject(new Error("基准服务提前退出 " + code + (err ? "：" + err : "")));
+    });
+  });
+}
+
+async function stats(base, gc = false) {
+  const response = await fetch(base + "/debug/stats" + (gc ? "?gc=1" : ""));
+  if (!response.ok) throw new Error("stats 失败：" + response.status);
+  return response.json();
+}
+
+function percentile(sorted, p) {
+  if (sorted.length === 0) return 0;
+  return sorted[Math.min(sorted.length - 1, Math.ceil((p / 100) * sorted.length) - 1)];
+}
+
+function machineInfo() {
+  const cpuList = cpus();
+  return {
+    node: process.version,
+    platform: platform(),
+    release: release(),
+    arch: arch(),
+    cpu: cpuList[0]?.model ?? "unknown",
+    cpuCount: cpuList.length,
+    totalMemGB: Math.round((totalmem() / 1024 ** 3) * 10) / 10,
+  };
+}
+
+function commitInfo() {
+  try {
+    return execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+  } catch {
+    return null;
+  }
+}
+
+async function run() {
+  const server = await startServer();
+  let clients = [];
+  try {
+    const before = await stats(server.base, true);
+    clients = await Promise.all(
+      Array.from({ length: SCENARIO.sessions }, () => new SseClient(server.base).connect()),
+    );
+    const afterConnect = await stats(server.base, true);
+    const inputIds = clients.map((client) => findInput(client.doc.root));
+    if (inputIds.some((id) => !id)) throw new Error("install 树里没有 input 节点");
+    for (let i = 0; i < SCENARIO.warmupPerSession; i++) {
+      await Promise.all(clients.map((client, index) => client.roundtrip(inputIds[index])));
+    }
+    const latencies = [];
+    let errors = 0;
+    const started = performance.now();
+    await Promise.all(
+      clients.map(async (client, index) => {
+        try {
+          for (let i = 0; i < SCENARIO.eventsPerSession; i++)
+            latencies.push(await client.roundtrip(inputIds[index]));
+        } catch {
+          errors++;
+        }
+      }),
+    );
+    const elapsedMs = performance.now() - started;
+    const afterRun = await stats(server.base, true);
+    for (const client of clients) client.close();
+    let afterClose = afterRun;
+    for (let i = 0; i < 40; i++) {
+      await new Promise((done) => setTimeout(done, 50));
+      afterClose = await stats(server.base, true);
+      if (afterClose.sessions === 0) break;
+    }
+    const sorted = [...latencies].sort((a, b) => a - b);
+    const rssPerSession = Math.max(0, Math.round((afterConnect.rss - before.rss) / SCENARIO.sessions));
+    const result = {
+      scenario: SCENARIO,
+      capturedAt: new Date().toISOString(),
+      commit: commitInfo(),
+      machine: { ...machineInfo(), key: "" },
+      summary: {
+        sessions: SCENARIO.sessions,
+        events: latencies.length,
+        errors,
+        resyncs: clients.reduce((n, c) => n + c.resyncs, 0),
+        faults: clients.reduce((n, c) => n + c.faults, 0),
+        elapsedMs: Math.round(elapsedMs * 100) / 100,
+        throughputEventsPerSec: Math.round((latencies.length / (elapsedMs / 1000)) * 10) / 10,
+        p50Ms: Math.round(percentile(sorted, 50) * 100) / 100,
+        p95Ms: Math.round(percentile(sorted, 95) * 100) / 100,
+        p99Ms: Math.round(percentile(sorted, 99) * 100) / 100,
+        maxMs: Math.round(Math.max(0, ...latencies) * 100) / 100,
+        sessionsAfterClose: afterClose.sessions,
+        memory: {
+          rssBefore: before.rss,
+          rssAfterConnect: afterConnect.rss,
+          rssAfterRun: afterRun.rss,
+          rssAfterClose: afterClose.rss,
+          heapUsedAfterConnect: afterConnect.heapUsed,
+          heapUsedAfterRun: afterRun.heapUsed,
+          heapUsedAfterClose: afterClose.heapUsed,
+          rssPerSessionBytes: rssPerSession,
+          releasedRssBytes: Math.max(0, afterRun.rss - afterClose.rss),
+          releasedHeapBytes: Math.max(0, afterRun.heapUsed - afterClose.heapUsed),
+        },
+        meetsSlo: errors === 0 && percentile(sorted, 95) <= SCENARIO.slo.p95Ms,
+      },
+    };
+    result.machine.key = [
+      result.machine.platform,
+      result.machine.arch,
+      result.machine.release,
+      result.machine.cpu,
+      result.machine.cpuCount,
+      result.machine.totalMemGB,
+    ].join("|");
+    return result;
+  } finally {
+    for (const client of clients) client.close();
+    await server.stop();
+  }
+}
+
+function printSummary(result) {
+  const s = result.summary;
+  console.log(
+    "场景：" +
+      result.scenario.name +
+      " · " +
+      s.sessions +
+      " 会话 × " +
+      result.scenario.eventsPerSession +
+      " 事件 · SSE + POST",
+  );
+  console.log("环境：" + JSON.stringify(result.machine));
+  console.log("延迟 p50/p95/p99/max ms：" + [s.p50Ms, s.p95Ms, s.p99Ms, s.maxMs].join(" / "));
+  console.log(
+    "吞吐：" +
+      s.throughputEventsPerSec +
+      " event/s · 耗时 " +
+      s.elapsedMs +
+      " ms · errors=" +
+      s.errors +
+      " · faults=" +
+      s.faults +
+      " · resyncs=" +
+      s.resyncs,
+  );
+  console.log(
+    "内存：每会话 RSS≈" +
+      s.memory.rssPerSessionBytes +
+      " B · 断连后 sessions=" +
+      s.sessionsAfterClose +
+      " · releasedRss=" +
+      s.memory.releasedRssBytes +
+      " B",
+  );
+  console.log("SLO：p95≤" + result.scenario.slo.p95Ms + "ms 且 errors=0 → " + s.meetsSlo);
+}
+
+const result = await run();
+printSummary(result);
+if (args.has("--save")) {
+  const { writeFileSync } = await import("node:fs");
+  writeFileSync(BASELINE, JSON.stringify(result, null, 2) + "\n");
+  console.log("wrote " + BASELINE);
+}
+if (args.has("--check") && !args.has("--save")) {
+  const { readFileSync, existsSync } = await import("node:fs");
+  if (!existsSync(BASELINE)) {
+    console.error("缺少服务端性能基线：" + BASELINE);
+    process.exit(1);
+  }
+  const baseline = JSON.parse(readFileSync(BASELINE, "utf8"));
+  if (baseline.machine.key !== result.machine.key) {
+    console.log("SKIP timing compare：机器指纹不同。请在本机重新 --save，不比较异机绝对数字。");
+    process.exit(0);
+  }
+  const tolerance = baseline.scenario.tolerance;
+  const failures = [];
+  if (result.summary.errors !== 0) failures.push("errors=" + result.summary.errors);
+  if (result.summary.sessionsAfterClose !== 0)
+    failures.push("断连后 sessions=" + result.summary.sessionsAfterClose);
+  if (result.summary.p95Ms > baseline.summary.p95Ms * tolerance.p95Factor + tolerance.p95AddMs)
+    failures.push(
+      "p95 " +
+        result.summary.p95Ms +
+        "ms > " +
+        (baseline.summary.p95Ms * tolerance.p95Factor + tolerance.p95AddMs) +
+        "ms",
+    );
+  if (
+    result.summary.throughputEventsPerSec <
+    baseline.summary.throughputEventsPerSec * tolerance.throughputFactor
+  )
+    failures.push(
+      "throughput " +
+        result.summary.throughputEventsPerSec +
+        "/s < " +
+        baseline.summary.throughputEventsPerSec * tolerance.throughputFactor +
+        "/s",
+    );
+  if (
+    result.summary.memory.rssPerSessionBytes >
+    baseline.summary.memory.rssPerSessionBytes * tolerance.perSessionRssFactor +
+      tolerance.perSessionRssAddBytes
+  )
+    failures.push("rssPerSession " + result.summary.memory.rssPerSessionBytes + "B 超容差");
+  if (failures.length > 0) {
+    console.error("服务端基准回归 FAIL：" + failures.join("；"));
+    process.exit(1);
+  }
+  console.log("服务端基准对比 PASS（同机容差）");
+}
+if (args.has("--json")) console.log(JSON.stringify(result));
+if (result.summary.errors !== 0) process.exit(1);
