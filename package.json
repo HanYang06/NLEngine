@@ -75,7 +75,7 @@
     "ajv": "^8.20.0",
     "eslint": "^9.34.0",
     "knip": "^6.56.0",
-    "playwright-core": "^1.55.0",
+    "playwright-core": "^1.66.0",
     "prettier": "^3.6.2",
     "publint": "^0.3.25",
     "typescript": "^5.9.2",

@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { isAbsolute, join, relative } from "node:path";
 import { basicKinds } from "../packages/components-basic/dist/index.js";
 import { Engine } from "../packages/engine/dist/index.js";
 import { Sdk } from "../packages/sdk-ts/dist/index.js";
@@ -153,11 +153,18 @@ try {
   const installed = JSON.parse(
     execFileSync(venvPython, ["-c", probe], { cwd: tmpRoot, env, encoding: "utf8" }),
   );
-  const fromVenv = resolve(installed.module).toLowerCase().startsWith(resolve(venvDir).toLowerCase());
+  // Node 的 tmpdir 可能是 8.3 短路径，而 Python 报长路径；用 realpath 统一后再判断归属。
+  let fromVenv = false;
+  try {
+    const rel = relative(realpathSync.native(venvDir), realpathSync.native(installed.module));
+    fromVenv = rel !== "" && !rel.startsWith("..") && !isAbsolute(rel);
+  } catch {
+    fromVenv = false;
+  }
   check(
     "干净 venv 安装 wheel 后从 site-packages 导入",
     fromVenv && installed.version === "0.0.1",
-    installed.module,
+    JSON.stringify({ module: installed.module, venv: venvDir, version: installed.version, fromVenv }),
   );
   check(
     "wheel 元数据：许可证 MIT、无运行时依赖",
