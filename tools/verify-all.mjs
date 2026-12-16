@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
 const scripts = [
   "verify.mjs",
   "verify-remote.mjs",
+  "verify-remote-sse.mjs",
   "verify-theme.mjs",
   "verify-notes.mjs",
   "verify-gallery.mjs",

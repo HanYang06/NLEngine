@@ -106,9 +106,6 @@ wss.on("connection", (ws) => {
     data: { ideas: { feed: items }, vp: { label: "等待浏览器视口…" } },
   });
 
-  const send = (m) => {
-    if (ws.readyState === 1) ws.send(JSON.stringify(m));
-  };
   // 传输：发消息走出站，收消息喂给 sdk.receive；引擎要求重来时按它的版本重发整棵树
   attachSdk(
     sdk,
@@ -137,13 +134,8 @@ wss.on("connection", (ws) => {
   });
 
   sdk.onGeometry((g) => {
-    // 几何也从这条路回到服务端——窗口化就是这么算的
-    send({
-      t: "event",
-      nodeId: g.nodeId,
-      action: "log.geometry",
-      value: Math.round(g.y) + "@" + Math.round(g.height),
-    });
+    // 几何也回到服务端——窗口化就是这么算的；回给引擎要走合法入站消息 data，而不是 event。
+    sdk.data({ geo: { value: Math.round(g.y) + "@" + Math.round(g.height) } });
   });
 
   sdk.onViewport((v) => {

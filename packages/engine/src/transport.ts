@@ -6,6 +6,8 @@ export interface TransportSocket {
   send(data: string): void;
   onMessage(cb: (data: string) => void): void;
   onClose(cb: () => void): void;
+  /** 可选优雅关闭（例如关闭 EventSource/长连接）；reconnect.stop 会调用，adapter 应幂等。 */
+  close?(): void;
 }
 
 /**
@@ -72,7 +74,9 @@ export function reconnect(opts: ReconnectOptions): { stop: () => void } {
       stopped = true;
       detach?.();
       detach = null;
+      const socket = current;
       current = null;
+      socket?.close?.();
     },
   };
 }

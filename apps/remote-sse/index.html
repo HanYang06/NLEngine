@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh">
+  <head>
+    <meta charset="utf-8" />
+    <base href="/apps/remote-sse/" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>NLFramework · SSE + POST 远程驱动</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div id="app"></div>
+    <div id="status">连接中…</div>
+    <script type="importmap">
+      {
+        "imports": {
+          "@hanyang06/engine": "/packages/engine/dist/index.js",
+          "@hanyang06/protocol": "/packages/protocol/dist/index.js"
+        }
+      }
+    </script>
+    <script type="module" src="./client.js"></script>
+  </body>
+</html>

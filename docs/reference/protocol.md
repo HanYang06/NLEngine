@@ -58,15 +58,4 @@
 
 ## 传输
 
-```ts
-// 引擎侧（浏览器）：收到的 JSON 交给引擎，引擎的消息原样发出去
-const off = attachEngine(engine, { send, onMessage, onClose });
-// 断线重连：断了就再建一条，attach 里重新接上
-const link = reconnect({ create, attach, retryMs?: 800, onState? });
-link.stop();
-
-// SDK 侧（服务端）：发消息走 socket，收消息喂给 sdk.receive
-attachSdk(sdk, { send, onMessage }, { reinstall: () => sdk.install(doc) });
-```
-
-`reinstall` 是自愈的关键：引擎版本对不上时会回 `resync(expect)`，SDK 收到后版本已经对齐，这时重发 `install` 就能接上。
+协议只规定 JSON 文本消息的形状、版本与重发。传输是独立一层：适配器职责、`TransportSocket` / `SdkSocket` 契约（同步 send、发送队列、可选 close）及 WebSocket 与 SSE + POST 两种参考实现见 [transport.md](transport.md)。

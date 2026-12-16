@@ -56,13 +56,15 @@ import { bindEvents, DomHost, Engine, Sdk, basicKinds } from "@hanyang06/nlframe
 
 - SDK 在 Node 里，引擎在浏览器里，只交换 JSON：`npm run remote` → http://127.0.0.1:5182/
 - `npm run verify:remote` 用真浏览器验一遍「服务端发树 → 点击回服务端 → 数据回来」
+- `npm run remote:sse` 是同一协议的 SSE + POST 远程样例（无 WebSocket）→ http://127.0.0.1:5183/
+- `npm run verify:remote-sse` 验 install / data / event / geometry / viewport / 断线重连与 resync
 - `packages/sdk-py` 是 Python 版 SDK，`npm run verify:py` 验跨语言
 - 见 [docs/design/remote.md](docs/design/remote.md)
 
 **验收**
 
 - 单测跑在假宿主上，不需要浏览器、也不需要先 build：`npm test`（具体条数以输出为准）
-- 端到端脚本跑真浏览器：`verify`、`verify:remote`、`verify:theme`、`verify:notes`、`verify:gallery`、`verify:responsive`、`verify:foundation`、`verify:enter-leave`、`verify:composition`、`verify:image`、`verify:event-payload`、`verify:py`；一次跑完用 `verify:all`
+- 端到端脚本跑真浏览器：`verify`、`verify:remote`、`verify:remote-sse`、`verify:theme`、`verify:notes`、`verify:gallery`、`verify:responsive`、`verify:foundation`、`verify:enter-leave`、`verify:composition`、`verify:image`、`verify:event-payload`、`verify:py`；一次跑完用 `verify:all`
 - 安全扫描走 GitHub 原生 CodeQL（default setup，`security-extended`），告警在 [Security → Code scanning](https://github.com/HanYang06/NLFramework/security/code-scanning) 查看
 - 每项能力的实现状态、验证证据与缺口见 [docs/status.md](docs/status.md)
 
@@ -79,6 +81,8 @@ npm run demo       # http://127.0.0.1:5180/apps/demo/ 和 /apps/gallery/
 npm run verify     # 真浏览器端到端（需要本机 Edge / Chrome，或用 NL_BROWSER 指定）
 npm run remote     # 远程驱动样例（SDK 在 Node，引擎在浏览器）→ http://127.0.0.1:5182/
 npm run verify:remote
+npm run remote:sse  # SSE + POST 远程样例（无 WebSocket）→ http://127.0.0.1:5183/
+npm run verify:remote-sse
 npm run verify:theme
 npm run verify:notes # 高层层示例（createApp + Router）的端到端
 npm run verify:gallery # 组件展台 smoke（空页面必须失败）
@@ -136,6 +140,7 @@ npm create nlframework@latest my-app -- --template ts --name my-app
 | `npm run demo`                                                          | 静态 demo 服务器（demo 与 gallery）                      |
 | `npm run verify`                                                        | 真浏览器端到端（demo 的功能与窗口化）                    |
 | `npm run verify:remote` / `verify:theme` / `verify:notes` / `verify:py` | 远程驱动 / 主题切换 / 高层层示例 / 跨语言与 wheel 安装   |
+| `npm run remote:sse` / `verify:remote-sse`                              | SSE + POST 远程样例 / 真浏览器验收                       |
 | `npm run verify:responsive`                                             | 响应式示例：390 / 900 / 1180 三档 + 盒模型 + 容器查询    |
 | `npm run verify:foundation`                                             | 基础契约真浏览器验收 + axe 0 critical                    |
 | `npm run verify:a11y` / `verify:mobile` / `verify:browsers`             | 七入口 axe 审计 / 设备模拟 / Firefox + WebKit 关键路径   |
@@ -176,6 +181,7 @@ packages/sdk-py/        Python 版 SDK
 apps/demo/              功能 demo
 apps/gallery/           组件展台
 apps/remote/            远程驱动样例（Node + WebSocket）
+apps/remote-sse/        远程驱动样例（SSE + fetch POST，无 WebSocket）
 apps/notes/             高层层示例：createApp + Router + Handle
 apps/responsive/        响应式示例：页面骨架、盒模型、容器查询、auto-fill 网格
 docs/                   内部文档：reference/ 契约、design/ 取舍、process/ 流程、history/ 记录

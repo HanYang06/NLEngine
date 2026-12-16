@@ -85,4 +85,21 @@ describe("引擎侧传输", () => {
     made[1]!.close();
     expect(timers).toHaveLength(0); // stop 之后不再重试
   });
+
+  it("reconnect.stop 会调用当前通道的可选 close 释放资源", () => {
+    let closed = 0;
+    const controller = reconnect({
+      create: () => ({
+        send() {},
+        onMessage() {},
+        onClose() {},
+        close() {
+          closed++;
+        },
+      }),
+      attach: () => {},
+    });
+    controller.stop();
+    expect(closed).toBe(1);
+  });
 });
