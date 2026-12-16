@@ -1,4 +1,5 @@
 import { execFileSync, spawn } from "node:child_process";
+import { writeFileSync } from "node:fs";
 import { arch, cpus, platform, release, totalmem } from "node:os";
 import { performance } from "node:perf_hooks";
 
@@ -235,6 +236,19 @@ function commitInfo() {
   }
 }
 
+async function saveThroughChild(file, extraArgs) {
+  const stdout = execFileSync(process.execPath, [process.argv[1], ...extraArgs, "--json-only"], {
+    encoding: "utf8",
+    cwd: process.cwd(),
+    env: process.env,
+    maxBuffer: 16 * 1024 * 1024,
+  });
+  const parsed = JSON.parse(stdout);
+  const { format } = await import("prettier");
+  writeFileSync(file, await format(JSON.stringify(parsed), { parser: "json" }));
+  console.log("wrote " + file);
+}
+
 async function run(overrides = {}) {
   const scenario = { ...SCENARIO, ...overrides };
   const sessions = scenario.sessions;
@@ -360,6 +374,7 @@ function printSummary(result) {
 }
 
 async function runSweep() {
+  const quiet = args.has("--json-only");
   const raw = process.env.NL_BENCH_LEVELS ?? "1,2,4,8,16";
   const levels = [
     ...new Set(
@@ -382,30 +397,31 @@ async function runSweep() {
       firstFailing = sessions;
       const message = error instanceof Error ? error.message : String(error);
       results.push({ sessions, error: message });
-      console.log("level " + sessions + ": FAILED（" + message + "）");
+      if (!quiet) console.log("level " + sessions + ": FAILED（" + message + "）");
       break;
     }
     machine = result.machine;
     results.push({ sessions, summary: result.summary });
     const s = result.summary;
-    console.log(
-      "level " +
-        sessions +
-        ": p50=" +
-        s.p50Ms +
-        "ms p95=" +
-        s.p95Ms +
-        "ms p99=" +
-        s.p99Ms +
-        "ms throughput=" +
-        s.throughputEventsPerSec +
-        "/s errors=" +
-        s.errors +
-        " sessionsAfterClose=" +
-        s.sessionsAfterClose +
-        " meetsSlo=" +
-        s.meetsSlo,
-    );
+    if (!quiet)
+      console.log(
+        "level " +
+          sessions +
+          ": p50=" +
+          s.p50Ms +
+          "ms p95=" +
+          s.p95Ms +
+          "ms p99=" +
+          s.p99Ms +
+          "ms throughput=" +
+          s.throughputEventsPerSec +
+          "/s errors=" +
+          s.errors +
+          " sessionsAfterClose=" +
+          s.sessionsAfterClose +
+          " meetsSlo=" +
+          s.meetsSlo,
+      );
     if (s.meetsSlo) maxConcurrency = sessions;
     else {
       firstFailing = sessions;
@@ -427,20 +443,27 @@ async function runSweep() {
         ? "maxConcurrency 是首个不满足 SLO 的级别之前、满足 SLO 的最高测试级别。"
         : "所有测试级别都满足 SLO：maxConcurrency 只是本次扫描的下限，不是上限；可提高 NL_BENCH_LEVELS 继续扫描。",
   };
-  console.log(
-    "最大并发（SLO p95≤" +
-      SCENARIO.slo.p95Ms +
-      "ms & errors=0）：" +
-      maxConcurrency +
-      (capacity.constrained ? "（首个失败级别 " + firstFailing + "）" : "（仅本次扫描下限，未找到失败级别）"),
-  );
-  if (args.has("--save-capacity")) {
-    const { writeFileSync } = await import("node:fs");
-    writeFileSync("bench/capacity-baseline.json", JSON.stringify(capacity, null, 2) + "\n");
-    console.log("wrote bench/capacity-baseline.json");
-  }
-  if (args.has("--json")) console.log(JSON.stringify(capacity));
+  if (!quiet)
+    console.log(
+      "最大并发（SLO p95≤" +
+        SCENARIO.slo.p95Ms +
+        "ms & errors=0）：" +
+        maxConcurrency +
+        (capacity.constrained
+          ? "（首个失败级别 " + firstFailing + "）"
+          : "（仅本次扫描下限，未找到失败级别）"),
+    );
+  if (args.has("--json") || quiet) console.log(JSON.stringify(capacity));
   return capacity;
+}
+
+if (args.has("--save")) {
+  await saveThroughChild(BASELINE, []);
+  process.exit(0);
+}
+if (args.has("--save-capacity")) {
+  await saveThroughChild("bench/capacity-baseline.json", ["--sweep"]);
+  process.exit(0);
 }
 
 if (args.has("--sweep")) {
@@ -462,9 +485,10 @@ function ciQuickFailures(result) {
 }
 
 const result = await run();
-printSummary(result);
+const quietJson = args.has("--json-only");
+if (!quietJson) printSummary(result);
 let ciChecked = false;
-if (args.has("--ci-check") && !args.has("--save")) {
+if (!quietJson && args.has("--ci-check") && !args.has("--save")) {
   ciChecked = true;
   let failures = ciQuickFailures(result);
   if (failures.length > 0) {
@@ -479,12 +503,7 @@ if (args.has("--ci-check") && !args.has("--save")) {
   }
   console.log("CI 服务端性能守卫 PASS（p95 SLO + 吞吐下限 + errors/断连 sessions）");
 }
-if (args.has("--save")) {
-  const { writeFileSync } = await import("node:fs");
-  writeFileSync(BASELINE, JSON.stringify(result, null, 2) + "\n");
-  console.log("wrote " + BASELINE);
-}
-if (args.has("--check") && !args.has("--save") && !ciChecked) {
+if (!quietJson && args.has("--check") && !ciChecked) {
   const { readFileSync, existsSync } = await import("node:fs");
   if (!existsSync(BASELINE)) {
     console.error("缺少服务端性能基线：" + BASELINE);
@@ -531,5 +550,5 @@ if (args.has("--check") && !args.has("--save") && !ciChecked) {
   }
   console.log("服务端基准对比 PASS（同机容差）");
 }
-if (args.has("--json")) console.log(JSON.stringify(result));
+if (args.has("--json") || quietJson) console.log(JSON.stringify(result));
 if (!ciChecked && result.summary.errors !== 0) process.exit(1);
