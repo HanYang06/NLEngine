@@ -49,6 +49,19 @@ describe("文档门禁", () => {
     expect(checkDocs(root).errors).toEqual([]);
   });
 
+  it("带明确说明的空队列通过文档检查", () => {
+    write("docs/backlog.md", "# 待办\n\n## 当前未完成\n\n> 当前没有未完成的待办。\n");
+    expect(checkDocs(root).errors).toEqual([]);
+  });
+
+  it("空 backlog 没有明确说明仍会报错", () => {
+    write(
+      "docs/backlog.md",
+      "# 待办\n\n| 编号 | 问题 | 证据 | 验收 | 状态 |\n| --- | --- | --- | --- | --- |\n",
+    );
+    expect(checkDocs(root).errors.join("\n")).toContain("没解析到任何待办行");
+  });
+
   it("backlog 缺验收会报错", () => {
     write(
       "docs/backlog.md",

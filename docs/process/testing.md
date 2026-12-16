@@ -68,9 +68,9 @@
 - `.github/workflows/dependabot-auto-merge.yml`：Dependabot 的 patch / minor PR 在所有必需检查通过后自动 squash 合入；major 不自动合并。
 - `.github/workflows/scorecard.yml`：每周 OpenSSF Scorecard 扫描并上传 SARIF 到 code scanning。
 - Actions 固定到 commit SHA，由 Dependabot 的 github-actions 更新跟随升级；`npm run check:workflows` 校验 workflow YAML。
-- 仓库设置：allow auto-merge / update branch / delete branch on merge 已开；Dependabot alerts 与 security updates 已开。`main` 的必需检查已加上 CodeQL（三种语言与汇总）、Dependency review、Validate PR title。
-- PR #48 / #49 已验证：CodeQL、Dependency review、Validate PR title 与实际 CI 检查通过；Dependabot auto-merge 在普通 PR 上按预期跳过。2026-12-15 复查：PR #2–#10 在 workflow 落地前已合并（#10 时间线无 `auto_merge_enabled`，由维护者合并），Dependabot Updates 上次运行 2026-12-14，还没有真实 Dependabot PR 可验证自动合并路径。
-- Scorecard 首跑（2026-12-15，run 49535376457，v5.7.0）总分 **5.6/10**，已上传 SARIF。0 分项：Code-Review、Maintained（仓库创建不足 90 天）、Token-Permissions（release 需要 contents / packages 写、auto-merge 需要 contents / pull-requests 写）、CII-Best-Practices、Fuzzing、Contributors；SAST 3（9/30 历史提交被覆盖）、CI-Tests 7、Pinned-Dependencies 9（release.yml 的 npm CLI 只钉版本）；Branch-Protection / Packaging / Signed-Releases 为 -1。结论：首跑成功，作为非阻断基线；不把分数设成门禁，写权限与治理项留待后续判断。
+- 仓库设置：allow auto-merge / update branch / delete branch on merge 已开；Dependabot alerts 与 security updates 已开。`main` 的必需检查是 check、unit（Linux Node 22/24 + Windows Node 22）、e2e（Linux/Windows）、Dependency review、Validate PR title，并启用 required conversation resolution；CodeQL 仍在普通 PR 与 main push 运行。2026-12-16 实测发现 Dependabot PR 不运行 code scanning（CodeQL=NEUTRAL、Analyze×3 缺失），把 CodeQL 设为必需会永久阻塞 auto-merge，因此已将 CodeQL 四项从必需 contexts 移除。
+- PR #48 / #49 已验证普通 PR 检查；Dependabot auto-merge 在普通 PR 上正确 skipped。2026-12-16 用 Dependabot 页面 “Check for updates”（需要进入 Recent update jobs 详情页）手动触发；通过 `@dependabot ignore this major version` 让 `@types/node` 从 26、25 依次退到 patch PR #56（24.19.4→24.19.5）。[workflow run 49820847105](https://github.com/HanYang06/NLFramework/actions/runs/49820847105) 成功并启用 autoMergeRequest（app/github-actions，SQUASH）；在移除 Dependabot PR 不运行的 CodeQL 必需检查后，必需检查全过，GitHub 于 14:36:31Z 由 app/github-actions 自动 squash 合并为 `ca3d556`。未满足条件的 major PR #51–#55 没有被自动合并，Dependabot 已按 ignore 命令关闭。
+- Scorecard 首跑（2026-12-15，run 49535376457，v5.7.0）为 **5.6/10**；2026-12-16 PR #50 合入 main 后 run 49818611345 为 **6.0/10** 并上传 SARIF。当前低分项：Code-Review 0、Maintained 0（仓库创建不足 90 天）、Token-Permissions 0（release/auto-merge 所需写权限）、Pinned-Dependencies 8、Vulnerabilities 9（1 个 moderate dev 传递依赖 `semver`，经 `@microsoft/api-extractor`）、CII-Best-Practices / Fuzzing / Contributors 0；SAST 10、CI-Tests 10、Security-Policy / Dangerous-Workflow / Dependency-Update-Tool / Binary-Artifacts / License 10；Branch-Protection / Packaging / Signed-Releases 为 -1。结论：非阻断基线，不把分数设成门禁；写权限与治理项留待后续判断。
 
 ## 安全扫描
 
@@ -78,7 +78,7 @@
 - 告警在 [Security → Code scanning](https://github.com/HanYang06/NLFramework/security/code-scanning) 查看。2026-12-15 人工研判当时 4 个 open CodeQL alert：
   - `#1` high `js/polynomial-redos`（`create-nlframework` 的 `suggestProjectName`）：成立。未锚定的 trim 正则对大量 `-` 会二次回溯；本分支改成线性下标 trim，补了 30000 个连字符的回归用例。
   - `#2`–`#4` medium `js/prototype-pollution-*`（`packages/engine/src/store.ts` 的 `setPath`）：路径段在写入前已有 `UNSAFE_SEGMENTS` 守卫，直接赋值是 CodeQL 没识别 `Set.has` 导致的告警；本分支改用 `Object.defineProperty` 加统一自有子节点 helper 加固，`safety.test.ts` 的污染攻击用例继续通过。
-  - 结论：4 个 alert 都已研判；修复在本分支，main 的旧 alert 要等合并后的 CodeQL 重扫，届时以新结果为准。
+  - 结论：4 个旧 alert 均已研判并在 `phase-1-internal` 修复；PR #50 合入 main 后 2026-12-16 的 CodeQL 重扫已使 4 个旧 alert 全部关闭。PR #50 又出现过 #16 `js/prototype-pollution-utility`（指向 `defineOwn` helper），在 helper 内加入显式原型键守卫后重扫也关闭；当前 open CodeQL 0。
 - CodeQL 不是 `npm run check` 的一部分，也不替代单测、真浏览器验收和人工审计：它只找静态可识别的漏洞模式，查不出业务授权和所有运行时输入边界。依赖风险仍由 Dependabot 与 `npm audit --audit-level=critical` 覆盖。
 - 安全报告走 [SECURITY.md](../../SECURITY.md) 的私密入口；公开 issue / PR 不放利用细节。
 

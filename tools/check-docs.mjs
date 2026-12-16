@@ -193,7 +193,8 @@ export function checkDocs(root) {
       fail("docs/backlog.md", id + " 已完成，应移到 docs/history/backlog-archive.md，不要留在当前队列");
     else if (!["未做", "进行", "受阻"].includes(state)) fail("docs/backlog.md", id + " 状态不合法：" + state);
   }
-  if (backlogRows.length === 0) fail("docs/backlog.md", "没解析到任何待办行（表格格式变了？）");
+  if (backlogRows.length === 0 && !backlogText.includes("当前没有未完成的待办"))
+    fail("docs/backlog.md", "没解析到任何待办行（表格格式变了？）");
 
   const statusRows = readFileSync(join(root, "docs/status.md"), "utf8")
     .split(/\r?\n/)
