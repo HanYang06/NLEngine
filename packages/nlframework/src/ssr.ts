@@ -55,6 +55,12 @@ function serializeElement(node: ServerElement): string {
   for (const [prop, attr] of Object.entries(BOOLEAN_PROPS)) {
     if (node.props.get(prop) === true && !attrs.has(attr)) attrs.set(attr, "");
   }
+  // input 的初始活值要进 HTML，hydration 才能在不调用 update 的情况下保留用户脚本前输入。
+  if (node.tag === "input") {
+    const initialValue = node.props.get("value");
+    if (typeof initialValue === "string" && !attrs.has("value")) attrs.set("value", initialValue);
+    if (node.props.get("checked") === true && !attrs.has("checked")) attrs.set("checked", "");
+  }
   let out = "<" + node.tag;
   for (const [name, value] of attrs) out += " " + name + '="' + escapeHtml(value) + '"';
   out += ">";

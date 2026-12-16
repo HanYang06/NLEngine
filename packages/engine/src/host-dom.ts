@@ -109,6 +109,23 @@ export class DomHost implements Host {
     else this.composing.delete(el);
   }
 
+  claim(root: El, id: string): El | null {
+    const walk = (el: Element): Element | null => {
+      for (const child of Array.from(el.children)) {
+        if (child.getAttribute("data-nl-id") === id) return child;
+        const found = walk(child);
+        if (found) return found;
+      }
+      return null;
+    };
+    return walk(root as Element);
+  }
+  getAttr(el: El, name: string): string | null {
+    return (el as Element).getAttribute(name);
+  }
+  query(root: El, selector: string): El | null {
+    return (root as Element).querySelector(selector);
+  }
   create(tag: string): El {
     this.created++;
     return document.createElement(tag);

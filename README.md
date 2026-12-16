@@ -64,7 +64,7 @@ import { bindEvents, DomHost, Engine, Sdk, basicKinds } from "@hanyang06/nlframe
 **验收**
 
 - 单测跑在假宿主上，不需要浏览器、也不需要先 build：`npm test`（具体条数以输出为准）
-- 端到端脚本跑真浏览器：`verify`、`verify:remote`、`verify:remote-sse`、`verify:theme`、`verify:notes`、`verify:gallery`、`verify:responsive`、`verify:foundation`、`verify:enter-leave`、`verify:composition`、`verify:image`、`verify:event-payload`、`verify:py`；一次跑完用 `verify:all`
+- 端到端脚本跑真浏览器：`verify`、`verify:remote`、`verify:remote-sse`、`verify:hydration`、`verify:theme`、`verify:notes`、`verify:gallery`、`verify:responsive`、`verify:foundation`、`verify:enter-leave`、`verify:composition`、`verify:image`、`verify:event-payload`、`verify:py`；一次跑完用 `verify:all`
 - 安全扫描走 GitHub 原生 CodeQL（default setup，`security-extended`），告警在 [Security → Code scanning](https://github.com/HanYang06/NLFramework/security/code-scanning) 查看
 - 每项能力的实现状态、验证证据与缺口见 [docs/status.md](docs/status.md)
 
@@ -102,6 +102,8 @@ npm run verify:pack # 把运行时包 npm pack 成 tarball，装进干净工程�
 npm run verify:scaffold # 脚手架验收：tarball 装 create 包 → 生成 js/ts 工程 → 安装 → build → 真浏览器点一遍
 npm run verify:py  # Python 造树 → JS 引擎渲染；并构建 wheel 在干净 venv 安装，需要 Python ≥ 3.10 与 uv（或 NL_PYTHON 指定解释器）
 npm run verify:ssr # SSR 示例：禁用 JS 读正文 + 启用 JS 普通 install 重建
+npm run hydration:build # 生成 apps/hydration/dist/index.html
+npm run verify:hydration # Hydration：延迟脚本保留用户输入/焦点，认领同一 DOM；不匹配回退
 npm run ssr:build  # 生成 apps/ssr/dist/index.html（可配合 npm run demo 查看）
 npm run verify:static-tree # 静态 tree：确定性产物、浏览器可加载、坏树构建失败
 npm run static-tree:build  # 生成 apps/static-tree/dist/tree.json
@@ -148,6 +150,7 @@ npm create nlframework@latest my-app -- --template ts --name my-app
 | `npm run verify:foundation`                                             | 基础契约真浏览器验收 + axe 0 critical                    |
 | `npm run verify:a11y` / `verify:mobile` / `verify:browsers`             | 七入口 axe 审计 / 设备模拟 / Firefox + WebKit 关键路径   |
 | `npm run verify:ssr` / `ssr:build`                                      | SSR 首屏 no-JS/JS 验收 / 生成静态示例页                  |
+| `npm run verify:hydration` / `hydration:build`                          | Hydration 真浏览器接管 / 生成 hydration 示例页           |
 | `npm run verify:static-tree` / `static-tree:build`                      | 静态 tree 产物/浏览器加载验收 / 生成树文件               |
 | `npm run verify:pack`                                                   | 发布物验收：tarball 干净安装 + import / 类型 / CSS       |
 | `npm run verify:scaffold`                                               | 脚手架验收：生成 JS+Vite 工程并真浏览器走查              |
@@ -185,6 +188,7 @@ apps/demo/              功能 demo
 apps/gallery/           组件展台
 apps/remote/            远程驱动样例（Node + WebSocket）
 apps/remote-sse/        远程驱动样例（SSE + fetch POST，无 WebSocket）
+apps/hydration/         Hydration 示例：SSR HTML → Engine.hydrate 接管
 apps/notes/             高层层示例：createApp + Router + Handle
 apps/responsive/        响应式示例：页面骨架、盒模型、容器查询、auto-fill 网格
 docs/                   内部文档：reference/ 契约、design/ 取舍、process/ 流程、history/ 记录

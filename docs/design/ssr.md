@@ -1,6 +1,6 @@
 # SSR 与单一表示的边界
 
-> 状态：第一阶段已落地（可选适配器，不做 hydration）；现状见 [status.md](../status.md)。
+> 状态：SSR 第一阶段已落地（可选适配器）；hydration 作为独立能力已落地，见 [hydration.md](hydration.md)。现状见 [status.md](../status.md)。
 
 SSR（服务端渲染）指 HTTP 响应里已经包含界面内容的 HTML，浏览器在脚本执行前就能显示，抓取器不执行脚本也能读到内容。它回答的是“第一份内容怎么到浏览器”，不决定后续更新怎么走。hydration（客户端接管已有 DOM）是 SSR 之后的一项独立优化，SSR 可以不做 hydration。
 
@@ -28,18 +28,20 @@ SSR（服务端渲染）指 HTTP 响应里已经包含界面内容的 HTML，浏
 
 ## hydration 是另一项能力
 
+> 后续：hydration 已通过独立 API `Engine.hydrate` 落地（首版边界见 [hydration.md](hydration.md)）；本节保留 SSR 第一阶段不做 hydration 的设计记录，`apps/ssr` 仍演示普通 install。
+
 当前 `install` 先 `host.clear(container)`，再由每个 kind 的 `create` 建出新 DOM；没有认领已有元素的路径。真正的 hydration 要让 Renderer 和 kind 把已有 DOM 还原成句柄，绑定事件和状态，按适当时机运行 `mounted`，并且在不匹配时明确 fault 或回退，不能悄悄接管一半。它还需要稳定的实例 id，以及浏览器状态保留的规则，会触及身份和更新语义，应当单独设计。
 
 ## 第一阶段做法（已落地）
 
 1. “同一 Engine、服务端 Host、在响应边界序列化 DOM”是已接受的边界，不新增 HTML 模板或编译器。
 2. 可选适配器在 `@hanyang06/nlframework/ssr` 子路径（`packages/nlframework/src/ssr.ts`）：`ServerHost` 实现 `Host`，`renderToHtml(doc, { kinds?, newId? })` 用同一个 `Engine` 安装 `TreeDocument` 并返回 HTML 片段；校验或运行时 fault 抛 `SsrRenderError`，不返回半截正文。构建期和请求期共用这个入口。
-3. 第一阶段不做 hydration：HTML 先显示，脚本到达后浏览器恢复到普通 `install`，清掉服务端 DOM 再按同一棵树重建。它满足正文首屏和收录；代价是两次建 DOM、首屏内容在脚本前不可交互、不保留之前的输入和焦点。先限定在内容优先的公开页面，交互应用继续 CSR。
-4. 等有实际的双渲染、闪烁或状态保留需求，再做 hydration 的独立设计，先解决实例 id 和句柄认领。
+3. 第一阶段 apps/ssr 示例不做 hydration：HTML 先显示，脚本到达后浏览器恢复到普通 `install`，清掉服务端 DOM 再按同一棵树重建。它满足正文首屏和收录；代价是两次建 DOM、首屏内容在脚本前不可交互、不保留之前的输入和焦点。先限定在内容优先的公开页面，交互应用继续 CSR。
+4. hydration 现已作为独立 opt-in 能力落地（`Engine.hydrate`，见 [hydration.md](hydration.md)）；`apps/ssr` 的普通 install 演示保持不变。
 
 可执行示例在 `apps/ssr/`：`npm run ssr:build` 生成被 gitignore 的 `apps/ssr/dist/index.html`，`npm run verify:ssr` 在禁用脚本时读正文、启用脚本后确认普通 `install` 替换了服务端节点。单测在 `packages/nlframework/test/ssr.test.ts`。
 
-限制：`ServerHost` 不序列化 `value` / `checked` 等活属性（静态的 `disabled` / `required` / `readonly` 会保留），也不处理 `<head>`、路由、事件、焦点和滚动；集合实例的 id 仍由 Engine 的 `newId` 生成。`ServerHost` 不依赖 Node API，但当前只在 Node 示例与测试中使用。
+限制：`ServerHost` 会为 `input` 序列化初始 `value` / `checked`（hydration 用），`textarea` / `select` 的活值仍不序列化；静态 `disabled` / `required` / `readonly` 保留。它也不处理 `<head>`、路由、事件、焦点和滚动；集合实例的 id 仍由 Engine 的 `newId` 生成。`ServerHost` 不依赖 Node API，但当前只在 Node 示例与测试中使用。
 
 以下做法不再考虑：只放静态壳或只注入初始树却声称支持 SSR；从树直接拼 HTML 的第二渲染路径；把 hydration 当作 SSR 的前置条件。
 
@@ -47,7 +49,7 @@ SSR（服务端渲染）指 HTTP 响应里已经包含界面内容的 HTML，浏
 
 - DOM 序列化为 HTML 只发生在响应边界；其余 HTML 渲染仍然禁止。
 - 第一阶段的 `renderToHtml` 同时可用于构建期静态页和请求期；示例只做构建期静态页。
-- 脚本到达前不交互、不保留用户状态；hydration 仍留到后续独立设计。
+- `apps/ssr` 的普通 install 示例中脚本到达前不交互、不保留用户状态；hydration 已是独立 opt-in 能力（`Engine.hydrate`），见 [hydration.md](hydration.md)。
 - 当前只在 Node 示例与测试中验证；适配器没有使用 Node 专属 API。
 
 ## 相关

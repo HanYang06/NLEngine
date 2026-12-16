@@ -1,6 +1,11 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "entry": ["apps/*/*.html", "apps/ssr/client.js", "apps/static-tree/bad-build.mjs"],
+  "entry": [
+    "apps/*/*.html",
+    "apps/ssr/client.js",
+    "apps/static-tree/bad-build.mjs",
+    "apps/hydration/client.js"
+  ],
   "project": [
     "packages/*/src/**/*.ts",
     "packages/*/test/**/*.ts",

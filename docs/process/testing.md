@@ -28,6 +28,7 @@
 - `npm run verify:browsers`：在 Firefox 与 WebKit 上重跑 `verify.mjs` / `verify-foundation.mjs` / `verify-notes.mjs` / `verify-gallery.mjs` 四条关键路径。可用 `NL_ENGINE=firefox|webkit` 单跑任意 verify 脚本；`NL_FIREFOX` / `NL_WEBKIT` 可指向可执行文件。
 - `npm run verify:mobile`：用 Playwright 的 iPhone 13（WebKit）与 Pixel 5（Chromium）设备描述符验证 coarse pointer、44px 触控目标、16px 输入字号、手机断点和无横向溢出。它是模拟，不是物理真机。
 - `npm run verify:ssr`：运行 `apps/ssr/build.mjs` 生成静态页；分别用 `javaScriptEnabled: false` 和正常浏览器验证“禁用 JS 有正文、启用 JS 走普通 install 重建”。
+- `npm run verify:hydration`：用 SSR 产物验证 `Engine.hydrate`；延迟 client.js，先输入/取消勾选/聚焦，再断言同一元素身份、live 状态、零 create、事件/data 与 `?mismatch=1` 的 fault + 完整 install 回退。
 - `npm run verify:remote-sse`：`apps/remote-sse` 不是 WebSocket；用 EventSource 收 SSE、fetch POST 发消息，验证 install / data / event / geometry / viewport（含 resize）/ 断线重连与 resync。`npm run remote:sse` 可手动查看。
 - `npm run verify:static-tree`：运行 `apps/static-tree/build.mjs` 生成树文件；验证产物通过 `validateTreeDocument`、重复构建逐字节一致、浏览器里 Engine.install 可加载、故意非法的树让构建非零退出并报出 `order 必须是非负整数`。
 - Playwright 浏览器默认按 `node_modules/playwright-core` 的版本寻找；缺浏览器时运行 `node node_modules/playwright-core/cli.js install firefox webkit`。`playwright-core` 不低于 1.66：1.65 配套的 Firefox 159 在 `verify-foundation` 的 axe 审计中会 Page crashed（本地和 CI 都可复现）；1.66 的 Firefox 1586 正常。

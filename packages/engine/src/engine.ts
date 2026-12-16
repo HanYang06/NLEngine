@@ -1,6 +1,6 @@
 import type { El, Host } from "./host.js";
 import { KIND_FIELDS, type SettingType } from "./generated/kinds.js";
-import { defaultKinds, type Kind } from "./kinds.js";
+import { defaultKinds, fallbackKind, type Handle, type Kind } from "./kinds.js";
 import { Renderer } from "./render.js";
 import {
   Store,
@@ -43,7 +43,8 @@ export type FaultCode =
   | "stale"
   | "path"
   | "protocol"
-  | "event";
+  | "event"
+  | "hydration";
 
 export interface EngineOptions {
   host: Host;
@@ -565,6 +566,120 @@ export class Engine {
     this.attachTree(rootRec);
     this.expandAllUnder(doc.root.id);
     this.notifyMounted(rootRec);
+  }
+
+  /**
+   * 接管服务端已经渲染的 DOM（hydration）。仅适用于空白 Engine、无 pages/collection 的树，
+   * 且每个节点 kind 都提供 hydrate 钩子。成功不 clear、不 create、不 insert，保留既有元素、
+   * 焦点、用户输入/勾选等活状态；失败记录 hydration fault 并完整回退为 install。
+   */
+  hydrate(doc: TreeDocument): boolean {
+    const issues = this.installIssues(doc);
+    if (issues.length > 0) {
+      this.reportIssues(issues);
+      return false;
+    }
+    const fallback = (reason: string): boolean => {
+      this.fault("hydration", "hydration 失败：" + reason + "；已回退为完整 install");
+      this.install(doc);
+      return false;
+    };
+    if (this.store.nodes.size > 0) return fallback("Engine 不是空白状态，hydration 只能用于首次挂载");
+    if ((doc.pages?.length ?? 0) > 0 || doc.active) return fallback("暂不支持带 pages 的树");
+
+    const rawNodes: Node[] = [doc.root];
+    while (rawNodes.length > 0) {
+      const node = rawNodes.pop()!;
+      if (node.collection) return fallback("暂不支持 collection（集合实例 id 需要稳定分配）");
+      if (node.layout) rawNodes.push(...node.layout);
+    }
+    const claim = this.host.claim;
+    const getAttr = this.host.getAttr;
+    if (!claim || !getAttr || !this.host.query) {
+      return fallback("当前 Host 不支持 hydration 所需的 claim/query/getAttr");
+    }
+
+    this.teardownCurrent();
+    this.store.clear();
+    this.collState.clear();
+    this.instanceMeta.clear();
+    this.collections.clear();
+    this.bindIndex.clear();
+    this.boundNodes.clear();
+    this.pageStates.clear();
+    this.data = (doc.data ?? {}) as Record<string, unknown>;
+    this.pageIds = new Set();
+    this.activePage = null;
+    this.build(doc.root, null);
+    const rootRec = this.store.must(doc.root.id);
+    const claimed: Rec[] = [];
+    let reason: string | null = null;
+
+    this.store.walk(rootRec.node.id, (rec) => {
+      if (reason !== null) return;
+      const parentRec = rec.parent === null ? null : this.store.get(rec.parent);
+      const parentEl = parentRec ? parentRec.handle?.container : this.container;
+      if (parentEl === null || parentEl === undefined) {
+        reason = "父容器缺失（节点 " + rec.node.id + "）";
+        return;
+      }
+      const el = claim(parentEl, rec.node.id);
+      if (!el) {
+        reason = "找不到节点 " + rec.node.id + " 的既有 data-nl-id 元素";
+        return;
+      }
+      if (rec.parent === null && (this.host.first(this.container) !== el || this.host.next(el) !== null)) {
+        reason = "根节点不是容器里的唯一顶层元素";
+        return;
+      }
+      const kind = this.kinds[rec.node.kind] ?? fallbackKind;
+      let handle: Handle | null = null;
+      try {
+        handle = kind.hydrate?.({ host: this.host, node: rec.node }, el) ?? null;
+      } catch (error) {
+        reason =
+          "节点 " +
+          rec.node.id +
+          " hydrate 抛错：" +
+          (error instanceof Error ? error.message : String(error));
+        return;
+      }
+      if (!handle || handle.el !== el) {
+        reason = "kind " + rec.node.kind + " 不支持 hydration 或既有结构不匹配（节点 " + rec.node.id + "）";
+        return;
+      }
+      rec.handle = handle;
+      rec.attached = true;
+      claimed.push(rec);
+    });
+
+    if (reason === null) {
+      for (const rec of claimed) {
+        const container = rec.handle!.container;
+        const actual: string[] = [];
+        let el = this.host.first(container);
+        while (el !== null) {
+          const id = getAttr(el, "data-nl-id");
+          if (id !== null) actual.push(id);
+          el = this.host.next(el);
+        }
+        if (actual.join("\0") !== rec.children.join("\0")) {
+          reason = "节点 " + rec.node.id + " 的子元素顺序或数量与树不一致";
+          break;
+        }
+      }
+    }
+
+    if (reason !== null) {
+      for (const rec of claimed) {
+        rec.handle = null;
+        rec.attached = false;
+      }
+      return fallback(reason);
+    }
+
+    this.notifyMounted(rootRec);
+    return true;
   }
 
   /**

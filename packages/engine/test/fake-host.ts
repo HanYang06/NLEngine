@@ -18,6 +18,38 @@ export class FakeHost implements Host {
   created = 0;
   /** insert 的次数：用来验重排是不是最少移动 */
   inserts = 0;
+  claim(root: El, id: string): El | null {
+    const walk = (el: FakeEl): FakeEl | null => {
+      for (const child of el.children) {
+        if (child.attrs.get("data-nl-id") === id) return child;
+        const found = walk(child);
+        if (found) return found;
+      }
+      return null;
+    };
+    return walk(root as FakeEl);
+  }
+  getAttr(el: El, name: string): string | null {
+    return (el as FakeEl).attrs.get(name) ?? null;
+  }
+  query(root: El, selector: string): El | null {
+    const match = /^([a-z][a-z0-9-]*)?((?:\.[A-Za-z0-9_-]+)*)$/.exec(selector);
+    if (!match) throw new Error("FakeHost.query 暂不支持选择器：" + selector);
+    const tag = match[1];
+    const classes = match[2] ? match[2].split(".").filter(Boolean) : [];
+    const walk = (el: FakeEl): FakeEl | null => {
+      for (const child of el.children) {
+        const childClasses = (child.className ?? "").split(/\s+/).filter(Boolean);
+        if ((!tag || child.tag === tag) && classes.every((cls) => childClasses.includes(cls))) {
+          return child;
+        }
+        const found = walk(child);
+        if (found) return found;
+      }
+      return null;
+    };
+    return walk(root as FakeEl);
+  }
   create(tag: string): El {
     this.created++;
     const el: FakeEl = {
