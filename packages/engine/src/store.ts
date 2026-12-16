@@ -168,6 +168,7 @@ export function getSegs(obj: unknown, segs: string[]): unknown {
 
 /** 安全地写入自有数据属性。显式 defineProperty 既绕过 __proto__ setter，也让静态分析看得见这不是原型链赋值。 */
 function defineOwn(target: Record<string, unknown>, key: string, value: unknown): void {
+  if (key === "__proto__" || key === "prototype" || key === "constructor") throw UNSAFE_PATH;
   Object.defineProperty(target, key, { value, writable: true, enumerable: true, configurable: true });
 }
 
