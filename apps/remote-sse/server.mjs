@@ -144,6 +144,13 @@ const http = createServer(async (req, res) => {
       res.writeHead(204).end();
       return;
     }
+    if (process.env.NL_BENCH_STATS === "1" && url.pathname === "/debug/stats" && req.method === "GET") {
+      if (url.searchParams.get("gc") === "1") globalThis.gc?.();
+      const memory = process.memoryUsage();
+      res.writeHead(200, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
+      res.end(JSON.stringify({ rss: memory.rss, heapUsed: memory.heapUsed, sessions: sessions.size }));
+      return;
+    }
     if (url.pathname === "/events" && req.method === "GET") {
       const sid = randomUUID();
       res.writeHead(200, {

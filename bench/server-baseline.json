@@ -1,0 +1,59 @@
+{
+  "scenario": {
+    "name": "remote-sse-concurrency-v1",
+    "sessions": 4,
+    "eventsPerSession": 20,
+    "warmupPerSession": 3,
+    "event": "input event action.filter value='' -> sdk.data",
+    "slo": {
+      "p95Ms": 250,
+      "errorRate": 0
+    },
+    "tolerance": {
+      "p95Factor": 3,
+      "p95AddMs": 5,
+      "throughputFactor": 0.4,
+      "perSessionRssFactor": 4,
+      "perSessionRssAddBytes": 8388608
+    }
+  },
+  "capturedAt": "2026-12-16T15:11:45.625Z",
+  "commit": "b34089645c3f2500c868bc28f33e0786e5f2dc14",
+  "machine": {
+    "node": "v26.10.0",
+    "platform": "win32",
+    "release": "10.0.26300",
+    "arch": "x64",
+    "cpu": "11th Gen Intel(R) Core(TM) i7-11800H @ 2.30GHz",
+    "cpuCount": 16,
+    "totalMemGB": 31.6,
+    "key": "win32|x64|10.0.26300|11th Gen Intel(R) Core(TM) i7-11800H @ 2.30GHz|16|31.6"
+  },
+  "summary": {
+    "sessions": 4,
+    "events": 80,
+    "errors": 0,
+    "resyncs": 0,
+    "faults": 0,
+    "elapsedMs": 52.47,
+    "throughputEventsPerSec": 1524.7,
+    "p50Ms": 1.22,
+    "p95Ms": 2.12,
+    "p99Ms": 2.93,
+    "maxMs": 2.93,
+    "sessionsAfterClose": 0,
+    "memory": {
+      "rssBefore": 75653120,
+      "rssAfterConnect": 76742656,
+      "rssAfterRun": 78626816,
+      "rssAfterClose": 78721024,
+      "heapUsedAfterConnect": 8668920,
+      "heapUsedAfterRun": 9036160,
+      "heapUsedAfterClose": 9050136,
+      "rssPerSessionBytes": 272384,
+      "releasedRssBytes": 0,
+      "releasedHeapBytes": 0
+    },
+    "meetsSlo": true
+  }
+}

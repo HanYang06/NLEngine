@@ -56,6 +56,8 @@ export default tseslint.config(
         setTimeout: "readonly",
         clearTimeout: "readonly",
         fetch: "readonly",
+        AbortController: "readonly",
+        TextDecoder: "readonly",
         performance: "readonly",
         Event: "readonly",
         CompositionEvent: "readonly",

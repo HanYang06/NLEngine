@@ -1,0 +1,51 @@
+{
+  "scenario": {
+    "name": "protocol-fakehost-v1",
+    "sessions": 3,
+    "initialItems": 50,
+    "steps": ["install:50 map items", "data: change one bound title", "patch: text settings.text"]
+  },
+  "capturedAt": "2026-12-16T15:10:53.787Z",
+  "note": "确定性守卫：只锁 renderer counts、消息数、JSON 字节与 fault/resync 数，不作墙钟断言。",
+  "perSession": {
+    "afterInstall": {
+      "version": 1,
+      "stats": {
+        "created": 53,
+        "patched": 0,
+        "removed": 0
+      },
+      "messages": 2,
+      "bytes": 1753
+    },
+    "afterData": {
+      "version": 2,
+      "stats": {
+        "created": 0,
+        "patched": 1,
+        "removed": 0
+      },
+      "messages": 4,
+      "bytes": 1833
+    },
+    "afterPatch": {
+      "version": 3,
+      "stats": {
+        "created": 0,
+        "patched": 1,
+        "removed": 0
+      },
+      "messages": 6,
+      "bytes": 1940
+    },
+    "faults": [],
+    "resyncs": 0,
+    "messages": 6,
+    "bytes": 1940
+  },
+  "totals": {
+    "sessions": 3,
+    "messages": 18,
+    "bytes": 5820
+  }
+}
