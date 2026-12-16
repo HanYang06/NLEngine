@@ -18,8 +18,13 @@ import {
 import type { EventMessage, EventPayload, Id, Node, TreeDocument } from "./types.js";
 import type { InboundMessage, OutboundMessage } from "./protocol.js";
 import {
+  collectionDataIssues,
+  collectionNodesIn,
+  collectionRawIssues,
   isRecord,
+  referenceTreeIssues,
   settingValueOk,
+  validateInstallDocument,
   validateNodeShallow,
   validateTree,
   type ValidationIssue,
@@ -184,69 +189,7 @@ export class Engine {
   }
 
   private installIssues(doc: unknown): ValidationIssue[] {
-    const issues: ValidationIssue[] = [];
-    if (!isRecord(doc)) {
-      issues.push({ code: "protocol", message: "install 的 doc 必须是对象" });
-      return issues;
-    }
-    const root = doc.root;
-    if (!isRecord(root)) {
-      issues.push({ code: "tree", message: "install 失败：root 必须是节点对象" });
-      return issues;
-    }
-    issues.push(...validateTree(root, (kind) => this.kindFields.get(kind)));
-    const ids = new Set<string>();
-    const stack: Array<{ node: unknown; depth: number }> = [{ node: root, depth: 0 }];
-    while (stack.length > 0) {
-      const { node, depth } = stack.pop()!;
-      if (!isRecord(node)) continue;
-      if (typeof node.id === "string") {
-        if (ids.has(node.id)) issues.push({ code: "tree", message: "重复的节点 id：" + node.id });
-        else ids.add(node.id);
-      }
-      if (depth > this.maxDepth) {
-        issues.push({
-          code: "tree",
-          message: "树太深了（超过 " + this.maxDepth + " 层），节点 " + String(node.id) + " 下面的不再展开",
-        });
-        continue;
-      }
-      if (Array.isArray(node.layout)) {
-        for (let i = node.layout.length - 1; i >= 0; i--)
-          stack.push({ node: node.layout[i], depth: depth + 1 });
-      }
-    }
-    if (doc.data !== undefined && !isRecord(doc.data)) {
-      issues.push({ code: "tree", message: "data 必须是对象" });
-    }
-    const pages = doc.pages;
-    if (pages !== undefined && !Array.isArray(pages)) {
-      issues.push({ code: "page", message: "pages 必须是数组" });
-    } else if (Array.isArray(pages)) {
-      const pageIds = new Set<string>();
-      for (const page of pages) {
-        if (!isRecord(page) || typeof page.id !== "string") {
-          issues.push({ code: "page", message: "页面必须有字符串 id" });
-          continue;
-        }
-        if (pageIds.has(page.id)) issues.push({ code: "page", message: "重复的页面 id：" + page.id });
-        pageIds.add(page.id);
-        if (!ids.has(page.id)) issues.push({ code: "page", message: "页面不在树里：" + page.id });
-      }
-      if (typeof doc.active === "string" && doc.active && !pageIds.has(doc.active)) {
-        issues.push({ code: "page", message: "active 不在 pages 里：" + doc.active });
-      }
-    } else if (typeof doc.active === "string" && doc.active) {
-      issues.push({ code: "page", message: "active 不在 pages 里：" + doc.active });
-    } else if (doc.active !== undefined && doc.active !== null && typeof doc.active !== "string") {
-      issues.push({ code: "page", message: "active 必须是字符串" });
-    }
-    if (isRecord(doc.data)) {
-      for (const node of this.collectionNodesIn(root))
-        issues.push(...this.collectionDataIssues(node, doc.data));
-    }
-    issues.push(...this.referenceTreeIssues(root, ids));
-    return issues;
+    return validateInstallDocument(doc, { kinds: this.kinds, maxDepth: this.maxDepth });
   }
 
   private replaceIssues(at: Id, next: unknown): ValidationIssue[] {
@@ -291,11 +234,10 @@ export class Engine {
       }
     }
     if (issues.length === 0) {
-      for (const node of this.collectionNodesIn(next))
-        issues.push(...this.collectionDataIssues(node, this.data));
+      for (const node of collectionNodesIn(next)) issues.push(...collectionDataIssues(node, this.data));
       const known = new Set(this.store.nodes.keys());
       for (const nid of this.subtreeIds(next)) known.add(nid);
-      issues.push(...this.referenceTreeIssues(next, known));
+      issues.push(...referenceTreeIssues(next, known));
     }
     return issues;
   }
@@ -332,11 +274,11 @@ export class Engine {
       if (Array.isArray(cur.layout)) for (const child of cur.layout) stack.push(child);
     }
     if (issues.length === 0) {
-      for (const collNode of this.collectionNodesIn(node))
-        issues.push(...this.collectionDataIssues(collNode, this.data));
+      for (const collNode of collectionNodesIn(node))
+        issues.push(...collectionDataIssues(collNode, this.data));
       const known = new Set(this.store.nodes.keys());
       for (const nid of this.subtreeIds(node)) known.add(nid);
-      issues.push(...this.referenceTreeIssues(node, known));
+      issues.push(...referenceTreeIssues(node, known));
     }
     return issues;
   }
@@ -372,166 +314,6 @@ export class Engine {
       }
     }
     return [];
-  }
-
-  /** 树里的集合节点（含模板里的嵌套集合）；用于装载/替换前的数据检查。 */
-  private collectionNodesIn(root: unknown): Node[] {
-    const out: Node[] = [];
-    const seen = new WeakSet<object>();
-    const stack: unknown[] = [root];
-    while (stack.length > 0) {
-      const cur = stack.pop();
-      if (!isRecord(cur) || seen.has(cur)) continue;
-      seen.add(cur);
-      if (cur.collection && typeof cur.kind === "string" && typeof cur.id === "string")
-        out.push(cur as unknown as Node);
-      if (Array.isArray(cur.layout)) for (const child of cur.layout) stack.push(child);
-      const coll = cur.collection;
-      if (isRecord(coll) && isRecord(coll.templates))
-        for (const tpl of Object.values(coll.templates)) stack.push(tpl);
-    }
-    return out;
-  }
-
-  /** 只看 collection 的数据形状、key 与模板选择；实例化和 DOM 仍由 expand 负责。 */
-  private collectionDataIssues(node: Node, data: Record<string, unknown>): ValidationIssue[] {
-    const coll = node.collection;
-    if (!coll) return [];
-    return this.collectionRawIssues(node, getPath(data, coll.source));
-  }
-
-  private collectionRawIssues(node: Node, raw: unknown, mapKeys?: Set<string>): ValidationIssue[] {
-    const coll = node.collection;
-    if (!coll) return [];
-    const issues: ValidationIssue[] = [];
-    const source = coll.source;
-    const label = "（节点 " + node.id + "）";
-    const names = Object.keys(coll.templates);
-    const only = names.length === 1 ? names[0]! : null;
-    const seen = new Set<string>();
-    const checkTemplate = (item: Record<string, unknown>): void => {
-      const wanted = coll.select ? String(item[coll.select] ?? "") : (only ?? "template");
-      if (!coll.templates[wanted] && !only) {
-        issues.push({ code: "collection", message: "集合模板不存在：" + source + " -> " + wanted + label });
-      }
-    };
-    const checkKey = (item: Record<string, unknown>, index: number): void => {
-      const rawKey = item[coll.key];
-      if ((typeof rawKey !== "string" && typeof rawKey !== "number") || String(rawKey).length === 0) {
-        issues.push({
-          code: "collection",
-          message: "集合 key 缺失：" + source + "[" + index + "] 的 " + coll.key + label,
-        });
-        return;
-      }
-      const key = String(rawKey);
-      if (seen.has(key)) {
-        issues.push({ code: "collection", message: "集合 key 重复：" + source + " -> " + key + label });
-        return;
-      }
-      seen.add(key);
-    };
-    if (!coll.window && mapKeys && isRecord(raw)) {
-      for (const key of mapKeys) {
-        if (!Object.hasOwn(raw, key)) continue;
-        checkTemplate(isRecord(raw[key]) ? (raw[key] as Record<string, unknown>) : {});
-      }
-      return issues;
-    }
-    if (coll.window) {
-      if (Array.isArray(raw)) {
-        issues.push({
-          code: "collection",
-          message: "窗口化集合的 source 必须是 { total, offset, items }，不能是数组：" + source + label,
-        });
-      } else if (
-        raw !== null &&
-        raw !== undefined &&
-        typeof raw === "object" &&
-        !Array.isArray(raw) &&
-        !Array.isArray((raw as { items?: unknown }).items)
-      ) {
-        issues.push({
-          code: "collection",
-          message:
-            "窗口化集合不支持 map 形态：source 应该是 { total, offset, items }，现在是对象但没有 items 数组：" +
-            source +
-            label,
-        });
-      }
-      const items = isRecord(raw) && Array.isArray(raw.items) ? (raw.items as unknown[]) : [];
-      for (let i = 0; i < items.length; i++) {
-        const item = items[i];
-        if (!isRecord(item)) {
-          issues.push({
-            code: "collection",
-            message: "集合 item 必须是对象：" + source + "[" + i + "]" + label,
-          });
-          continue;
-        }
-        checkKey(item, i);
-        checkTemplate(item);
-      }
-    } else if (Array.isArray(raw)) {
-      for (let i = 0; i < raw.length; i++) {
-        const item = raw[i];
-        if (!isRecord(item)) {
-          issues.push({
-            code: "collection",
-            message: "集合 item 必须是对象：" + source + "[" + i + "]" + label,
-          });
-          continue;
-        }
-        checkKey(item, i);
-        checkTemplate(item);
-      }
-    } else if (raw !== null && raw !== undefined && typeof raw === "object") {
-      for (const item of Object.values(raw as Record<string, unknown>)) {
-        checkTemplate(isRecord(item) ? item : {});
-      }
-    }
-    return issues;
-  }
-
-  /** a11y 的 labelledBy / describedBy / controls / errormessage 与 tab.controls 的 IDREF 必须是现存节点 id（空格分隔）。 */
-  private referenceNodeIssues(node: unknown, known: Set<string>): ValidationIssue[] {
-    if (!isRecord(node)) return [];
-    const issues: ValidationIssue[] = [];
-    const check = (value: unknown, what: string): void => {
-      if (typeof value !== "string" || value.length === 0) return;
-      const refs = value.split(/\s+/).filter(Boolean);
-      if (refs.length === 0) return;
-      for (const ref of refs) {
-        if (!known.has(ref)) {
-          issues.push({
-            code: "tree",
-            message: what + " 引用的节点不存在：" + ref + "（节点 " + String(node.id) + "）",
-          });
-        }
-      }
-    };
-    if (isRecord(node.a11y)) {
-      check(node.a11y.labelledBy, "a11y.labelledBy");
-      check(node.a11y.describedBy, "a11y.describedBy");
-      check(node.a11y.controls, "a11y.controls");
-      check(node.a11y.errormessage, "a11y.errormessage");
-    }
-    if (node.kind === "tab" && isRecord(node.settings)) check(node.settings.controls, "tab.controls");
-    return issues;
-  }
-
-  private referenceTreeIssues(root: unknown, known: Set<string>): ValidationIssue[] {
-    const issues: ValidationIssue[] = [];
-    const seen = new WeakSet<object>();
-    const stack: unknown[] = [root];
-    while (stack.length > 0) {
-      const cur = stack.pop();
-      if (!isRecord(cur) || seen.has(cur)) continue;
-      seen.add(cur);
-      issues.push(...this.referenceNodeIssues(cur, known));
-      if (Array.isArray(cur.layout)) for (const child of cur.layout) stack.push(child);
-    }
-    return issues;
   }
 
   private subtreeIds(root: unknown): string[] {
@@ -592,11 +374,11 @@ export class Engine {
             configurable: true,
             writable: true,
           });
-          issues.push(...this.collectionRawIssues(rec.node, single, new Set([key])));
+          issues.push(...collectionRawIssues(rec.node, single, new Set([key])));
         }
         continue;
       }
-      issues.push(...this.collectionRawIssues(rec.node, previewPath(this.data, patch, sourceSegs)));
+      issues.push(...collectionRawIssues(rec.node, previewPath(this.data, patch, sourceSegs)));
     }
     const reported = new Set<string>();
     for (const dataPath of affectedBindings) {
@@ -681,8 +463,7 @@ export class Engine {
     issues.push(
       ...validateNodeShallow(candidate, "节点 " + rec.node.id, (kind) => this.kindFields.get(kind)),
     );
-    if (issues.length === 0)
-      issues.push(...this.referenceTreeIssues(candidate, new Set(this.store.nodes.keys())));
+    if (issues.length === 0) issues.push(...referenceTreeIssues(candidate, new Set(this.store.nodes.keys())));
     return { issues, candidate };
   }
 

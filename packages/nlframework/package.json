@@ -37,7 +37,11 @@
     },
     "./styles.css": "./styles.css",
     "./themes/light.css": "./styles/themes/light.css",
-    "./themes/dark.css": "./styles/themes/dark.css"
+    "./themes/dark.css": "./styles/themes/dark.css",
+    "./build": {
+      "types": "./dist/build.d.ts",
+      "default": "./dist/build.js"
+    }
   },
   "files": [
     "dist",

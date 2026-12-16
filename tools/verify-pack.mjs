@@ -159,6 +159,7 @@ try {
       'import { Engine as AggregateEngine, Sdk as AggregateSdk, basicKinds as aggregateKinds } from "@hanyang06/nlframework";',
       'import type { TreeDocument as AggregateTreeDocument } from "@hanyang06/nlframework/protocol";',
       'import { renderToHtml } from "@hanyang06/nlframework/ssr";',
+      'import { buildStaticTree, serializeTreeDocument } from "@hanyang06/nlframework/build";',
       "const sdk = new Sdk();",
       'const doc: TreeDocument = sdk.document(sdk.app({ layout: [sdk.text({ text: "hi" })] }));',
       "const host = new DomHost();",
@@ -170,6 +171,8 @@ try {
       "new AggregateEngine({ host, container: ({} as HTMLElement), kinds: aggregateKinds });",
       "export const aggregateId: string = aggregateDoc.root.id;",
       "export const aggregateHtml: string = renderToHtml(aggregateDoc);",
+      'export const staticTree = buildStaticTree((s) => s.app({ layout: [s.text({ text: "static" })] }));',
+      "export const stableJson: string = serializeTreeDocument(staticTree);",
       "",
     ].join("\n"),
   );
@@ -259,6 +262,7 @@ try {
       'import * as theme from "@hanyang06/nlframework/theme";',
       'import * as basic from "@hanyang06/nlframework/components-basic";',
       'import { renderToHtml } from "@hanyang06/nlframework/ssr";',
+      'import { buildStaticTree, serializeTreeDocument } from "@hanyang06/nlframework/build";',
       "const fail = (m) => { console.error(m); process.exit(1); };",
       'if (nl.Engine !== engine.Engine) fail("根入口 Engine 与 engine 子路径不一致");',
       'if (nl.Sdk !== sdk.Sdk) fail("根入口 Sdk 与 sdk 子路径不一致");',
@@ -269,6 +273,9 @@ try {
       "const ssrSdk = new sdk.Sdk();",
       'const ssrDoc = ssrSdk.document(ssrSdk.app({ layout: [ssrSdk.text({ text: "SSR_SMOKE" })] }));',
       'if (!renderToHtml(ssrDoc).includes("SSR_SMOKE")) fail("SSR 子路径渲染缺失");',
+      'const builtTree = buildStaticTree((s) => s.app({ layout: [s.text({ text: "STATIC_SMOKE" })] }));',
+      'if (!serializeTreeDocument(builtTree).includes("STATIC_SMOKE")) fail("静态 tree 子路径构建缺失");',
+      'if (engine.validateTreeDocument(builtTree).length) fail("静态 tree 子路径校验缺失");',
       'for (const spec of ["@hanyang06/nlframework/styles.css", "@hanyang06/nlframework/themes/light.css", "@hanyang06/nlframework/themes/dark.css"]) {',
       "  if (!existsSync(fileURLToPath(import.meta.resolve(spec)))) fail('聚合样式导出不存在：' + spec);",
       "}",
@@ -277,7 +284,7 @@ try {
   );
   const aggregateRun = spawnSync(process.execPath, [aggregateSmoke], { cwd: single, encoding: "utf8" });
   check(
-    "只装聚合入口时根入口、六个子路径（含 SSR）与样式导出都可用",
+    "只装聚合入口时根入口、七个子路径（含 SSR / build）与样式导出都可用",
     aggregateRun.status === 0 && aggregateRun.stdout.includes("AGGREGATE_SMOKE_OK"),
     (aggregateRun.stderr || aggregateRun.stdout).trim().slice(0, 400),
   );

@@ -457,6 +457,24 @@ export interface TransportSocket {
 export { TreeDocument }
 
 // @public (undocumented)
+export interface TreeDocumentValidationOptions {
+    kinds?: Record<string, Kind>;
+    // (undocumented)
+    maxDepth?: number;
+}
+
+// @public
+export function validateTreeDocument(doc: unknown, options?: TreeDocumentValidationOptions): ValidationIssue[];
+
+// @public
+export interface ValidationIssue {
+    // (undocumented)
+    code: "kind" | "settings" | "collection" | "bind" | "move" | "page" | "tree" | "path" | "protocol" | "event";
+    // (undocumented)
+    message: string;
+}
+
+// @public (undocumented)
 export interface ViewportSize {
     // (undocumented)
     dpr: number;

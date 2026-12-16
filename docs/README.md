@@ -62,19 +62,20 @@
 
 ### design/ — 设计与取舍
 
-| 文档                                                           | 内容                                     |
-| -------------------------------------------------------------- | ---------------------------------------- |
-| [design/engine-core.md](design/engine-core.md)                 | 骨架树、页面位置、换页时 DOM 怎么处理。  |
-| [design/one-representation.md](design/one-representation.md)   | 为什么只保留树与 DOM 两个表示。          |
-| [design/update-and-fallback.md](design/update-and-fallback.md) | 四种更新的优先级、失败回退与可观测性。   |
-| [design/data-shape.md](design/data-shape.md)                   | 数组与 map 数据形态的更新成本。          |
-| [design/windowing.md](design/windowing.md)                     | 窗口化的分工、限制与变高行的替代方案。   |
-| [design/long-task.md](design/long-task.md)                     | 大树装载的分块调度，以及仍未解决的部分。 |
-| [design/sdk-and-loop.md](design/sdk-and-loop.md)               | SDK 的职责边界、一次交互的完整链路。     |
-| [design/remote.md](design/remote.md)                           | 服务端 SDK 加浏览器引擎的远程驱动。      |
-| [design/tech-stack.md](design/tech-stack.md)                   | 依赖边界：借什么、写什么、为什么。       |
-| [design/first-paint.md](design/first-paint.md)                 | 首屏优化的设计稿，未实现。               |
-| [design/ssr.md](design/ssr.md)                                 | SSR 与单一表示的边界，第一阶段已落地。   |
+| 文档                                                           | 内容                                                                  |
+| -------------------------------------------------------------- | --------------------------------------------------------------------- |
+| [design/engine-core.md](design/engine-core.md)                 | 骨架树、页面位置、换页时 DOM 怎么处理。                               |
+| [design/one-representation.md](design/one-representation.md)   | 为什么只保留树与 DOM 两个表示。                                       |
+| [design/update-and-fallback.md](design/update-and-fallback.md) | 四种更新的优先级、失败回退与可观测性。                                |
+| [design/data-shape.md](design/data-shape.md)                   | 数组与 map 数据形态的更新成本。                                       |
+| [design/windowing.md](design/windowing.md)                     | 窗口化的分工、限制与变高行的替代方案。                                |
+| [design/long-task.md](design/long-task.md)                     | 大树装载的分块调度，以及仍未解决的部分。                              |
+| [design/sdk-and-loop.md](design/sdk-and-loop.md)               | SDK 的职责边界、一次交互的完整链路。                                  |
+| [design/remote.md](design/remote.md)                           | 服务端 SDK 加浏览器引擎的远程驱动。                                   |
+| [design/tech-stack.md](design/tech-stack.md)                   | 依赖边界：借什么、写什么、为什么。                                    |
+| [design/first-paint.md](design/first-paint.md)                 | 首屏优化的设计稿，未实现。                                            |
+| [design/ssr.md](design/ssr.md)                                 | SSR 与单一表示的边界，第一阶段已落地。                                |
+| [reference/static-tree.md](reference/static-tree.md)           | 构建期静态 tree：buildStaticTree、validateTreeDocument 与稳定性边界。 |
 
 ### process/ — 流程与约定
 

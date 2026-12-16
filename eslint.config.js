@@ -25,6 +25,7 @@ export default tseslint.config(
         crypto: "readonly",
         WebSocket: "readonly",
         location: "readonly",
+        fetch: "readonly",
         setTimeout: "readonly",
       },
     },
