@@ -7,7 +7,8 @@
       "@hanyang06/components-basic": ["./packages/components-basic/src/index.ts"],
       "@hanyang06/theme": ["./packages/theme/src/index.ts"],
       "@hanyang06/sdk": ["./packages/sdk-ts/src/index.ts"],
-      "@hanyang06/nlframework/ssr": ["./packages/nlframework/src/ssr.ts"]
+      "@hanyang06/nlframework/ssr": ["./packages/nlframework/src/ssr.ts"],
+      "@hanyang06/nlframework/build": ["./packages/nlframework/src/build.ts"]
     }
   }
 }
