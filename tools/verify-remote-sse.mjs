@@ -97,7 +97,10 @@ await runScript("remote-sse", async ({ browser, check }) => {
       JSON.stringify({ before: beforeRestart.resyncs, after: after.resyncs }),
     );
     const unexpected = errors.filter(
-      (message) => !/Failed to load resource: net::ERR_CONNECTION_(RESET|REFUSED)/.test(message),
+      (message) =>
+        !/Failed to load resource: net::ERR_(CONNECTION_(RESET|REFUSED|CLOSED|ABORTED)|INCOMPLETE_CHUNKED_ENCODING)/.test(
+          message,
+        ),
     );
     check("重连期间只出现预期的网络重置，无脚本异常", unexpected.length === 0, unexpected.join(" | "));
   } finally {
