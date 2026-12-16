@@ -6,7 +6,8 @@
       "@hanyang06/engine": ["./packages/engine/src/index.ts"],
       "@hanyang06/components-basic": ["./packages/components-basic/src/index.ts"],
       "@hanyang06/theme": ["./packages/theme/src/index.ts"],
-      "@hanyang06/sdk": ["./packages/sdk-ts/src/index.ts"]
+      "@hanyang06/sdk": ["./packages/sdk-ts/src/index.ts"],
+      "@hanyang06/nlframework/ssr": ["./packages/nlframework/src/ssr.ts"]
     }
   }
 }

@@ -2,7 +2,7 @@
   "name": "@hanyang06/components-basic",
   "version": "0.1.0-alpha.3",
   "license": "MIT",
-  "description": "NLFramework 的基础组件包：card / item / panel / split",
+  "description": "NLFramework 的基础组件包：card / item / panel / split 与第二批组件",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

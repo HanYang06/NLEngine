@@ -10,7 +10,7 @@ These are invariants, not style preferences. If a request seems to require break
 ## 1. One description, one output
 
 - Keep exactly two representations: the serializable tree as description, and live DOM as output.
-- Do not introduce HTML-string rendering, a vnode tree, compiled render functions, a template engine, or another intermediate UI representation. Each extra representation can disagree with the tree and needs a translation layer.
+- Do not introduce HTML-string rendering, a vnode tree, compiled render functions, a template engine, or another intermediate UI representation. Each extra representation can disagree with the tree and needs a translation layer. Exception: the optional SSR adapter may serialize the DOM already rendered by the Engine at the response boundary (see docs/design/ssr.md); this is not a second rendering path.
 - Keep one owner for each fact. The engine flattens the nested tree into `Store` records (`id → record`) on entry and keeps that as its only in-memory tree. The low-level SDK builds a tree and sends messages without keeping an evaluated copy; the experimental `Handle` / `Ui` layer owns a mutable handle tree by design. Do not add another copy in engine, kinds, or transport code.
 - Data stays outside the engine. The engine expands bound data into nodes; it does not become an application store or state manager.
 

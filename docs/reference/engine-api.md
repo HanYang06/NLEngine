@@ -35,7 +35,7 @@ new Engine({
 
 `order` 只决定兄弟顺序：重复或缺失都不报错，最终按 layout 位置兜底（稳定排序）；要显式排序就写 10 / 20 / 30。
 
-`patch` 只允许写 `settings.*`（顶层已声明字段）、`slot`、`a11y`、`class`、`title`、`hidden`、`on`；`id`、`kind`、`layout`、`collection`、`bind`、`order` 是结构字段，分别走 replace / insert / move 等结构消息。settings 的类型与结构会一起校验。
+`patch` 只允许写 `settings.*`（顶层已声明字段）、`slot`、`a11y`、`class`、`title`、`hidden`、`dir`、`on`；`id`、`kind`、`layout`、`collection`、`bind`、`order` 是结构字段，分别走 replace / insert / move 等结构消息。settings 的类型与结构会一起校验。
 
 ### 页面
 
@@ -132,6 +132,6 @@ interface Kind {
 - 字段契约在 `schema/tree/kinds.json`（核心）或 `defineKind.fields`（业务）；改完跑 `npm run gen` 生成类型和校验表。
 - `defaultKinds` 是 18 个核心 kind 的注册表；`KIND_NAMES` / `KIND_FIELDS` 是生成契约（名称表与字段表）。
 - `applyCommon(ctx, h, baseClass)` 负责通用属性、class 与 a11y；`fallbackKind` 是未知 kind 的兜底渲染。
-- 基础组件包 `@hanyang06/components-basic` 导出 `basicKinds`（card / item / panel / split），和 `defaultKinds` 合并后传给 Engine。
+- 基础组件包 `@hanyang06/components-basic` 导出 `basicKinds`（card / item / panel / split / table / date / popover / drawer / toast / skeleton），和 `defaultKinds` 合并后传给 Engine。
 
 加组件的完整步骤见 [kinds.md](kinds.md)；无障碍字段见 [accessibility.md](accessibility.md)。

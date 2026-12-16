@@ -4,11 +4,13 @@
 
 ## 分层
 
-| 层     | 跑在哪        | 覆盖                                               | 入口                                   |
-| ------ | ------------- | -------------------------------------------------- | -------------------------------------- |
-| 单测   | Node + 假宿主 | 引擎语义、SDK、主题控制器、门禁脚本负例            | `npm test`                             |
-| 跨语言 | Node + Python | Python 造树、消息形状、窗口切片、order 规则        | `npm run test:py`、`npm run verify:py` |
-| e2e    | 真浏览器      | 真实 DOM、焦点、键盘、输入法、滚动、主题、断线重连 | `npm run verify:all`                   |
+| 层       | 跑在哪                           | 覆盖                                               | 入口                                   |
+| -------- | -------------------------------- | -------------------------------------------------- | -------------------------------------- |
+| 单测     | Node + 假宿主                    | 引擎语义、SDK、主题控制器、门禁脚本负例            | `npm test`                             |
+| 跨语言   | Node + Python                    | Python 造树、消息形状、窗口切片、order 规则        | `npm run test:py`、`npm run verify:py` |
+| e2e      | 真浏览器                         | 真实 DOM、焦点、键盘、输入法、滚动、主题、断线重连 | `npm run verify:all`                   |
+| 跨浏览器 | Playwright Firefox / WebKit      | 关键路径在 Firefox / WebKit 的回归                 | `npm run verify:browsers`              |
+| 设备模拟 | Playwright iPhone / Pixel 描述符 | coarse pointer、触控目标、输入字号、手机断点       | `npm run verify:mobile`                |
 
 单测不依赖 `dist/`：`vitest.config.ts` 把 `@hanyang06/*` 指向源码，`tsconfig.test.base.json` 让测试类型检查也走源码。`apps/*` 与 e2e 直接 import 构建产物，所以要先 `npm run build`。
 
@@ -19,9 +21,15 @@
 - `npm run check`：build / typecheck / lint / format / themes / docs / api / packages / 覆盖率。
 - `npm run check:ci`：clean 后从生成物检查开始跑 `check`。
 - `npm test`：单测；`npm run test:coverage` 带 v8 覆盖率与阈值。
-- `npm run verify:all`：全部端到端脚本顺序跑；`NL_SKIP_PY=1` 跳过 Python。
+- `npm run verify:all`：全部端到端脚本顺序跑（含 a11y、设备模拟、跨浏览器）；`NL_SKIP_PY=1` 跳过 Python。
 - `npm run verify:foundation`：基础契约 fixture（载荷、表单焦点、a11y 名称、slot / grid / 定位），并用 dev-only 的 `tools/vendor/axe.min.js` 检查 0 critical。
-- `npm run check:api`：用 API Extractor 比对 `api/*.api.md` 报告；有意改 API 后运行 `npm run update:api` 并审阅差异。`npm run check:publint`：用 publint 检查六个包的发布导出。`npm run check:knip`：用 knip 查未使用文件和导出（`.knip.json`；脚手架模板由 `verify:scaffold` 覆盖，不在此扫描内）。`npm run check:workflows`：用 `@action-validator/cli` 校验 workflow YAML。
+- `npm run verify:a11y`：foundation / demo / chunked demo / notes / gallery / responsive / remote 七个 app 入口的 axe WCAG 2 A/AA 审计，要求 0 违规。
+- `npm run verify:gallery`：组件展台 smoke 之外的 10 个基础组件计算样式回归（边框、圆角、间距、定位、toast 对比色、skeleton 动画等）。
+- `npm run verify:browsers`：在 Firefox 与 WebKit 上重跑 `verify.mjs` / `verify-foundation.mjs` / `verify-notes.mjs` / `verify-gallery.mjs` 四条关键路径。可用 `NL_ENGINE=firefox|webkit` 单跑任意 verify 脚本；`NL_FIREFOX` / `NL_WEBKIT` 可指向可执行文件。
+- `npm run verify:mobile`：用 Playwright 的 iPhone 13（WebKit）与 Pixel 5（Chromium）设备描述符验证 coarse pointer、44px 触控目标、16px 输入字号、手机断点和无横向溢出。它是模拟，不是物理真机。
+- `npm run verify:ssr`：运行 `apps/ssr/build.mjs` 生成静态页；分别用 `javaScriptEnabled: false` 和正常浏览器验证“禁用 JS 有正文、启用 JS 走普通 install 重建”。
+- Playwright 浏览器默认按 `node_modules/playwright-core` 的版本寻找；缺浏览器时运行 `node node_modules/playwright-core/cli.js install firefox webkit`。`playwright-core` 不低于 1.66：1.65 配套的 Firefox 159 在 `verify-foundation` 的 axe 审计中会 Page crashed（本地和 CI 都可复现）；1.66 的 Firefox 1586 正常。
+- `npm run check:api`：用 API Extractor 比对 `api/*.api.md` 报告；有意改 API 后运行 `npm run update:api` 并审阅差异。`npm run check:publint`：用 publint 检查七个包的发布导出。`npm run check:knip`：用 knip 查未使用文件和导出（`.knip.json`；脚手架模板由 `verify:scaffold` 覆盖，不在此扫描内）。`npm run check:workflows`：用 `@action-validator/cli` 校验 workflow YAML。
 - 找不到浏览器时以退出码 2 提示设置 `NL_BROWSER`。
 
 ## 覆盖率口径
@@ -49,7 +57,7 @@
 
 - `unit`：Ubuntu Node 22 / 24 与 Windows Node 22；不 build，跑生成物检查、测试类型检查与单测。
 - `check`：Ubuntu Node 22；跑 `check:ci`、Python 单测、`npm audit --audit-level=critical`，上传覆盖率。
-- `e2e`：Windows（Edge）与 Ubuntu（Chrome）；build 后跑 `verify:all`，失败上传截图。
+- `e2e`：Windows（Edge）与 Ubuntu（Chrome）；安装 uv 与 Playwright 的 Firefox / WebKit，build 后跑 `verify:all`（含 axe、设备模拟与跨浏览器关键路径），失败上传截图。
 - 触发：push 到 main、pull_request、手动；PR 上会取消同一分支的旧任务。
 
 ## GitHub 原生自动化
@@ -61,12 +69,16 @@
 - `.github/workflows/scorecard.yml`：每周 OpenSSF Scorecard 扫描并上传 SARIF 到 code scanning。
 - Actions 固定到 commit SHA，由 Dependabot 的 github-actions 更新跟随升级；`npm run check:workflows` 校验 workflow YAML。
 - 仓库设置：allow auto-merge / update branch / delete branch on merge 已开；Dependabot alerts 与 security updates 已开。`main` 的必需检查已加上 CodeQL（三种语言与汇总）、Dependency review、Validate PR title。
-- PR #48 已验证：CodeQL、Dependency review、Validate PR title 与实际 CI 检查通过；Dependabot auto-merge 在普通 PR 上按预期跳过。
+- PR #48 / #49 已验证：CodeQL、Dependency review、Validate PR title 与实际 CI 检查通过；Dependabot auto-merge 在普通 PR 上按预期跳过。2026-12-15 复查：PR #2–#10 在 workflow 落地前已合并（#10 时间线无 `auto_merge_enabled`，由维护者合并），Dependabot Updates 上次运行 2026-12-14，还没有真实 Dependabot PR 可验证自动合并路径。
+- Scorecard 首跑（2026-12-15，run 49535376457，v5.7.0）总分 **5.6/10**，已上传 SARIF。0 分项：Code-Review、Maintained（仓库创建不足 90 天）、Token-Permissions（release 需要 contents / packages 写、auto-merge 需要 contents / pull-requests 写）、CII-Best-Practices、Fuzzing、Contributors；SAST 3（9/30 历史提交被覆盖）、CI-Tests 7、Pinned-Dependencies 9（release.yml 的 npm CLI 只钉版本）；Branch-Protection / Packaging / Signed-Releases 为 -1。结论：首跑成功，作为非阻断基线；不把分数设成门禁，写权限与治理项留待后续判断。
 
 ## 安全扫描
 
 - 仓库启用 GitHub 原生 **CodeQL code scanning**（default setup，`security-extended` 查询套件）：覆盖 `actions` / `javascript-typescript` / `python`，在 push 到 `main`、pull request 和每周计划时运行；首轮结果见 [run 49529594729](https://github.com/HanYang06/NLFramework/actions/runs/49529594729)。
-- 告警在 [Security → Code scanning](https://github.com/HanYang06/NLFramework/security/code-scanning) 查看。首轮已经报出 `js/polynomial-redos` 与 `js/prototype-pollution-*` 告警，是否成立仍需人工研判。
+- 告警在 [Security → Code scanning](https://github.com/HanYang06/NLFramework/security/code-scanning) 查看。2026-12-15 人工研判当时 4 个 open CodeQL alert：
+  - `#1` high `js/polynomial-redos`（`create-nlframework` 的 `suggestProjectName`）：成立。未锚定的 trim 正则对大量 `-` 会二次回溯；本分支改成线性下标 trim，补了 30000 个连字符的回归用例。
+  - `#2`–`#4` medium `js/prototype-pollution-*`（`packages/engine/src/store.ts` 的 `setPath`）：路径段在写入前已有 `UNSAFE_SEGMENTS` 守卫，直接赋值是 CodeQL 没识别 `Set.has` 导致的告警；本分支改用 `Object.defineProperty` 加统一自有子节点 helper 加固，`safety.test.ts` 的污染攻击用例继续通过。
+  - 结论：4 个 alert 都已研判；修复在本分支，main 的旧 alert 要等合并后的 CodeQL 重扫，届时以新结果为准。
 - CodeQL 不是 `npm run check` 的一部分，也不替代单测、真浏览器验收和人工审计：它只找静态可识别的漏洞模式，查不出业务授权和所有运行时输入边界。依赖风险仍由 Dependabot 与 `npm audit --audit-level=critical` 覆盖。
 - 安全报告走 [SECURITY.md](../../SECURITY.md) 的私密入口；公开 issue / PR 不放利用细节。
 
@@ -80,8 +92,8 @@
 
 ## 已知缺口
 
-- `host-dom.ts` 没有单测，只有 e2e；axe 只在 `verify:foundation` 跑，真机走查还没有自动化。
-- 没有视觉回归与 Firefox / WebKit 矩阵。
+- `host-dom.ts` 没有单测，只有 e2e；物理真机（iOS Safari / Android Chrome）走查仍未执行（本轮没有设备）。`verify:mobile` 只是设备描述符模拟；结论与待复核项见 [responsive.md](../reference/responsive.md) 的「真机走查结论」。
+- 基础组件的视觉回归是计算样式断言，不是像素级截图比对：它锁布局、边框、圆角、定位、关键颜色和动画名，但不捕捉字体渲染差异。
 
 ## 相关
 

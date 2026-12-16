@@ -2168,6 +2168,229 @@ describe("组件第一批", () => {
   });
 });
 
+describe("组件第二批", () => {
+  const rootWith = (children: Node[]): TreeDocument => ({
+    schema: "nlframework.tree/1",
+    version: 1,
+    root: { id: id(1), kind: "app", order: 0, layout: children },
+  });
+
+  it("table：caption / columns / rows 生成语义表格并原地更新", () => {
+    const { container, engine } = setup(
+      rootWith([
+        {
+          id: id(2),
+          kind: "table",
+          order: 10,
+          settings: {
+            caption: "成员",
+            columns: [
+              { value: "name", label: "姓名" },
+              { value: "role", label: "角色" },
+            ],
+            rows: [["Ada", "维护"], ["Lin"]],
+          },
+        },
+      ]),
+      basicKinds,
+    );
+    const table = byId(container, id(2))!;
+    expect(table.tag).toBe("table");
+    expect(table.children.map((child) => child.tag)).toEqual(["caption", "thead", "tbody"]);
+    expect(table.children[0]!.text).toBe("成员");
+    const headerCells = table.children[1]!.children[0]!.children;
+    expect(headerCells.map((cell) => cell.tag)).toEqual(["th", "th"]);
+    expect(headerCells.map((cell) => cell.text)).toEqual(["姓名", "角色"]);
+    expect(headerCells.every((cell) => cell.attrs.get("scope") === "col")).toBe(true);
+    const tbody = table.children[2]!;
+    const firstRow = tbody.children[0]!;
+    const firstCell = firstRow.children[0]!;
+    expect(tbody.children.map((row) => row.children.map((cell) => cell.text))).toEqual([
+      ["Ada", "维护"],
+      ["Lin", ""],
+    ]);
+
+    engine.patch(id(2), {
+      "settings.rows": [["Grace", "Owner"], ["Lin", "QA"], ["New"]],
+    });
+    expect(tbody.children).toHaveLength(3);
+    expect(tbody.children[0]).toBe(firstRow);
+    expect(firstRow.children[0]).toBe(firstCell);
+    expect(firstCell.text).toBe("Grace");
+    expect(tbody.children[2]!.children.map((cell) => cell.text)).toEqual(["New", ""]);
+
+    engine.patch(id(2), { "settings.rows": [] });
+    expect(tbody.children).toEqual([]);
+    engine.patch(id(2), { "settings.columns": [] });
+    expect(table.children[1]!.children).toEqual([]);
+    engine.patch(id(2), { "settings.caption": "" });
+    expect(table.children[0]!.attrs.get("hidden")).toBe("true");
+  });
+
+  it("date：label 包住原生 date 控件，min / max / name / flags 与受控 value 原地更新", () => {
+    const { container, engine } = setup(
+      rootWith([
+        {
+          id: id(2),
+          kind: "date",
+          order: 10,
+          settings: {
+            label: "截止日期",
+            value: "2026-12-20",
+            min: "2026-01-01",
+            max: "2027-01-01",
+            name: "due",
+            required: true,
+          },
+        },
+      ]),
+      basicKinds,
+    );
+    const el = byId(container, id(2))!;
+    expect(el.tag).toBe("label");
+    expect(el.children[0]!.text).toBe("截止日期");
+    const input = el.children[1]!;
+    expect(input.tag).toBe("input");
+    expect(input.attrs.get("type")).toBe("date");
+    expect(input.attrs.get("min")).toBe("2026-01-01");
+    expect(input.attrs.get("max")).toBe("2027-01-01");
+    expect(input.attrs.get("name")).toBe("due");
+    expect(input.props.get("value")).toBe("2026-12-20");
+    expect(input.props.get("required")).toBe(true);
+
+    engine.patch(id(2), {
+      "settings.value": "2027-02-01",
+      "settings.disabled": true,
+      "settings.required": false,
+      "settings.readonly": true,
+      "settings.label": "",
+    });
+    expect(input.props.get("value")).toBe("2027-02-01");
+    expect(input.props.get("disabled")).toBe(true);
+    expect(input.props.get("required")).toBe(false);
+    expect(input.props.get("readOnly")).toBe(true);
+    expect(el.attrs.get("data-disabled")).toBe("true");
+    expect(el.children[0]!.attrs.get("hidden")).toBe("true");
+    expect(el.children[0]!.text).toBe("");
+  });
+
+  it("popover：details/summary 原生开合，受控 open 同步 aria-expanded 并可回退", () => {
+    const { container, engine } = setup(
+      rootWith([
+        {
+          id: id(2),
+          kind: "popover",
+          order: 10,
+          settings: { label: "筛选" },
+          layout: [{ id: id(3), kind: "text", order: 10, settings: { text: "面板内容" } }],
+        },
+        { id: id(4), kind: "popover", order: 20, settings: { label: "受控", open: true } },
+      ]),
+      basicKinds,
+    );
+    const details = byId(container, id(2))!;
+    expect(details.tag).toBe("details");
+    const summary = details.children[0]!;
+    const panel = details.children[1]!;
+    expect(summary.tag).toBe("summary");
+    expect(summary.children[0]!.text).toBe("筛选");
+    expect(summary.attrs.get("aria-controls")).toBe(id(2) + "-panel");
+    expect(panel.attrs.get("id")).toBe(id(2) + "-panel");
+    expect(textContent(panel.children[0]!)).toBe("面板内容");
+    expect(details.attrs.has("open")).toBe(false);
+    expect(summary.attrs.has("aria-expanded")).toBe(false);
+
+    const controlled = byId(container, id(4))!;
+    expect(controlled.attrs.get("open")).toBe("true");
+    expect(controlled.children[0]!.attrs.get("aria-expanded")).toBe("true");
+    engine.patch(id(4), { "settings.open": false, "settings.label": "关闭" });
+    expect(controlled.attrs.has("open")).toBe(false);
+    expect(controlled.children[0]!.attrs.get("aria-expanded")).toBe("false");
+    expect(controlled.children[0]!.children[0]!.text).toBe("关闭");
+  });
+
+  it("drawer：打开进入宿主模态焦点陷阱、关闭退出，标题可作 aria-labelledby", () => {
+    const { container, engine, host } = setup(
+      rootWith([{ id: id(2), kind: "drawer", order: 10, settings: { title: "设置抽屉" } }]),
+      basicKinds,
+    );
+    const drawer = byId(container, id(2))!;
+    const title = drawer.children[0]!.children[0]!;
+    expect(drawer.attrs.get("role")).toBe("dialog");
+    expect(drawer.attrs.get("aria-modal")).toBe("true");
+    expect(drawer.attrs.get("aria-labelledby")).toBe(id(2) + "-drawer-title");
+    expect(title.text).toBe("设置抽屉");
+    expect(title.attrs.get("id")).toBe(id(2) + "-drawer-title");
+    expect(drawer.attrs.get("data-side")).toBe("end");
+    expect(host.modalEntered).toEqual([]);
+
+    engine.patch(id(2), { "settings.open": true });
+    expect(drawer.attrs.get("data-open")).toBe("true");
+    expect(host.modalEntered).toEqual([drawer]);
+    engine.patch(id(2), { "settings.open": true, "settings.side": "start" });
+    expect(host.modalEntered).toHaveLength(1);
+    expect(drawer.attrs.get("data-side")).toBe("start");
+    engine.patch(id(2), { "settings.open": false });
+    expect(host.modalExited).toEqual([drawer]);
+
+    const opened = setup(
+      rootWith([{ id: id(3), kind: "drawer", order: 10, settings: { open: true, title: "初始打开" } }]),
+      basicKinds,
+    );
+    expect(opened.host.modalEntered).toEqual([byId(opened.container, id(3))!]);
+  });
+
+  it("toast：默认 status/polite 实时区；error 升级 alert/assertive，文本和 tone 更新不重建", () => {
+    const { container, engine } = setup(
+      rootWith([{ id: id(2), kind: "toast", order: 10, settings: { text: "已保存", tone: "success" } }]),
+      basicKinds,
+    );
+    const el = byId(container, id(2))!;
+    const text = el.children[0]!;
+    expect(el.attrs.get("role")).toBe("status");
+    expect(el.attrs.get("aria-live")).toBe("polite");
+    expect(el.attrs.get("aria-atomic")).toBe("true");
+    expect(el.attrs.get("data-tone")).toBe("success");
+    expect(text.text).toBe("已保存");
+
+    engine.patch(id(2), { "settings.tone": "error", "settings.text": "保存失败" });
+    expect(el.children[0]).toBe(text);
+    expect(text.text).toBe("保存失败");
+    expect(el.attrs.get("role")).toBe("alert");
+    expect(el.attrs.get("aria-live")).toBe("assertive");
+    expect(el.attrs.get("data-tone")).toBe("error");
+  });
+
+  it("skeleton：lines 生成/减少线条，variant / animated 落 data-*，默认 aria-hidden", () => {
+    const { container, engine } = setup(
+      rootWith([
+        { id: id(2), kind: "skeleton", order: 10, settings: { variant: "text", lines: 3, animated: true } },
+        { id: id(3), kind: "skeleton", order: 20, settings: {} },
+      ]),
+      basicKinds,
+    );
+    const skeleton = byId(container, id(2))!;
+    expect(skeleton.attrs.get("data-variant")).toBe("text");
+    expect(skeleton.attrs.get("data-animated")).toBe("true");
+    expect(skeleton.attrs.get("aria-hidden")).toBe("true");
+    const bars = skeleton.children[0]!;
+    expect(bars.className).toBe("nl-skeleton__bars");
+    expect(bars.children).toHaveLength(3);
+    expect(bars.children.every((line) => line.className === "nl-skeleton__line")).toBe(true);
+
+    const base = byId(container, id(3))!;
+    expect(base.attrs.get("data-variant")).toBe("text");
+    expect(base.attrs.has("data-animated")).toBe(false);
+    expect(base.children[0]!.children).toHaveLength(1);
+    const firstLine = bars.children[0]!;
+    engine.patch(id(2), { "settings.lines": 1, "settings.variant": "circle", "settings.animated": false });
+    expect(bars.children).toHaveLength(1);
+    expect(bars.children[0]).toBe(firstLine);
+    expect(skeleton.attrs.get("data-variant")).toBe("circle");
+    expect(skeleton.attrs.has("data-animated")).toBe(false);
+  });
+});
+
 describe("文本 kind 与 layout 子节点共存（P9-01）", () => {
   const CONTAINERS = [
     { node: id(2), name: "text", text: "文本", key: "settings.text" },

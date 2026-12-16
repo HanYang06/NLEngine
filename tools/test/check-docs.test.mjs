@@ -41,6 +41,14 @@ describe("文档门禁", () => {
     expect(checkDocs(root).errors.join("\n")).toContain("文档没有登记进索引");
   });
 
+  it("非 P 编号的受阻待办按 backlog 规则也通过", () => {
+    write(
+      "docs/backlog.md",
+      "# 待办\n\n| 编号 | 问题 | 证据 | 验收 | 状态 |\n| --- | --- | --- | --- | --- |\n| dependabot-auto-merge | 等真实 PR | 状态文档 | 自动合并 | 受阻 |\n",
+    );
+    expect(checkDocs(root).errors).toEqual([]);
+  });
+
   it("backlog 缺验收会报错", () => {
     write(
       "docs/backlog.md",

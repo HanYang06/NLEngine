@@ -4,24 +4,41 @@ import { dirname } from "node:path";
 // 组件契约只有一个来源：schema/tree/kinds.json。
 //   core  —— 引擎自带实现
 //   basic —— @hanyang06/components-basic 实现
-// 生成四份产物：引擎（core）、SDK（core + basic）、SDK 构建器（全部）、基础组件包（basic）。
+// 生成五份产物：引擎（core）、SDK（core + basic）、SDK 构建器（全部）、基础组件包（basic）、Python 构建器（全部）。
 
 const SRC = "schema/tree/kinds.json";
 const OUT_ENGINE = "packages/engine/src/generated/kinds.ts";
 const OUT_SDK = "packages/sdk-ts/src/generated/kinds.ts";
 const OUT_BUILDERS = "packages/sdk-ts/src/generated/builders.ts";
 const OUT_BASIC = "packages/components-basic/src/generated/kinds.ts";
+const OUT_PY_BUILDERS = "packages/sdk-py/src/nl_sdk/_builders.py";
 
 const raw = JSON.parse(readFileSync(SRC, "utf8"));
 const core = raw.core ?? {};
 const basic = raw.basic ?? {};
 const HEADER = "// 本文件由 tools/gen-kinds.mjs 从 " + SRC + " 生成，不要手改。";
 
-const TYPES = new Set(["string", "boolean", "integer", "options"]);
+const TYPES = new Set(["string", "boolean", "integer", "options", "rows"]);
 const tsType = (t) =>
-  t === "integer" ? "number" : t === "options" ? "SelectOption[]" : t === "string" ? "string" : "boolean";
+  t === "integer"
+    ? "number"
+    : t === "options"
+      ? "SelectOption[]"
+      : t === "rows"
+        ? "string[][]"
+        : t === "string"
+          ? "string"
+          : "boolean";
 const settingsType = (t) =>
-  t === "integer" ? '"integer"' : t === "options" ? '"options"' : t === "string" ? '"string"' : '"boolean"';
+  t === "integer"
+    ? '"integer"'
+    : t === "options"
+      ? '"options"'
+      : t === "rows"
+        ? '"rows"'
+        : t === "string"
+          ? '"string"'
+          : '"boolean"';
 /** options 字段的 TS 结构；只有用到 options 的产物里才声明 */
 const OPTION_TYPE = [
   "/** 下拉选项：label 可省，省了就用 value 当显示文字 */",
@@ -94,7 +111,7 @@ engineLines.push("export const KIND_NAMES = [");
 for (const name of coreNames) engineLines.push('  "' + name + '",');
 engineLines.push("] as const;", "");
 engineLines.push("export type KindName = (typeof KIND_NAMES)[number];", "");
-engineLines.push('export type SettingType = "string" | "boolean" | "integer" | "options";', "");
+engineLines.push('export type SettingType = "string" | "boolean" | "integer" | "options" | "rows";', "");
 if (usesOptions(core)) engineLines.push(...OPTION_TYPE);
 settingsMap(engineLines, coreNames, core);
 engineLines.push("export type SettingsOf<K extends KindName> = KindSettingsMap[K];", "");
@@ -119,7 +136,7 @@ sdkLines.push("] as const;", "");
 sdkLines.push("export type KindName = (typeof KIND_NAMES)[number];", "");
 sdkLines.push("export type CoreKindName = (typeof CORE_KIND_NAMES)[number];");
 sdkLines.push("export type BasicKindName = (typeof BASIC_KIND_NAMES)[number];", "");
-sdkLines.push('export type SettingType = "string" | "boolean" | "integer" | "options";', "");
+sdkLines.push('export type SettingType = "string" | "boolean" | "integer" | "options" | "rows";', "");
 if (usesOptions({ ...core, ...basic })) sdkLines.push(...OPTION_TYPE);
 settingsMap(sdkLines, allNames, { ...core, ...basic });
 sdkLines.push("export type SettingsOf<K extends KindName> = KindSettingsMap[K];", "");
@@ -133,7 +150,7 @@ basicLines.push("export const BASIC_KIND_NAMES = [");
 for (const name of basicNames) basicLines.push('  "' + name + '",');
 basicLines.push("] as const;", "");
 basicLines.push("export type BasicKindName = (typeof BASIC_KIND_NAMES)[number];", "");
-basicLines.push('export type SettingType = "string" | "boolean" | "integer" | "options";', "");
+basicLines.push('export type SettingType = "string" | "boolean" | "integer" | "options" | "rows";', "");
 basicLines.push("/** 基础组件的字段契约；defineKind 直接用它，不要另抄一份 */");
 fieldsMap(basicLines, "BASIC_KIND_FIELDS", basicNames, basic);
 
@@ -166,11 +183,31 @@ builderLines.push("    });");
 builderLines.push("  }");
 builderLines.push("}", "");
 
+// ---------------- Python SDK 的 per-kind 构建器：全部 ----------------
+const pyBuilderLines = [];
+pyBuilderLines.push("# 本文件由 tools/gen-kinds.mjs 从 " + SRC + " 生成，不要手改。", "");
+pyBuilderLines.push("from typing import Any", "");
+pyBuilderLines.push("BUILDER_NAMES: tuple[str, ...] = (");
+for (const name of allNames) pyBuilderLines.push('    "' + name + '",');
+pyBuilderLines.push(")", "");
+pyBuilderLines.push("# 每种 kind 一个方法（含基础组件包）；Sdk 继承它并实现 node()。");
+pyBuilderLines.push("class SdkBuildersMixin:");
+pyBuilderLines.push("    def node(self, _kind: str, /, **init: Any) -> dict[str, Any]:");
+pyBuilderLines.push("        raise NotImplementedError");
+pyBuilderLines.push("");
+for (const name of allNames) {
+  pyBuilderLines.push("    def " + name + "(self, /, **init: Any) -> dict[str, Any]:");
+  pyBuilderLines.push('        """造一个 `' + name + '` 节点；settings 字段平铺在关键字参数里。"""');
+  pyBuilderLines.push('        return self.node("' + name + '", **init)');
+  pyBuilderLines.push("");
+}
+
 const outputs = [
   [OUT_ENGINE, engineLines.join("\n") + "\n"],
   [OUT_SDK, sdkLines.join("\n") + "\n"],
   [OUT_BUILDERS, builderLines.join("\n")],
   [OUT_BASIC, basicLines.join("\n") + "\n"],
+  [OUT_PY_BUILDERS, pyBuilderLines.join("\n") + "\n"],
 ];
 for (const [path, text] of outputs) {
   mkdirSync(dirname(path), { recursive: true });

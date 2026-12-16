@@ -72,6 +72,19 @@ for (let i = 1; i <= 6; i++) {
 gridSection.content.add(grid);
 page.main.add(gridSection);
 
+// 书写方向：dir 落在行根上并继承到内容；RTL 下首个 flex 项从右侧开始。
+const rtlSection = Section();
+rtlSection.header.add(ui.text({ text: "RTL 书写方向", kind: "title" }));
+const rtlRow = ui.row({ class: "resp-rtl", dir: "rtl", slot: { flow: "row", gap: 8 } });
+const rtlFirst = ui.column({ class: "resp-rtl-box", slot: { padding: 8 } });
+rtlFirst.add(ui.text({ text: "الأول", kind: "muted" }));
+const rtlSecond = ui.column({ class: "resp-rtl-box", slot: { padding: 8 } });
+rtlSecond.add(ui.text({ text: "الثاني", kind: "muted" }));
+rtlRow.add(rtlFirst);
+rtlRow.add(rtlSecond);
+rtlSection.content.add(rtlRow);
+page.main.add(rtlSection);
+
 ui.root.add(page);
 ui.mount();
 

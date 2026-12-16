@@ -1,12 +1,16 @@
-import "@hanyang06/engine/styles.css";
-import "@hanyang06/components-basic/styles.css";
-import "@hanyang06/sdk/styles.css";
-import "@hanyang06/theme/themes/light.css";
+import "@hanyang06/nlframework/styles.css";
+import "@hanyang06/nlframework/themes/light.css";
 import "./style.css";
 
-import { bindEvents, DomHost, Engine, observeResize, observeViewport } from "@hanyang06/engine";
-import { basicKinds } from "@hanyang06/components-basic";
-import { Sdk } from "@hanyang06/sdk";
+import {
+  bindEvents,
+  basicKinds,
+  DomHost,
+  Engine,
+  observeResize,
+  observeViewport,
+  Sdk,
+} from "@hanyang06/nlframework";
 
 const container = document.getElementById("app");
 if (!container) throw new Error('index.html 缺少 <div id="app">');

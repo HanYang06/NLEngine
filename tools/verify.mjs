@@ -95,7 +95,9 @@ await runScript("demo", async ({ browser, check }) => {
     await page.screenshot({ path: "apps/demo/shot-4.png" });
 
     // 模态：键盘走查（Tab 不跑出框、Esc 关闭、焦点归还）
-    await page.getByRole("button", { name: "打开对话框" }).click();
+    const openModal = page.getByRole("button", { name: "打开对话框" });
+    await openModal.focus();
+    await page.keyboard.press("Enter");
     const modalOpen = await waitUntil(
       page,
       () =>

@@ -9,6 +9,7 @@ export const RELEASE_DIRS = [
   "components-basic",
   "theme",
   "sdk-ts",
+  "nlframework",
   "create-nlframework",
 ];
 
@@ -39,19 +40,22 @@ export function checkRelease(root, tag) {
   }
 
   const expected = new Set(packages.map((pkg) => pkg.name).filter((name) => name.startsWith("@hanyang06/")));
+  const aggregateName = "@hanyang06/nlframework";
   for (const template of ["js", "ts"]) {
     const file = join(root, "packages", "create-nlframework", "templates", template, "package.json");
     try {
       const deps = JSON.parse(readFileSync(file, "utf8")).dependencies ?? {};
       const pinned = Object.entries(deps).filter(([name]) => name.startsWith("@hanyang06/"));
-      for (const name of expected) {
-        if (!(name in deps)) errors.push(template + " 模板缺少依赖 " + name);
-      }
       for (const [name, depVersion] of pinned) {
         if (!expected.has(name)) errors.push(template + " 模板有不认识的 @hanyang06 依赖：" + name);
         if (depVersion !== version)
           errors.push(template + " 模板的 " + name + " 版本是 " + depVersion + "，应为 " + version);
       }
+      if (!pinned.some(([name]) => name === aggregateName))
+        errors.push(template + " 模板缺少聚合依赖 " + aggregateName);
+      const extra = pinned.map(([name]) => name).filter((name) => name !== aggregateName);
+      if (extra.length > 0)
+        errors.push(template + " 模板应只依赖聚合入口，不要再直接列：" + extra.join("、"));
     } catch (error) {
       errors.push("读不到 " + template + " 模板 package.json：" + String(error));
     }

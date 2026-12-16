@@ -12,5 +12,6 @@
 | [events.md](events.md)               | 接事件的人                 | 事件名、载荷、传播                                |
 | [accessibility.md](accessibility.md) | 做无障碍的人               | a11y 字段、id 关联、焦点与模态                    |
 | [responsive.md](responsive.md)       | 做响应式的人               | 断点、视口协议、容器查询                          |
+| [../design/ssr.md](../design/ssr.md) | 服务端预渲染               | SSR 的边界、`renderToHtml` 与限制                 |
 
 `npm run check:api` 用 API Extractor 比对 `api/*.api.md` 报告：公共 API 的类型、可选性和函数签名变化都会让它失败；有意修改后运行 `npm run update:api` 并审阅报告差异。

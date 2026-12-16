@@ -26,6 +26,11 @@ export function isOptions(value: unknown): boolean {
 export function settingValueOk(want: SettingType, value: unknown): boolean {
   if (want === "integer") return Number.isInteger(value);
   if (want === "options") return isOptions(value);
+  if (want === "rows")
+    return (
+      Array.isArray(value) &&
+      value.every((row) => Array.isArray(row) && row.every((cell) => typeof cell === "string"))
+    );
   return typeof value === want;
 }
 
@@ -47,6 +52,7 @@ const NODE_KEYS = new Set([
   "a11y",
   "class",
   "hidden",
+  "dir",
 ]);
 
 const SLOT_KEYS = new Set([
@@ -85,6 +91,7 @@ const ITEMS_VALUES = ["start", "center", "end", "stretch", "baseline"];
 const SCROLL_VALUES = ["x", "y", "both"];
 const A11Y_KEYS = new Set([
   "role",
+  "tabIndex",
   "label",
   "description",
   "labelledBy",
@@ -199,6 +206,8 @@ export function validateA11y(a11y: unknown, label: string): ValidationIssue[] {
     if (!isAbsent(v) && (typeof v !== "string" || v.length === 0))
       add(issues, "tree", "a11y." + key + " 应为非空字符串（" + label + "）");
   }
+  if (!isAbsent(a11y.tabIndex) && (typeof a11y.tabIndex !== "number" || !Number.isInteger(a11y.tabIndex)))
+    add(issues, "tree", "a11y.tabIndex 应为整数（" + label + "）");
   if (!isAbsent(a11y.live) && !A11Y_LIVE.includes(a11y.live as string))
     add(issues, "tree", "a11y.live 只能是 polite / assertive / off（" + label + "）");
   if (
@@ -353,6 +362,8 @@ export function validateNodeShallow(
     add(issues, "tree", "title 必须是字符串（节点 " + id + "）");
   if (!isAbsent(node.hidden) && typeof node.hidden !== "boolean")
     add(issues, "tree", "hidden 必须是 boolean（节点 " + id + "）");
+  if (!isAbsent(node.dir) && node.dir !== "ltr" && node.dir !== "rtl" && node.dir !== "auto")
+    add(issues, "tree", "dir 只能是 ltr / rtl / auto（节点 " + id + "）");
   if (!isAbsent(node.order) && !(Number.isInteger(node.order) && (node.order as number) >= 0))
     add(issues, "tree", "order 必须是非负整数（节点 " + id + "）");
   if (!isAbsent(node.class)) {

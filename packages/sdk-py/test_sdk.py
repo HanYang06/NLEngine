@@ -4,7 +4,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "src"))
 
-from nl_sdk import Sdk  # noqa: E402
+from nl_sdk import BUILDER_NAMES, Sdk
 
 
 class SdkNodeTest(unittest.TestCase):
@@ -29,16 +29,46 @@ class SdkNodeTest(unittest.TestCase):
             slot={"gap": 4},
             a11y={"label": "x"},
             title="root",
+            hidden=True,
+            dir="rtl",
             **{"class": "nl-app"},
         )
         self.assertEqual(node["layout"], [])
         self.assertEqual(node["bind"], {"text": "a.b"})
         self.assertEqual(node["title"], "root")
+        self.assertTrue(node["hidden"])
+        self.assertEqual(node["dir"], "rtl")
         self.assertNotIn("settings", node)
 
     def test_kind_can_be_a_settings_field(self):
         node = self.sdk.node("text", kind="title")
         self.assertEqual(node["settings"], {"kind": "title"})
+
+    def test_stack_orders_children_without_mutating(self):
+        first = self.sdk.text(text="a")
+        second = self.sdk.button(text="b", order=99)
+        stacked = self.sdk.stack([first, second])
+        self.assertEqual([node["order"] for node in stacked], [10, 20])
+        self.assertNotIn("order", first)
+        self.assertEqual(second["order"], 99)
+        self.assertEqual(stacked[0]["settings"], {"text": "a"})
+        self.assertIsNot(stacked[0], first)
+
+    def test_per_kind_builders_cover_every_contract_kind(self):
+        self.assertIn("app", BUILDER_NAMES)
+        self.assertIn("card", BUILDER_NAMES)
+        for kind in BUILDER_NAMES:
+            node = getattr(self.sdk, kind)()
+            self.assertEqual(node["kind"], kind)
+            self.assertTrue(node["id"])
+        node = self.sdk.text(kind="title", text="你好", order=20)
+        self.assertEqual(node["settings"], {"kind": "title", "text": "你好"})
+        self.assertEqual(node["order"], 20)
+        button = self.sdk.button(text="保存", on={"click": "action.save"}, hidden=True, dir="rtl")
+        self.assertEqual(button["settings"], {"text": "保存"})
+        self.assertEqual(button["on"], {"click": "action.save"})
+        self.assertTrue(button["hidden"])
+        self.assertEqual(button["dir"], "rtl")
 
 
 class DocumentTest(unittest.TestCase):
@@ -140,6 +170,23 @@ class MessageTest(unittest.TestCase):
         self.assertEqual(faults, [("tree", "bad")])
         self.assertEqual(resyncs, [7])
         self.assertEqual(len(geometry), 1)
+
+    def test_receive_event_preserves_collection_identity(self):
+        events = []
+        self.sdk.on_event(events.append)
+        self.sdk.receive(
+            {
+                "t": "event",
+                "nodeId": "button",
+                "targetId": "button",
+                "collectionId": "list-1",
+                "itemKey": "task-42",
+                "type": "click",
+                "action": "action.open",
+            }
+        )
+        self.assertEqual(events[0]["collectionId"], "list-1")
+        self.assertEqual(events[0]["itemKey"], "task-42")
 
 
 class FocusScrollMessageTest(unittest.TestCase):

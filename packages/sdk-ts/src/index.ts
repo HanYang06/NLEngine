@@ -32,6 +32,10 @@ type WithoutBase<T> = T extends unknown ? Omit<T, "base"> : never;
 export interface SdkEvent {
   nodeId: string;
   targetId?: string;
+  /** 事件来自集合实例时的集合节点 id。 */
+  collectionId?: string;
+  /** 事件来自集合实例时的稳定条目 key。 */
+  itemKey?: string;
   type: string;
   action: string;
   value?: string;
@@ -54,6 +58,8 @@ export interface SdkNode {
   class?: string;
   title?: string;
   hidden?: boolean;
+  /** 书写方向；会继承到整棵子树。 */
+  dir?: "ltr" | "rtl" | "auto";
 }
 
 const NODE_KEYS = new Set([
@@ -67,6 +73,7 @@ const NODE_KEYS = new Set([
   "class",
   "title",
   "hidden",
+  "dir",
   "settings",
 ]);
 
@@ -328,6 +335,8 @@ export class Sdk {
           h({
             nodeId: m.nodeId,
             ...(m.targetId !== undefined ? { targetId: m.targetId } : {}),
+            ...(m.collectionId !== undefined ? { collectionId: m.collectionId } : {}),
+            ...(m.itemKey !== undefined ? { itemKey: m.itemKey } : {}),
             type: m.type,
             action: m.action,
             ...(m.value !== undefined ? { value: m.value } : {}),
@@ -426,9 +435,27 @@ export {
   definePage,
   type AppOptions,
   type PageDefinition,
+  type RouteMatch,
+  type RouteResult,
   type RouteState,
+  type PageHead,
+  type RouteHeadValue,
   type ShellHandle,
 } from "./app.js";
+export { bindDocumentHead, type DocumentHeadBinding, type DocumentHeadTarget } from "./head.js";
+export {
+  bindRouteTransitions,
+  type RouteTransitionBinding,
+  type RouteTransitionOptions,
+  type RouteTransitionTarget,
+} from "./transitions.js";
+export {
+  bindRouterHistory,
+  type HistoryBinding,
+  type HistoryMode,
+  type HistoryOptions,
+  type HistoryTarget,
+} from "./history.js";
 export {
   PageDef,
   SectionDef,

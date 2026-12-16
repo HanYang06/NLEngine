@@ -6,7 +6,15 @@ import {
   observeViewport,
 } from "../../packages/engine/dist/index.js";
 import { basicKinds } from "../../packages/components-basic/dist/index.js";
-import { Sdk, createApp, defineComponent, definePage } from "../../packages/sdk-ts/dist/index.js";
+import {
+  Sdk,
+  bindDocumentHead,
+  bindRouteTransitions,
+  bindRouterHistory,
+  createApp,
+  defineComponent,
+  definePage,
+} from "../../packages/sdk-ts/dist/index.js";
 import { createThemeController, defineTheme } from "../../packages/theme/dist/index.js";
 
 /**
@@ -46,7 +54,7 @@ const Inbox = defineComponent({
   name: "notes/inbox",
   create(ui) {
     const root = ui.column({ class: "page grow", slot: { gap: 10 } });
-    ui.text({ text: "收件箱", kind: "title" }).addTo(root);
+    ui.text({ text: "收件箱", kind: "title", a11y: { role: "heading", level: 1 } }).addTo(root);
     ui.list({
       class: "grow",
       collection: sdk.collection({ source: "notes.items", key: "id", templates: { item: itemTemplate } }),
@@ -60,7 +68,7 @@ const Settings = defineComponent({
   name: "notes/settings",
   create(ui) {
     const root = ui.column({ class: "page grow", slot: { gap: 10 } });
-    ui.text({ text: "设置", kind: "title" }).addTo(root);
+    ui.text({ text: "设置", kind: "title", a11y: { role: "heading", level: 1 } }).addTo(root);
     ui.text({ class: "hint", text: "", bind: { text: "notes.name" } }).addTo(root);
     ui.input({
       placeholder: "你的名字",
@@ -86,8 +94,18 @@ const Shell = defineComponent({
   },
 });
 
-const InboxPage = definePage({ name: "notes/inbox", path: "/", component: Inbox });
-const SettingsPage = definePage({ name: "notes/settings", path: "/settings", component: Settings });
+const InboxPage = definePage({
+  name: "notes/inbox",
+  path: "/",
+  component: Inbox,
+  head: { title: "收件箱 · NL Notes", description: "查看收件箱里最近的想法。" },
+});
+const SettingsPage = definePage({
+  name: "notes/settings",
+  path: "/settings",
+  component: Settings,
+  head: { title: "设置 · NL Notes", description: "修改设置中的名字。" },
+});
 
 const app = createApp({ sdk, shell: Shell, routes: [InboxPage, SettingsPage] });
 
@@ -135,7 +153,9 @@ sdk.data({ notes: { items, name: "还没起名字" } });
 bindEvents(container, engine, host);
 observeResize(container, engine);
 observeViewport(engine);
-void app.go("notes/inbox");
+bindDocumentHead(app.router, document);
+bindRouteTransitions(app.router, window);
+bindRouterHistory(app.router, window, { mode: "hash" });
 void theme.start();
 render();
 

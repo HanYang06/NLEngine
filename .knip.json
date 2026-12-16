@@ -1,12 +1,18 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "entry": ["apps/*/*.html"],
+  "entry": ["apps/*/*.html", "apps/ssr/client.js"],
   "project": [
     "packages/*/src/**/*.ts",
     "packages/*/test/**/*.ts",
     "apps/**/*.{js,mjs,html}",
     "tools/**/*.mjs"
   ],
-  "ignore": ["tools/vendor/**", "**/generated/**", "packages/create-nlframework/templates/**"],
-  "ignoreExportsUsedInFile": true
+  "ignore": [
+    "tools/vendor/**",
+    "**/generated/**",
+    "packages/create-nlframework/templates/**",
+    "packages/sdk-py/**"
+  ],
+  "ignoreExportsUsedInFile": true,
+  "ignoreBinaries": ["uv"]
 }

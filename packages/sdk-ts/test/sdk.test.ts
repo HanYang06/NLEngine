@@ -30,6 +30,13 @@ describe("SDK 构建器", () => {
     expect(() => sdk.button({ nope: 1 } as never)).toThrow();
   });
 
+  it("dir 是节点字段，不进 settings", () => {
+    const sdk = new Sdk({ newId: counter() });
+    const n = sdk.column({ dir: "rtl" });
+    expect(n.dir).toBe("rtl");
+    expect(n.settings).toBeUndefined();
+  });
+
   it("泛型 node() 也还能用", () => {
     const sdk = new Sdk({ newId: counter() });
     const n = sdk.node("text", { text: "你好", kind: "title" });

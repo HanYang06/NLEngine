@@ -23,6 +23,7 @@ export interface A11y {
     required?: boolean;
     // (undocumented)
     role?: string;
+    tabIndex?: number;
 }
 
 // @public (undocumented)
@@ -48,6 +49,8 @@ export const EVENT_TYPES: readonly ["click", "dblclick", "contextmenu", "input",
 export interface EventMessage {
     // (undocumented)
     action: string;
+    collectionId?: Id;
+    itemKey?: string;
     nodeId: Id;
     payload?: EventPayload;
     prevent?: boolean;
@@ -178,6 +181,7 @@ interface Node_2 {
     class?: string;
     // (undocumented)
     collection?: Collection;
+    dir?: "ltr" | "rtl" | "auto";
     hidden?: boolean;
     // (undocumented)
     id: Id;
@@ -210,16 +214,9 @@ export type OutboundMessage = {
     v: number;
 } | ({
     t: "viewport";
-} & ViewportInfo) | {
+} & ViewportInfo) | ({
     t: "event";
-    nodeId: Id;
-    targetId?: Id;
-    type: string;
-    action: string;
-    value?: string;
-    prevent?: boolean;
-    payload?: EventPayload;
-} | {
+} & EventMessage) | {
     t: "fault";
     code: string;
     message: string;

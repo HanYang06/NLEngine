@@ -7,6 +7,24 @@
 
 NLFramework（简称 NL）是一个 UI 框架，引擎（`packages/engine`）是它的运行时核心。一棵树 + 四种更新方式：输入是可序列化的树，输出是 DOM。
 
+## 安装
+
+日常使用只装聚合入口：
+
+```bash
+npm i @hanyang06/nlframework
+```
+
+它会一并安装 `@hanyang06/protocol`、`@hanyang06/engine`、`@hanyang06/components-basic`、`@hanyang06/theme` 和 `@hanyang06/sdk`。根入口重导出 engine、基础组件、主题和 `Sdk`，并带 `sdk` / `protocol` 命名空间：
+
+```ts
+import "@hanyang06/nlframework/styles.css";
+import "@hanyang06/nlframework/themes/light.css";
+import { bindEvents, DomHost, Engine, Sdk, basicKinds } from "@hanyang06/nlframework";
+```
+
+每个原包仍可单独安装，依赖方向不变。完整子路径（engine / sdk / protocol / theme / components-basic / ssr）、样式和打包验收见 [聚合包 README](packages/nlframework/README.md)。
+
 ## 现在有什么
 
 **引擎**（`packages/engine`，运行时零依赖）
@@ -21,7 +39,7 @@ NLFramework（简称 NL）是一个 UI 框架，引擎（`packages/engine`）是
 **组件契约**（`schema/tree/kinds.json` → 生成）
 
 - 引擎带 18 个核心组件：`app` `column` `row` `grid` `list` `text` `button` `input` `textarea` `checkbox` `select` `image` `link` `radio` `spinner` `modal` `tabs` `tab`
-- `@hanyang06/components-basic` 带 4 个基础组件：`card` `item` `panel` `split`
+- `@hanyang06/components-basic` 带 10 个基础组件：`card` `item` `panel` `split` `table` `date` `popover` `drawer` `toast` `skeleton`
 - 引擎和 SDK 共用同一份字段类型；settings 里出现契约外字段，引擎当场报错
 - 业务组件由应用通过 `EngineOptions.kinds` 提供，样式自己带
 
@@ -66,17 +84,22 @@ npm run verify:notes # 高层层示例（createApp + Router）的端到端
 npm run verify:gallery # 组件展台 smoke（空页面必须失败）
 npm run verify:responsive # 三档视口 + 盒模型 + 容器查询
 npm run verify:foundation # 基础契约：载荷、焦点、a11y、slot/grid + axe
+npm run verify:a11y # 七个 app 入口 axe WCAG 2 A/AA 审计（0 违规）
+npm run verify:mobile # iPhone 13 WebKit / Pixel 5 Chromium 设备描述符模拟基线
+npm run verify:browsers # Firefox / WebKit 重跑 demo / foundation / notes / gallery 关键路径
 npm run verify:enter-leave # enter/leave 只触发目标节点的真浏览器回归
 npm run verify:composition # 文本类 kind 与 layout 子节点共存的真浏览器回归
 npm run verify:image # image 的 srcset/sizes/loading/fetch_priority 字段回归
 npm run verify:event-payload # relatedTargetId / pointerenter / pointerleave 回归
-npm run verify:pack # 把五个 TS 包 npm pack 成 tarball，装进干净工程验证 import / 类型 / CSS 导出
+npm run verify:pack # 把运行时包 npm pack 成 tarball，装进干净工程验证 import / 类型 / CSS 导出
 npm run verify:scaffold # 脚手架验收：tarball 装 create 包 → 生成 js/ts 工程 → 安装 → build → 真浏览器点一遍
-npm run verify:py  # Python 造树 → JS 引擎渲染，需要 Python ≥ 3.10（自动找 PATH / DSH 运行时，或用 NL_PYTHON 指定）
+npm run verify:py  # Python 造树 → JS 引擎渲染；并构建 wheel 在干净 venv 安装，需要 Python ≥ 3.10 与 uv（或 NL_PYTHON 指定解释器）
+npm run verify:ssr # SSR 示例：禁用 JS 读正文 + 启用 JS 普通 install 重建
+npm run ssr:build  # 生成 apps/ssr/dist/index.html（可配合 npm run demo 查看）
 npm run verify:all # 浏览器验收脚本顺序跑（NL_SKIP_PY=1 可跳过 Python）
 ```
 
-`verify` 系列依赖 `npm run build` 的产物；找不到浏览器时会以退出码 2 提示设置 `NL_BROWSER`。
+`verify` 系列依赖 `npm run build` 的产物；找不到浏览器时会以退出码 2 提示设置 `NL_BROWSER`。`verify:browsers` / `verify:mobile` 需要 Playwright 的 Firefox / WebKit：先跑 `node node_modules/playwright-core/cli.js install firefox webkit`，或设置 `NL_FIREFOX` / `NL_WEBKIT` 指向可执行文件（`NL_ENGINE=firefox|webkit` 也能单独把现有 verify 脚本换引擎跑）。
 
 浏览器 app 的 import map 需要同时映射 `@hanyang06/engine` 与 `@hanyang06/protocol`：引擎运行时从 protocol 读取共享事件表等值导出。
 
@@ -110,9 +133,11 @@ npm create nlframework@latest my-app -- --template ts --name my-app
 | `npm run lint` / `npm run format`                                       | ESLint / Prettier                                        |
 | `npm run demo`                                                          | 静态 demo 服务器（demo 与 gallery）                      |
 | `npm run verify`                                                        | 真浏览器端到端（demo 的功能与窗口化）                    |
-| `npm run verify:remote` / `verify:theme` / `verify:notes` / `verify:py` | 远程驱动 / 主题切换 / 高层层示例 / 跨语言                |
+| `npm run verify:remote` / `verify:theme` / `verify:notes` / `verify:py` | 远程驱动 / 主题切换 / 高层层示例 / 跨语言与 wheel 安装   |
 | `npm run verify:responsive`                                             | 响应式示例：390 / 900 / 1180 三档 + 盒模型 + 容器查询    |
 | `npm run verify:foundation`                                             | 基础契约真浏览器验收 + axe 0 critical                    |
+| `npm run verify:a11y` / `verify:mobile` / `verify:browsers`             | 七入口 axe 审计 / 设备模拟 / Firefox + WebKit 关键路径   |
+| `npm run verify:ssr` / `ssr:build`                                      | SSR 首屏 no-JS/JS 验收 / 生成静态示例页                  |
 | `npm run verify:pack`                                                   | 发布物验收：tarball 干净安装 + import / 类型 / CSS       |
 | `npm run verify:scaffold`                                               | 脚手架验收：生成 JS+Vite 工程并真浏览器走查              |
 | `npm run verify:all`                                                    | 浏览器验收脚本顺序跑（`NL_SKIP_PY=1` 跳过 Python）       |
@@ -139,9 +164,10 @@ packages/engine/        引擎（运行时零依赖）
   src/host-dom.ts       浏览器适配器
   styles/base.css       核心组件的基础样式
   test/                 单测
-packages/components-basic/  4 个基础组件与样式
+packages/components-basic/  10 个基础组件与样式
 packages/theme/         主题控制器、dark/light 与 tokens
 packages/sdk-ts/        SDK（造树 + 8 条消息 + 实验中的高层层）
+packages/nlframework/   聚合安装入口：重导出 + 子路径 + 合并样式
 packages/create-nlframework/  npm 脚手架（create 包 + 模板）
 packages/sdk-py/        Python 版 SDK
 apps/demo/              功能 demo
@@ -184,7 +210,7 @@ tools/                  gen-kinds / serve / verify* / shot / bench / nl / check-
 
 MIT，见 [LICENSE](LICENSE)：使用、修改、分发与二次开发都免费，保留版权与许可声明即可。
 
-发布与 npm 脚手架的当前进度见 [docs/status.md](docs/status.md)，待办与验收见 [docs/backlog.md](docs/backlog.md)，发布流程见 [docs/process/release.md](docs/process/release.md)，发布记录见 [GitHub Releases](https://github.com/HanYang06/NLFramework/releases)。五个运行时包也镜像在 GitHub Packages（需要 GitHub token），安装方式见 [docs/process/release.md](docs/process/release.md)。
+发布与 npm 脚手架的当前进度见 [docs/status.md](docs/status.md)，待办与验收见 [docs/backlog.md](docs/backlog.md)，发布流程见 [docs/process/release.md](docs/process/release.md)，发布记录见 [GitHub Releases](https://github.com/HanYang06/NLFramework/releases)。六个运行时包也镜像在 GitHub Packages（需要 GitHub token），安装方式见 [docs/process/release.md](docs/process/release.md)。
 
 ## 参与
 

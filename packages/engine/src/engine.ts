@@ -78,6 +78,11 @@ interface Instance {
   bound: Bound[];
 }
 
+interface EventIdentity {
+  collectionId: Id;
+  itemKey: string;
+}
+
 function sameValue(a: unknown, b: unknown): boolean {
   if (Object.is(a, b)) return true;
   if (a === null || b === null || typeof a !== "object" || typeof b !== "object") return false;
@@ -147,6 +152,8 @@ export class Engine {
   private bindIndex = new Map<string, Set<Id>>();
   private boundNodes = new Map<Id, Bound[]>();
   private collState = new Map<Id, Map<string, Instance>>();
+  /** 实例根 → 所属集合与条目 key；派发事件时沿祖先找最近的一条。 */
+  private instanceMeta = new Map<Id, EventIdentity>();
 
   constructor(opts: EngineOptions) {
     this.opts = opts;
@@ -646,7 +653,7 @@ export class Engine {
       if (bad)
         return { issues: [{ code: "path", message: "patch 路径不安全：" + path + "（" + bad + "）" }] };
     }
-    const patchable = new Set(["settings", "slot", "a11y", "class", "title", "hidden", "on"]);
+    const patchable = new Set(["settings", "slot", "a11y", "class", "title", "hidden", "dir", "on"]);
     for (const path of paths) {
       const parts = path.split(".");
       if (!patchable.has(parts[0]!)) {
@@ -758,6 +765,7 @@ export class Engine {
     this.teardownCurrent();
     this.store.clear();
     this.collState.clear();
+    this.instanceMeta.clear();
     this.collections.clear();
     this.bindIndex.clear();
     this.boundNodes.clear();
@@ -795,6 +803,7 @@ export class Engine {
     this.teardownCurrent();
     this.store.clear();
     this.collState.clear();
+    this.instanceMeta.clear();
     this.collections.clear();
     this.bindIndex.clear();
     this.boundNodes.clear();
@@ -1391,6 +1400,17 @@ export class Engine {
 
   // ---------- 事件 ----------
 
+  /** 最近一层拥有该节点的集合实例；不在任何实例里就是 undefined。 */
+  private eventIdentity(nodeId: Id): EventIdentity | undefined {
+    let rec = this.store.get(nodeId);
+    while (rec) {
+      const meta = this.instanceMeta.get(rec.node.id);
+      if (meta) return meta;
+      rec = rec.parent === null ? undefined : this.store.get(rec.parent);
+    }
+    return undefined;
+  }
+
   /** 返回 true 表示应用要求 preventDefault（宿主据此阻止原始事件） */
   dispatch(nodeId: Id, type: string, value?: string, payload?: EventPayload): boolean {
     const targetId = nodeId;
@@ -1402,6 +1422,7 @@ export class Engine {
     ) {
       return false;
     }
+    const identity = this.eventIdentity(targetId);
     let cur = this.store.get(nodeId);
     let prevented = false;
     const bubbles = !OWN_TARGET_ONLY_EVENTS.has(type);
@@ -1413,6 +1434,7 @@ export class Engine {
         const event: EventMessage = {
           nodeId: handlerId,
           targetId,
+          ...(identity ? { collectionId: identity.collectionId, itemKey: identity.itemKey } : {}),
           type,
           action: spec.action,
           ...(value !== undefined ? { value } : {}),
@@ -1742,6 +1764,7 @@ export class Engine {
       if (!inst || inst.templateName !== tplName) {
         if (inst) this.removeSubtree(inst.rootId);
         inst = this.instantiate(collRec, tpl, tplName, item);
+        this.instanceMeta.set(inst.rootId, { collectionId: collRec.node.id, itemKey: key });
         created.push(inst);
       } else {
         for (const b of inst.bound) {
@@ -1906,6 +1929,7 @@ export class Engine {
     for (const gone of this.store.removeSubtree(id)) {
       this.collections.delete(gone);
       this.collState.delete(gone);
+      this.instanceMeta.delete(gone);
       this.pageStates.delete(gone);
       this.unregisterBinds(gone);
     }

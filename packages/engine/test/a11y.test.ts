@@ -275,3 +275,31 @@ describe("A11y 校验状态（P9-06）", () => {
     expect(ok.engine.node(id(2))!.a11y).toBeUndefined();
   });
 });
+
+describe("a11y.tabIndex", () => {
+  it("整数 tabIndex 落到 tabindex，patch 可改可移除", () => {
+    const { container, engine, faults } = setup(
+      doc([{ id: id(2), kind: "column", order: 10, a11y: { role: "main", tabIndex: 0 } }]),
+    );
+    expect(faults).toEqual([]);
+    const el = byId(container, id(2))!;
+    expect(el.attrs.get("role")).toBe("main");
+    expect(el.attrs.get("tabindex")).toBe("0");
+    engine.patch(id(2), { "a11y.tabIndex": -1 });
+    expect(el.attrs.get("tabindex")).toBe("-1");
+    engine.patch(id(2), {}, ["a11y.tabIndex"]);
+    expect(el.attrs.get("tabindex")).toBeUndefined();
+  });
+
+  it("非整数 tabIndex 报 fault，整条 patch 不改旧值", () => {
+    const { container, engine, faults } = setup(
+      doc([{ id: id(2), kind: "column", order: 10, a11y: { tabIndex: 0 } }]),
+    );
+    const before = faults.length;
+    engine.patch(id(2), { "a11y.tabIndex": 1.5 });
+    expect(faults.length).toBeGreaterThan(before);
+    expect(faults.join("|")).toContain("a11y.tabIndex");
+    expect(engine.node(id(2))!.a11y?.tabIndex).toBe(0);
+    expect(byId(container, id(2))!.attrs.get("tabindex")).toBe("0");
+  });
+});

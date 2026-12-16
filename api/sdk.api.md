@@ -20,11 +20,15 @@ export class App {
     // (undocumented)
     go(name: string, params?: Record<string, string>): Promise<Handle>;
     // (undocumented)
-    goPath(path: string): Promise<Handle>;
+    goPath(path: string): Promise<RouteResult>;
+    // (undocumented)
+    readonly initial: string | PageDefinition | undefined;
+    readonly ready: Promise<RouteResult> | null;
     // (undocumented)
     readonly router: Router;
     // (undocumented)
     readonly shell: ShellHandle;
+    start(initial?: string | PageDefinition): Promise<RouteResult>;
     // (undocumented)
     readonly ui: Ui;
 }
@@ -33,6 +37,7 @@ export class App {
 export interface AppOptions {
     // (undocumented)
     fallback?: PageDefinition;
+    initial?: string | PageDefinition;
     // (undocumented)
     routes: readonly PageDefinition[];
     // (undocumented)
@@ -48,6 +53,15 @@ export function attachSdk(sdk: Sdk, socket: SdkSocket, opts?: AttachSdkOptions):
 export interface AttachSdkOptions {
     reinstall?: () => void;
 }
+
+// @public
+export function bindDocumentHead(router: Router, target: DocumentHeadTarget): DocumentHeadBinding;
+
+// @public
+export function bindRouterHistory(router: Router, target: HistoryTarget, options?: HistoryOptions): HistoryBinding;
+
+// @public
+export function bindRouteTransitions(router: Router, target: RouteTransitionTarget, options?: RouteTransitionOptions): RouteTransitionBinding;
 
 // @public (undocumented)
 export type Breakpoint = "sm" | "md" | "lg";
@@ -145,6 +159,14 @@ export function definePackage(init: {
 export function definePage(def: PageDefinition): PageDefinition;
 
 // @public (undocumented)
+export interface DocumentHeadBinding {
+    stop(): void;
+}
+
+// @public
+export type DocumentHeadTarget = Pick<Document, "title" | "head" | "createElement">;
+
+// @public (undocumented)
 export type Down = OutboundMessage;
 
 // Warning: (ae-forgotten-export) The symbol "FormHandle" needs to be exported by the entry point index.d.ts
@@ -223,6 +245,25 @@ export interface HandleHost {
 }
 
 // @public (undocumented)
+export interface HistoryBinding {
+    readonly ready: Promise<RouteResult>;
+    stop(): void;
+}
+
+// @public (undocumented)
+export type HistoryMode = "hash" | "path";
+
+// @public (undocumented)
+export interface HistoryOptions {
+    base?: string;
+    mode?: HistoryMode;
+    onError?: (error: unknown) => void;
+}
+
+// @public
+export type HistoryTarget = Pick<Window, "location" | "history" | "addEventListener" | "removeEventListener">;
+
+// @public (undocumented)
 export const layoutComponents: {
     Page: ComponentDefinition<unknown, PageHandle>;
     Section: ComponentDefinition<unknown, SectionHandle>;
@@ -271,6 +312,7 @@ export const PageDef: ComponentDefinition<unknown, PageHandle>;
 export interface PageDefinition {
     // (undocumented)
     readonly component?: ComponentDefinition;
+    readonly head?: PageHead;
     // (undocumented)
     readonly load?: () => Promise<ComponentDefinition>;
     // (undocumented)
@@ -288,6 +330,28 @@ export interface PageEntry {
     readonly title: string;
 }
 
+// @public
+export interface PageHead {
+    // (undocumented)
+    canonical?: RouteHeadValue;
+    // (undocumented)
+    description?: RouteHeadValue;
+    meta?: Readonly<Record<string, RouteHeadValue>>;
+    // (undocumented)
+    title?: RouteHeadValue;
+}
+
+// @public (undocumented)
+export type RouteHeadValue = string | ((params: Record<string, string>) => string | undefined);
+
+// @public (undocumented)
+export interface RouteMatch {
+    // (undocumented)
+    readonly page: PageDefinition;
+    // (undocumented)
+    readonly params: Record<string, string>;
+}
+
 // @public (undocumented)
 export class Router {
     constructor(ui: Ui, outlet: Outlet, pages: readonly PageDefinition[], fallback?: PageDefinition | undefined);
@@ -296,11 +360,30 @@ export class Router {
     // (undocumented)
     go(name: string, params?: Record<string, string>): Promise<Handle>;
     // (undocumented)
-    goPath(path: string): Promise<Handle>;
+    goPath(path: string): Promise<RouteResult>;
     install(active?: PageDefinition): void;
-    // (undocumented)
-    onChange(cb: (state: RouteState | null) => void): void;
+    onChange(cb: (state: RouteState | null) => void): () => void;
+    resolve(path: string): RouteMatch | null;
+    start(target?: string | PageDefinition): Promise<RouteResult>;
 }
+
+// @public
+export type RouteResult = {
+    readonly matched: true;
+    readonly usedFallback: false;
+    readonly state: RouteState;
+    readonly handle: Handle;
+} | {
+    readonly matched: false;
+    readonly usedFallback: true;
+    readonly state: RouteState;
+    readonly handle: Handle;
+} | {
+    readonly matched: false;
+    readonly usedFallback: false;
+    readonly state: null;
+    readonly handle: null;
+};
 
 // @public (undocumented)
 export interface RouteState {
@@ -310,6 +393,23 @@ export interface RouteState {
     // (undocumented)
     readonly params: Record<string, string>;
 }
+
+// @public (undocumented)
+export interface RouteTransitionBinding {
+    stop(): void;
+}
+
+// @public (undocumented)
+export interface RouteTransitionOptions {
+    announce?: false | "polite" | "assertive";
+    announceText?: (state: RouteState) => string;
+    focus?: boolean;
+    focusSelector?: string;
+    scroll?: boolean;
+}
+
+// @public
+export type RouteTransitionTarget = Pick<Window, "document" | "scrollTo">;
 
 // Warning: (ae-forgotten-export) The symbol "SdkBuilders" needs to be exported by the entry point index.d.ts
 //
@@ -413,6 +513,8 @@ export class Sdk {
 export interface SdkEvent {
     // (undocumented)
     action: string;
+    collectionId?: string;
+    itemKey?: string;
     // (undocumented)
     nodeId: string;
     // (undocumented)
@@ -437,6 +539,7 @@ export interface SdkNode {
     class?: string;
     // (undocumented)
     collection?: Collection;
+    dir?: "ltr" | "rtl" | "auto";
     // (undocumented)
     hidden?: boolean;
     // (undocumented)
@@ -563,7 +666,7 @@ export type Up = InboundMessage;
 //
 // dist/components/layout.d.ts:35:5 - (ae-forgotten-export) The symbol "PageHandle" needs to be exported by the entry point index.d.ts
 // dist/components/layout.d.ts:36:5 - (ae-forgotten-export) The symbol "SectionHandle" needs to be exported by the entry point index.d.ts
-// dist/index.d.ts:41:5 - (ae-forgotten-export) The symbol "SettingsOf" needs to be exported by the entry point index.d.ts
+// dist/index.d.ts:47:5 - (ae-forgotten-export) The symbol "SettingsOf" needs to be exported by the entry point index.d.ts
 
 // (No @packageDocumentation comment for this package)
 

@@ -1,0 +1,64 @@
+{
+  "name": "@hanyang06/nlframework",
+  "version": "0.1.0-alpha.3",
+  "license": "MIT",
+  "description": "NLFramework 的聚合入口：一次安装拿到协议、引擎、基础组件、主题和 SDK",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./engine": {
+      "types": "./dist/engine.d.ts",
+      "default": "./dist/engine.js"
+    },
+    "./sdk": {
+      "types": "./dist/sdk.d.ts",
+      "default": "./dist/sdk.js"
+    },
+    "./protocol": {
+      "types": "./dist/protocol.d.ts",
+      "default": "./dist/protocol.js"
+    },
+    "./theme": {
+      "types": "./dist/theme.d.ts",
+      "default": "./dist/theme.js"
+    },
+    "./components-basic": {
+      "types": "./dist/components-basic.d.ts",
+      "default": "./dist/components-basic.js"
+    },
+    "./ssr": {
+      "types": "./dist/ssr.d.ts",
+      "default": "./dist/ssr.js"
+    },
+    "./styles.css": "./styles.css",
+    "./themes/light.css": "./styles/themes/light.css",
+    "./themes/dark.css": "./styles/themes/dark.css"
+  },
+  "files": [
+    "dist",
+    "styles.css",
+    "styles",
+    "README.md",
+    "LICENSE"
+  ],
+  "dependencies": {
+    "@hanyang06/protocol": "0.1.0-alpha.3",
+    "@hanyang06/engine": "0.1.0-alpha.3",
+    "@hanyang06/components-basic": "0.1.0-alpha.3",
+    "@hanyang06/theme": "0.1.0-alpha.3",
+    "@hanyang06/sdk": "0.1.0-alpha.3"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/HanYang06/NLFramework.git",
+    "directory": "packages/nlframework"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

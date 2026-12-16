@@ -49,6 +49,30 @@ await runScript("responsive", async ({ browser, check }) => {
         box.grow === "1",
       JSON.stringify(box),
     );
+    const rtl = await page.evaluate(() => {
+      const row = document.querySelector(".resp-rtl");
+      const boxes = row ? [...row.querySelectorAll(".resp-rtl-box")] : [];
+      const first = boxes[0]?.getBoundingClientRect();
+      const second = boxes[1]?.getBoundingClientRect();
+      return row && first && second && boxes[0]
+        ? {
+            dir: row.getAttribute("dir"),
+            direction: getComputedStyle(row).direction,
+            inherited: getComputedStyle(boxes[0]).direction,
+            firstLeft: first.left,
+            secondLeft: second.left,
+          }
+        : null;
+    });
+    check(
+      "RTL：dir 落成属性、方向继承，首个 flex 项排到右侧",
+      rtl !== null &&
+        rtl.dir === "rtl" &&
+        rtl.direction === "rtl" &&
+        rtl.inherited === "rtl" &&
+        rtl.firstLeft > rtl.secondLeft,
+      JSON.stringify(rtl),
+    );
     await page.screenshot({ path: "apps/responsive/shot-wide.png" });
 
     await page.setViewportSize({ width: 900, height: 800 });

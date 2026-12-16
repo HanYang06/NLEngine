@@ -22,6 +22,12 @@ describe("树格式", () => {
     });
   }
 
+  it("dir 受 schema 约束", () => {
+    const base = { id: "a".repeat(16), kind: "column" };
+    for (const dir of ["ltr", "rtl", "auto"]) expect(validate({ ...base, dir }), dir).toBe(true);
+    expect(validate({ ...base, dir: "sideways" })).toBe(false);
+  });
+
   it("带契约外字段的节点会被 schema 拒绝", () => {
     const bad = { id: "0".repeat(16), kind: "column", nope: 1 };
     expect(validate(bad)).toBe(false);
@@ -52,6 +58,14 @@ describe("树格式", () => {
       }),
     ).toBe(true);
     expect(validate({ ...base, a11y: { live: "loud" } })).toBe(false);
+  });
+
+  it("a11y.tabIndex 受 schema 约束为整数", () => {
+    const base = { id: "a".repeat(16), kind: "column" };
+    expect(validate({ ...base, a11y: { tabIndex: 0 } })).toBe(true);
+    expect(validate({ ...base, a11y: { tabIndex: -1 } })).toBe(true);
+    expect(validate({ ...base, a11y: { tabIndex: 1.5 } })).toBe(false);
+    expect(validate({ ...base, a11y: { tabIndex: "0" } })).toBe(false);
   });
 
   it("a11y.level 受 schema 约束为 1–6 的整数", () => {

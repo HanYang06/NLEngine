@@ -33,11 +33,7 @@ beforeEach(() => {
       "packages/create-nlframework/templates/" + template + "/package.json",
       JSON.stringify({
         dependencies: {
-          "@hanyang06/protocol": VERSION,
-          "@hanyang06/engine": VERSION,
-          "@hanyang06/components-basic": VERSION,
-          "@hanyang06/theme": VERSION,
-          "@hanyang06/sdk": VERSION,
+          "@hanyang06/nlframework": VERSION,
         },
       }),
     );
@@ -64,9 +60,11 @@ describe("发布版本检查", () => {
   it("模板依赖版本漂移会报错", () => {
     const file = join(root, "packages/create-nlframework/templates/ts/package.json");
     const pkg = JSON.parse(readFileSync(file, "utf8"));
-    pkg.dependencies["@hanyang06/sdk"] = "0.1.0-alpha.1";
+    pkg.dependencies["@hanyang06/nlframework"] = "0.1.0-alpha.1";
     writeFileSync(file, JSON.stringify(pkg));
-    expect(checkRelease(root, "v" + VERSION).errors.join("\n")).toContain("模板的 @hanyang06/sdk 版本");
+    expect(checkRelease(root, "v" + VERSION).errors.join("\n")).toContain(
+      "模板的 @hanyang06/nlframework 版本",
+    );
   });
 
   it("脚手架 VERSION 常量漂移会报错", () => {
@@ -77,8 +75,18 @@ describe("发布版本检查", () => {
   it("模板缺少 @hanyang06 依赖会报错", () => {
     const file = join(root, "packages/create-nlframework/templates/js/package.json");
     const pkg = JSON.parse(readFileSync(file, "utf8"));
-    delete pkg.dependencies["@hanyang06/theme"];
+    delete pkg.dependencies["@hanyang06/nlframework"];
     writeFileSync(file, JSON.stringify(pkg));
-    expect(checkRelease(root, "v" + VERSION).errors.join("\n")).toContain("js 模板缺少依赖 @hanyang06/theme");
+    expect(checkRelease(root, "v" + VERSION).errors.join("\n")).toContain(
+      "js 模板缺少聚合依赖 @hanyang06/nlframework",
+    );
+  });
+
+  it("模板直接依赖子包会报错，聚合入口是唯一 scoped 依赖", () => {
+    const file = join(root, "packages/create-nlframework/templates/js/package.json");
+    const pkg = JSON.parse(readFileSync(file, "utf8"));
+    pkg.dependencies["@hanyang06/theme"] = VERSION;
+    writeFileSync(file, JSON.stringify(pkg));
+    expect(checkRelease(root, "v" + VERSION).errors.join("\n")).toContain("模板应只依赖聚合入口");
   });
 });

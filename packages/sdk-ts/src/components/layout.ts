@@ -16,7 +16,8 @@ export const PageDef = defineComponent<unknown, PageHandle>({
     const root = ui.column({ class: "nl-page" });
     const header = ui.row({ class: "nl-page__header" }).addTo(root);
     const body = ui.row({ class: "nl-page__body" }).addTo(root);
-    const main = ui.column({ class: "nl-page__main" }).addTo(body);
+    // main 是纵向滚动区，必须可键盘聚焦；带上 main landmark 给读屏导航。
+    const main = ui.column({ class: "nl-page__main", a11y: { role: "main", tabIndex: 0 } }).addTo(body);
     const aside = ui.column({ class: "nl-page__aside" }).addTo(body);
     const footer = ui.row({ class: "nl-page__footer" }).addTo(root);
     return Object.assign(root, { header, main, aside, footer });

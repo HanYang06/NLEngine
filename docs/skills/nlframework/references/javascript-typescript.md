@@ -15,6 +15,8 @@ npm run dev
 
 ## 加进已有项目
 
+不想逐包挑的话，直接装聚合入口：`npm i @hanyang06/nlframework`。它一次带上五个运行时包，子路径 `@hanyang06/nlframework/engine` 等镜像原包完整 API。下面的示例仍按原包路径写，两种安装方式都可用。
+
 ```bash
 npm i @hanyang06/engine @hanyang06/sdk @hanyang06/protocol
 npm i @hanyang06/components-basic @hanyang06/theme   # 用基础组件或主题时
@@ -24,7 +26,7 @@ npm i @hanyang06/components-basic @hanyang06/theme   # 用基础组件或主题�
 
 ```ts
 import "@hanyang06/engine/styles.css";
-import "@hanyang06/components-basic/styles.css"; // 用 card / item / panel / split 时
+import "@hanyang06/components-basic/styles.css"; // 用基础组件包（card / item / panel / split / table / date / popover / drawer / toast / skeleton）时
 import "@hanyang06/theme/themes/light.css"; // 不用主题可删
 ```
 
@@ -78,7 +80,7 @@ sdk.onEvent((event) => {
 - `sdk.install(doc)` 装上第一棵树；之后用 `sdk.data` / `sdk.patch` 更新，不要每次重新 `install`。
 - `bindEvents(container, engine, host)` 必须传 `host`；否则输入法合成保护不生效。
 - `observeResize(container, engine)` 让滚动容器把几何回流给外面（窗口化列表需要）；`observeViewport(engine)` 可选。
-- 只有用 `card` / `item` / `panel` / `split` 才需要 `basicKinds` 与 `components-basic`；不用时删掉对应 import、CSS 和 `kinds` 参数。
+- 只有用基础组件包（card / item / panel / split / table / date / popover / drawer / toast / skeleton）才需要 `basicKinds` 与 `components-basic`；不用时删掉对应 import、CSS 和 `kinds` 参数。
 
 ## 树与布局
 
@@ -182,13 +184,13 @@ sdk.activate(about.id); // 换页；未激活的页面不建 DOM，切回来复�
 
 ## 其它常用更新
 
-| 调用                                                                                             | 作用                                                              |
-| ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
-| `sdk.data(patch)`                                                                                | 改数据，列表按 `key` 复用                                         |
-| `sdk.patch(at, set, unset?)`                                                                     | 改一个节点的 settings / slot / a11y / class / title / hidden / on |
-| `sdk.replace(at, node)`                                                                          | 局部树替换，`node.id` 必须等于 `at`                               |
-| `sdk.insert(parent, node, before?)` / `sdk.move(at, parent, order?, before?)` / `sdk.remove(at)` | 结构变化                                                          |
-| `sdk.activate(pageId)` / `sdk.focus(at)` / `sdk.scrollTo(at, x, y)`                              | 换页 / 聚焦 / 滚动                                                |
+| 调用                                                                                             | 作用                                                                    |
+| ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| `sdk.data(patch)`                                                                                | 改数据，列表按 `key` 复用                                               |
+| `sdk.patch(at, set, unset?)`                                                                     | 改一个节点的 settings / slot / a11y / class / title / hidden / dir / on |
+| `sdk.replace(at, node)`                                                                          | 局部树替换，`node.id` 必须等于 `at`                                     |
+| `sdk.insert(parent, node, before?)` / `sdk.move(at, parent, order?, before?)` / `sdk.remove(at)` | 结构变化                                                                |
+| `sdk.activate(pageId)` / `sdk.focus(at)` / `sdk.scrollTo(at, x, y)`                              | 换页 / 聚焦 / 滚动                                                      |
 
 更新方式的选择与回退规则见 [update-and-fallback.md](../../../design/update-and-fallback.md)。
 
@@ -209,5 +211,5 @@ sdk.activate(about.id); // 换页；未激活的页面不建 DOM，切回来复�
 - [ ] 调用了 `bindEvents(container, engine, host)` 与 `observeResize(container, engine)`。
 - [ ] 第一棵树用 `sdk.install(sdk.document(root, { data? }))`；后续用 `data` / `patch`，没有反复 install。
 - [ ] 接上了 `sdk.onFault`；事件 action 对得上。
-- [ ] 没有 `innerHTML`、HTML 字符串或对 DOM 的直接操作（宿主适配器除外）。
+- [ ] 没有 `innerHTML`、HTML 字符串或对 DOM 的直接操作（宿主与 SSR 适配器除外；SSR 只序列化 Engine 已渲染的结构）。
 - [ ] 未知 kind / 字段没有凭感觉写；用到的字段在 [SKILL.md](../SKILL.md) 的 kind 表或契约里。

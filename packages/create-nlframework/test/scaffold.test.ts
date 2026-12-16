@@ -93,6 +93,13 @@ describe("suggestProjectName", () => {
     expect(suggestProjectName("My App!")).toBe("my-app");
     expect(suggestProjectName("___")).toBe(DEFAULT_TARGET);
   });
+
+  it("大量连字符不会触发多项式回溯，裁剪结果仍按 214 截断", () => {
+    const result = suggestProjectName("a" + "-".repeat(30000) + "b");
+    expect(result).toHaveLength(214);
+    expect(result.startsWith("a")).toBe(true);
+    expect(result.endsWith("-")).toBe(true);
+  });
 });
 
 describe("scaffold", () => {
@@ -119,7 +126,8 @@ describe("scaffold", () => {
 
     const generatedPkg = JSON.parse(readFileSync(join(result.directory, "package.json"), "utf8"));
     expect(generatedPkg.name).toBe("my-app");
-    expect(generatedPkg.dependencies["@hanyang06/engine"]).toBe(VERSION);
+    expect(Object.keys(generatedPkg.dependencies)).toEqual(["@hanyang06/nlframework"]);
+    expect(generatedPkg.dependencies["@hanyang06/nlframework"]).toBe(VERSION);
     expect(generatedPkg.devDependencies.vite).toBeTruthy();
     for (const rel of result.files.filter(
       (f) => f.endsWith(".js") || f.endsWith(".json") || f.endsWith(".html"),

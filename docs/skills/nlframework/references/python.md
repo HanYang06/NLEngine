@@ -4,7 +4,7 @@ Python 端只做三件事：造节点、组装树文档、生成和接收 JSON �
 
 ## 安装状态（先看）
 
-- 当前包名 `nl-sdk`、版本 `0.0.1`，**还没有发布到 PyPI**。不要生成 `pip install nl-sdk` 并当成可用命令。
+- 当前包名 `nl-sdk`、版本 `0.0.1`、MIT，**还没有发布到 PyPI**；不要把 `pip install nl-sdk` 当可用命令。本地可 `cd packages/sdk-py && uv build && python -m pip install dist/nl_sdk-0.0.1-py3-none-any.whl`。
 - 在 NLFramework 仓库里用 `packages/sdk-py`：
 
 ```bash
@@ -79,7 +79,7 @@ send(sdk.data({"todos": todos}))
 
 - 绑定路径在列表模板里写 `item.title`，普通节点直接写 `profile.name`。
 - 单字段更新用 `sdk.patch(node_id, {"settings.text": "…"})`；改 `value` / `checked` 用 `settings.value` / `settings.checked`。
-- Python 0.0.1 的 `node()` 不识别 `hidden`（会掉进 settings）；`class` 是 Python 关键字，需要这么传：`sdk.node("text", **{"class": "title"}, text="Hi")`。
+- `class` 是 Python 关键字，需要这么传：`sdk.node("text", **{"class": "title"}, text="Hi")`；`hidden`、`dir` 等节点字段照常传。
 
 ## 版本、resync 与视口（0.0.1 的坑）
 
@@ -99,7 +99,9 @@ sdk.on_resync(on_resync)
 ## API 一览（0.0.1）
 
 ```text
+sdk.<kind>(**fields)                         # BUILDER_NAMES 名单里的每个 kind：app/button/…/textarea
 sdk.node(kind, /, **fields)                 # kind 只能按位置传；settings 字段平铺
+sdk.stack(children)                         # 返回 order 为 10、20、30… 的新列表，不改原节点
 sdk.collection(source=, key=, templates=, select=?, window=?)
 sdk.document(root, pages=?, active="", data=?)
 sdk.window_slice(items, offset=, viewport=, item_height=, overscan=3)
@@ -109,7 +111,7 @@ sdk.data(patch); sdk.activate(page); sdk.focus(at); sdk.scroll_to(at, x, y)
 sdk.receive(msg); sdk.on_event(fn); sdk.on_fault(fn); sdk.on_resync(fn); sdk.on_geometry(fn)
 ```
 
-`node(kind, ...)` 的 `kind` 是位置参数专用（因为 `text` 这个 kind 有一个 settings 字段也叫 `kind`）。Python 没有 `stack`、没有 per-kind 生成方法、没有 `Handle` / `Ui` / `App` / `Router`；`window` 的配置仍用树字段 `window={"itemHeight": 40}`，而 `window_slice` 的参数是 `item_height=40`。
+每个 core + basic kind 都有同名构建器（`sdk.text(...)` 等，`BUILDER_NAMES` 是完整名单）；`sdk.stack(children)` 返回按 10、20… 排好 `order` 的新列表。`node(kind, ...)` 的 `kind` 是位置参数专用（因为 `text` 这个 kind 有一个 settings 字段也叫 `kind`）。Python 没有 `Handle` / `Ui` / `App` / `Router`；`window` 的配置仍用树字段 `window={"itemHeight": 40}`，而 `window_slice` 的参数是 `item_height=40`。
 
 ## 浏览器端最小接线（JS，只需一次）
 
@@ -128,12 +130,12 @@ bindEvents(container, engine, host);
 observeResize(container, engine);
 ```
 
-如果树里用了 `card` / `item` / `panel` / `split`，在这段之前安装 `@hanyang06/components-basic`，引入 `basicKinds` 并把它作为 `kinds` 传给 `Engine`，同时引它的 CSS；其余与 JS/TS 篇章相同。
+如果树里用了基础组件（card / item / panel / split / table / date / popover / drawer / toast / skeleton），在这段之前安装 `@hanyang06/components-basic`，引入 `basicKinds` 并把它作为 `kinds` 传给 `Engine`，同时引它的 CSS；其余与 JS/TS 篇章相同。
 
 ## 目前不支持 / 不要假设
 
 - 不能在 Python 里直接渲染 DOM 或计算布局；不要把 Python SDK 当作 UI 框架使用。
-- 没有 `on_viewport`、`stack`、per-kind 构建器、`Handle` 等高层面；这版只做协议客户端。
+- 没有 `on_viewport` / `breakpointOf`，也没有 `Handle` 等 TypeScript 高层；这版只做协议客户端。
 - Python SDK 不在客户端校验 settings：字段拼错会一路进 settings，最后由浏览器端 Engine 报 `fault`。所以必须接上 `sdk.on_fault`。
 - `sdk.window_slice` 的 `items` 是完整数组，只返回 `{total, offset, items}`；数据更新仍然走 `sdk.data`。
 
