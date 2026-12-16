@@ -23,6 +23,12 @@ export interface Host {
   destroy(el: El): void;
   /** 读当前值（输入框用） */
   readValue?(el: El): string | null;
+  /** 仅 hydration 认领既有 DOM 时读取：按 data-nl-id 在 root 下找回元素 */
+  claim?(root: El, id: string): El | null;
+  /** 仅 hydration 结构校验/part 认领时读 attribute */
+  getAttr?(el: El, name: string): string | null;
+  /** 仅 hydration 认领 kind 内部 part；选择器限 tag / .class / tag.class */
+  query?(root: El, selector: string): El | null;
   /**
    * 写「活属性」：value / checked 这类必须走 property。
    * 写成 attribute 只会改默认值，用户输入之后就不生效了。

@@ -42,6 +42,8 @@ export class DomHost implements Host {
     // (undocumented)
     activeElement(): El | null;
     // (undocumented)
+    claim(root: El, id: string): El | null;
+    // (undocumented)
     clear(el: El): void;
     // (undocumented)
     contains(root: El, target: El): boolean;
@@ -59,6 +61,8 @@ export class DomHost implements Host {
     // (undocumented)
     focus(el: El): void;
     // (undocumented)
+    getAttr(el: El, name: string): string | null;
+    // (undocumented)
     insert(parent: El, child: El, before: El | null): void;
     // (undocumented)
     isComposing(el: El): boolean;
@@ -67,6 +71,8 @@ export class DomHost implements Host {
     markComposing(el: Element, on: boolean): void;
     // (undocumented)
     next(el: El): El | null;
+    // (undocumented)
+    query(root: El, selector: string): El | null;
     // (undocumented)
     readValue(el: El): string | null;
     // (undocumented)
@@ -116,6 +122,7 @@ export class Engine {
     get currentPage(): Id | null;
     dispatch(nodeId: Id, type: string, value?: string, payload?: EventPayload): boolean;
     focus(at: Id): void;
+    hydrate(doc: TreeDocument): boolean;
     insert(parent: Id, node: Node_2, before?: Id): void;
     // (undocumented)
     install(doc: TreeDocument): void;
@@ -179,7 +186,7 @@ export { EventType }
 export const fallbackKind: Kind;
 
 // @public
-export type FaultCode = "kind" | "settings" | "collection" | "bind" | "move" | "page" | "tree" | "runtime" | "stale" | "path" | "protocol" | "event";
+export type FaultCode = "kind" | "settings" | "collection" | "bind" | "move" | "page" | "tree" | "runtime" | "stale" | "path" | "protocol" | "event" | "hydration";
 
 // @public (undocumented)
 export interface Handle {
@@ -193,6 +200,7 @@ export interface Handle {
 // @public (undocumented)
 export interface Host {
     activeElement?(): El | null;
+    claim?(root: El, id: string): El | null;
     // (undocumented)
     clear(el: El): void;
     contains?(root: El, target: El): boolean;
@@ -206,11 +214,13 @@ export interface Host {
     first(el: El): El | null;
     // (undocumented)
     focus?(el: El): void;
+    getAttr?(el: El, name: string): string | null;
     // (undocumented)
     insert(parent: El, child: El, before: El | null): void;
     isComposing?(el: El): boolean;
     isConnected?(el: El): boolean;
     next(el: El): El | null;
+    query?(root: El, selector: string): El | null;
     readValue?(el: El): string | null;
     // (undocumented)
     remove(parent: El, child: El): void;
@@ -246,6 +256,7 @@ export interface Kind {
     destroy?(ctx: KindCtx, h: Handle): void;
     // Warning: (ae-forgotten-export) The symbol "SettingType" needs to be exported by the entry point index.d.ts
     readonly fields?: Record<string, SettingType>;
+    hydrate?(ctx: KindCtx, el: El): Handle | null;
     mounted?(ctx: KindCtx, h: Handle): void;
     // (undocumented)
     update(ctx: KindCtx, h: Handle): void;
@@ -275,6 +286,8 @@ export interface KindDefinition {
     destroy?(ctx: KindCtx, h: Handle): void;
     // (undocumented)
     fields?: Record<string, SettingType>;
+    // (undocumented)
+    hydrate?(ctx: KindCtx, el: El): Handle | null;
     // (undocumented)
     mounted?(ctx: KindCtx, h: Handle): void;
     // (undocumented)

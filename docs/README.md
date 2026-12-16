@@ -77,6 +77,7 @@
 | [design/tech-stack.md](design/tech-stack.md)                   | 依赖边界：借什么、写什么、为什么。                                    |
 | [design/first-paint.md](design/first-paint.md)                 | 首屏优化的设计稿，未实现。                                            |
 | [design/ssr.md](design/ssr.md)                                 | SSR 与单一表示的边界，第一阶段已落地。                                |
+| [design/hydration.md](design/hydration.md)                     | Hydration：认领服务端 DOM 的边界、状态保留、fault/回退与限制。        |
 | [reference/static-tree.md](reference/static-tree.md)           | 构建期静态 tree：buildStaticTree、validateTreeDocument 与稳定性边界。 |
 
 ### process/ — 流程与约定

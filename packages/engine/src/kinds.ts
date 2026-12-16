@@ -21,6 +21,11 @@ export interface Kind {
   mounted?(ctx: KindCtx, h: Handle): void;
   /** 卸载时释放组件自己的资源（监听、RAF、ResizeObserver 等）。 */
   destroy?(ctx: KindCtx, h: Handle): void;
+  /**
+   * 接管服务端已渲染的既有 DOM（hydration）。el 是按 data-nl-id 找到的该节点根元素。
+   * 返回 null 表示不支持/结构不匹配；Engine 会记 hydration fault 并完整回退 install。
+   */
+  hydrate?(ctx: KindCtx, el: El): Handle | null;
   /** 自定义 kind 的 settings 契约；核心 kind 用生成表。 */
   readonly fields?: Record<string, SettingType>;
 }
@@ -189,6 +194,18 @@ interface ComposedOptions {
   extra?: (ctx: KindCtx, h: Handle) => void;
 }
 
+function plainHydrate(ctx: KindCtx, el: El): Handle | null {
+  if (ctx.host.getAttr?.(el, "data-kind") !== ctx.node.kind) return null;
+  return { el, container: el, parts: {} };
+}
+
+function textHydrate(ctx: KindCtx, el: El, className: string): Handle | null {
+  if (ctx.host.getAttr?.(el, "data-kind") !== ctx.node.kind) return null;
+  const text = ctx.host.query?.(el, "." + className) ?? null;
+  if (!text) return null;
+  return { el, container: el, parts: { text } };
+}
+
 function composed(tag: string, base: string, defs: PartDef[], opt: ComposedOptions = {}): Kind {
   return {
     create({ host }) {
@@ -203,6 +220,9 @@ function composed(tag: string, base: string, defs: PartDef[], opt: ComposedOptio
       }
       const container = opt.container ? (parts[opt.container] ?? el) : el;
       return { el, container, parts };
+    },
+    hydrate(ctx, el) {
+      return defs.length === 0 ? plainHydrate(ctx, el) : null;
     },
     update(ctx, h) {
       applyCommon(ctx, h, base);
@@ -234,6 +254,7 @@ const grid: Kind = {
     const el = host.create("div");
     return { el, container: el, parts: {} };
   },
+  hydrate: plainHydrate,
   update(ctx, h) {
     applyCommon(ctx, h, "nl-grid");
     const { host, node } = ctx;
@@ -268,6 +289,9 @@ const textKind: Kind = {
     const el = host.create("span");
     return withTextPart(host, el, "nl-text__label");
   },
+  hydrate(ctx, el) {
+    return textHydrate(ctx, el, "nl-text__label");
+  },
   update(ctx, h) {
     applyCommon(ctx, h, "nl-text");
     ctx.host.setAttr(h.el, "data-variant", str(ctx.node, "kind", "body"));
@@ -280,6 +304,9 @@ const button: Kind = {
     const el = host.create("button");
     host.setAttr(el, "type", "button");
     return withTextPart(host, el, "nl-button__label");
+  },
+  hydrate(ctx, el) {
+    return textHydrate(ctx, el, "nl-button__label");
   },
   update(ctx, h) {
     applyCommon(ctx, h, "nl-button");
@@ -295,6 +322,7 @@ const input: Kind = {
     host.setAttr(el, "type", "text");
     return { el, container: el, parts: {} };
   },
+  hydrate: plainHydrate,
   update(ctx, h) {
     applyCommon(ctx, h, "nl-input");
     ctx.host.setAttr(h.el, "type", str(ctx.node, "type", "text") || "text");
@@ -373,6 +401,13 @@ const checkbox: Kind = {
     host.setClass(text, "nl-checkbox__label");
     host.insert(el, box, null);
     host.insert(el, text, null);
+    return { el, container: el, parts: { box, text, focusTarget: box } };
+  },
+  hydrate(ctx, el) {
+    if (ctx.host.getAttr?.(el, "data-kind") !== ctx.node.kind) return null;
+    const box = ctx.host.query?.(el, "input") ?? null;
+    const text = ctx.host.query?.(el, ".nl-checkbox__label") ?? null;
+    if (!box || !text) return null;
     return { el, container: el, parts: { box, text, focusTarget: box } };
   },
   update(ctx, h) {
@@ -476,6 +511,7 @@ const image: Kind = {
     host.setAttr(el, "decoding", "async");
     return { el, container: el, parts: {} };
   },
+  hydrate: plainHydrate,
   update(ctx, h) {
     const { host, node } = ctx;
     applyCommon(ctx, h, "nl-image");
@@ -508,6 +544,9 @@ const link: Kind = {
   create({ host }) {
     const el = host.create("a");
     return withTextPart(host, el, "nl-link__label");
+  },
+  hydrate(ctx, el) {
+    return textHydrate(ctx, el, "nl-link__label");
   },
   update(ctx, h) {
     const { host, node } = ctx;
@@ -602,6 +641,13 @@ const spinner: Kind = {
     host.insert(el, text, null);
     return { el, container: el, parts: { dot, text } };
   },
+  hydrate(ctx, el) {
+    if (ctx.host.getAttr?.(el, "data-kind") !== ctx.node.kind) return null;
+    const dot = ctx.host.query?.(el, ".nl-spinner__dot") ?? null;
+    const text = ctx.host.query?.(el, ".nl-spinner__label") ?? null;
+    if (!dot || !text) return null;
+    return { el, container: el, parts: { dot, text } };
+  },
   update(ctx, h) {
     const { host, node } = ctx;
     applyCommon(ctx, h, "nl-spinner");
@@ -620,6 +666,7 @@ const modal: Kind = {
     host.setAttr(el, "tabindex", "-1");
     return { el, container: el, parts: {} };
   },
+  hydrate: plainHydrate,
   update(ctx, h) {
     const { host, node } = ctx;
     applyCommon(ctx, h, "nl-modal");
@@ -656,6 +703,7 @@ const tabs: Kind = {
     host.setAttr(el, "role", "tablist");
     return { el, container: el, parts: {} };
   },
+  hydrate: plainHydrate,
   update(ctx, h) {
     applyCommon(ctx, h, "nl-tabs");
     if (!ctx.node.a11y?.role) ctx.host.setAttr(h.el, "role", "tablist");
@@ -668,6 +716,9 @@ const tab: Kind = {
     host.setAttr(el, "type", "button");
     host.setAttr(el, "role", "tab");
     return withTextPart(host, el, "nl-tab__label");
+  },
+  hydrate(ctx, el) {
+    return textHydrate(ctx, el, "nl-tab__label");
   },
   update(ctx, h) {
     const { host, node } = ctx;
@@ -694,6 +745,7 @@ export interface KindDefinition {
   update?(ctx: KindCtx, h: Handle): void;
   mounted?(ctx: KindCtx, h: Handle): void;
   destroy?(ctx: KindCtx, h: Handle): void;
+  hydrate?(ctx: KindCtx, el: El): Handle | null;
 }
 
 /**
@@ -706,6 +758,7 @@ export function defineKind(def: KindDefinition): Kind {
     ...(def.fields ? { fields: def.fields } : {}),
     ...(def.destroy ? { destroy: def.destroy } : {}),
     ...(def.mounted ? { mounted: def.mounted } : {}),
+    ...(def.hydrate ? { hydrate: def.hydrate } : {}),
     create(ctx) {
       if (def.create) return def.create(ctx);
       const el = ctx.host.create(def.tag ?? "div");

@@ -73,7 +73,9 @@
     "bench:server": "node tools/bench-server.mjs",
     "bench:server:baseline": "node tools/bench-server.mjs --save",
     "bench:server:ci": "node tools/bench-server.mjs --ci-check",
-    "check:sse-sessions": "node tools/bench-server.mjs --sessions-check"
+    "check:sse-sessions": "node tools/bench-server.mjs --sessions-check",
+    "hydration:build": "node apps/hydration/build.mjs",
+    "verify:hydration": "node tools/verify-hydration.mjs"
   },
   "devDependencies": {
     "@action-validator/cli": "^0.6.0",

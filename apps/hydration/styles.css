@@ -1,0 +1,10 @@
+body {
+  margin: 0;
+  background: var(--nl-bg);
+  color: var(--nl-text);
+}
+.hydration-page {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 28px 20px;
+}
